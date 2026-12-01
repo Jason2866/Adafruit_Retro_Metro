@@ -1,0 +1,12 @@
+The Musashi M680x0 emulator is copyright 1998-2001 Karl Stenerud.
+
+The source code included in this archive is provided AS-IS, free for any
+non-commercial purpose.
+
+If you build a program using this core, please give credit to the author.
+
+If you wish to use this core in a commercial environment, please contact
+the author to discuss commercial licensing.
+
+(Terms of the Musashi copy vendored in src/machines/md/core, quoted from its
+readme.musashi.txt. Upstream Musashi has since been relicensed under MIT.)

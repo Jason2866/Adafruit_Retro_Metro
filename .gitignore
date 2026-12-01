@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 John Park for Adafruit Industries
+#
+# SPDX-License-Identifier: MIT
+
+build/
+*.bin
+*.elf
+*.map
+.DS_Store
+.vscode/
+.claude/settings.local.json
+
+# Local reference files (datasheets, backups), not part of the library
+reference/
+
+# Host harness binaries (extras/tools/*/build.sh)
+extras/tools/*/*_host
+extras/tools/scaler_preview/scaler_preview
+extras/tools/settings_test/settings_test
+extras/tools/*/*.dSYM/
+
+# Python bytecode (extras/tools)
+__pycache__/
+*.pyc
+
+extras/tools/game_test/game_test
+extras/tools/audio_ring_test/audio_ring_test
+extras/tools/audio_ring_test/audio_ring_test_tsan
+extras/tools/catalog_job_test/catalog_job_test
+extras/tools/catalog_job_test/catalog_job_test_tsan
+extras/tools/game_runner_test/game_runner_test

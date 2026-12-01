@@ -1,0 +1,142 @@
+# SPDX-FileCopyrightText: 2026 John Park for Adafruit Industries
+#
+# SPDX-License-Identifier: MIT
+
+version = 1
+
+# Board-support files from the Metro ESP32-P4 bring-up (variant header,
+# boards entry, core patch), kept byte-identical to what goes upstream to
+# arduino-esp32, so no header is added here. They are destined for (and the
+# patch modifies) arduino-esp32, which is LGPL-2.1-or-later.
+[[annotations]]
+path = ["extras/board_support/variants/**", "extras/board_support/boards.local.txt", "extras/board_support/usb-full-speed.patch"]
+SPDX-FileCopyrightText = "2026 Adafruit Industries"
+SPDX-License-Identifier = "LGPL-2.1-or-later"
+
+# miniz 3.0.2, vendored unmodified for the host harnesses only (the board
+# uses the copy of tinfl in the ESP32-P4 mask ROM). See its LICENSE file.
+[[annotations]]
+path = ["extras/tools/host_common/miniz/**"]
+SPDX-FileCopyrightText = ["2013-2014 RAD Game Tools and Valve Software", "2010-2014 Rich Geldreich and Tenacious Software LLC"]
+SPDX-License-Identifier = "MIT"
+
+# Vendored NES core (src/machines/nes/core/VENDORED.md): nofrendo as
+# maintained in retro-go, with Arcade Machines' three patches, copied from
+# Adafruit_Arcade_Machines. nofrendo's own files say LGPL-2 (Library GPL,
+# version 2); retro-go's additions carry no header and retro-go ships the
+# component under the GPL version 2 (COPYING); LGPL-2.0 section 3 lets a
+# copy be taken under the GPL version 2, so the directory is declared
+# GPL-2.0-only. Authors from its CREDITS file.
+[[annotations]]
+path = ["src/machines/nes/core/**/*.c", "src/machines/nes/core/**/*.h", "src/machines/nes/core/*.c", "src/machines/nes/core/*.h", "src/machines/nes/core/*.patch", "src/machines/nes/core/COPYING", "src/machines/nes/core/CREDITS"]
+SPDX-FileCopyrightText = ["1998-2000 Matthew Conte", "2000 Neil Stevens", "Firebug", "Benjamin C. W. Sittler", "The Mighty Mike Master", "Jeroen Domburg", "Alex Duchesne", "2026 John Park for Adafruit Industries"]
+SPDX-License-Identifier = "GPL-2.0-only"
+
+# Vendored Game Boy / Game Boy Color core (src/machines/gb/core/VENDORED.md):
+# gnuboy as maintained in retro-go, with Retro_Metro's fixes listed there.
+# Its COPYING is the GPL version 2 and retro-go ships the component under the
+# GPL version 2; the files carry no headers. Authors from its CREDITS file.
+[[annotations]]
+path = ["src/machines/gb/core/*.c", "src/machines/gb/core/*.h", "src/machines/gb/core/COPYING", "src/machines/gb/core/CREDITS"]
+SPDX-FileCopyrightText = ["Laguna", "Gilgamesh", "Damian M Gryski", "Mattias Wadman", "Magnus Damm", "Jonathan Gevaryahu", "Neil Stevens", "Hii", "Alex Duchesne", "2026 John Park for Adafruit Industries"]
+SPDX-License-Identifier = "GPL-2.0-only"
+
+# Vendored Master System / Game Gear core (src/machines/sms/core/VENDORED.md):
+# SMS Plus as maintained in retro-go, with Retro_Metro's changes listed there.
+# Its files say GPL version 2 or later. The MIT files in the directory
+# (superzazu's Z80 and Retro_Metro's adapter) carry their own headers, which
+# take precedence. sn76489.c's license is unstated upstream; see VENDORED.md.
+[[annotations]]
+path = ["src/machines/sms/core/*.c", "src/machines/sms/core/*.h", "src/machines/sms/core/COPYING", "src/machines/sms/core/CREDITS"]
+precedence = "closest"
+SPDX-FileCopyrightText = ["1998-2007 Charles MacDonald", "Eke-Eke", "Maxim", "Alex Duchesne", "2026 John Park for Adafruit Industries"]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# superzazu/z80's license file, as in Adafruit_Arcade_Machines.
+[[annotations]]
+path = "src/machines/sms/core/LICENSE.z80"
+SPDX-FileCopyrightText = "2019 Nicolas Allemand"
+SPDX-License-Identifier = "MIT"
+
+# Vendored PC Engine core (src/machines/pce/core/VENDORED.md): PCE-GO as
+# maintained in retro-go, with Retro_Metro's fixes listed there. Its COPYING is
+# the GPL version 2; the files carry no headers. Authors from its CREDITS file.
+[[annotations]]
+path = ["src/machines/pce/core/*.c", "src/machines/pce/core/*.h", "src/machines/pce/core/COPYING", "src/machines/pce/core/CREDITS"]
+SPDX-FileCopyrightText = ["Alex Duchesne", "Macs75", "Alex von Gluck IV", "Olivier Jolly (Zeograd)", "David Shadoff", "Laurent Desnogues", "Erich Kitzmuller", "BERO", "hmmx", "2026 John Park for Adafruit Industries"]
+SPDX-License-Identifier = "GPL-2.0-only"
+
+# Vendored Genesis / Mega Drive core (src/machines/md/core/VENDORED.md):
+# GwENESIS as maintained in retro-go, with Retro_Metro's fixes listed there.
+# Cleared for this non-commercial, free Learn Guide (DEVNOTES #40).
+[[annotations]]
+path = ["src/machines/md/core/gwenesis*.c", "src/machines/md/core/gwenesis*.h", "src/machines/md/core/z80inst.c", "src/machines/md/core/z80inst.h", "src/machines/md/core/README.gwenesis.md"]
+SPDX-FileCopyrightText = ["bzhxx", "Alex Duchesne", "2026 John Park for Adafruit Industries"]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# Musashi 68000 (this copy's terms are non-commercial; see LICENSES/).
+[[annotations]]
+path = ["src/machines/md/core/m68k*.c", "src/machines/md/core/m68k*.h", "src/machines/md/core/macros.h", "src/machines/md/core/readme.musashi.txt"]
+SPDX-FileCopyrightText = ["1998-2001 Karl Stenerud", "bzhxx"]
+SPDX-License-Identifier = "LicenseRef-Musashi-NonCommercial"
+
+# Marat Fayzullin's Z80 (no commercial distribution; see LICENSES/).
+[[annotations]]
+path = ["src/machines/md/core/Z80.c", "src/machines/md/core/Z80.h", "src/machines/md/core/Codes*.h", "src/machines/md/core/Tables.h", "src/machines/md/core/Debug.c", "src/machines/md/core/ConDebug.c"]
+SPDX-FileCopyrightText = "1994-2007 Marat Fayzullin"
+SPDX-License-Identifier = "LicenseRef-Fayzullin-Z80"
+
+# YM2612: MAME's fm.c (GPL-2.0+ in MAME today) with Genesis Plus GX changes.
+# SN76489: Maxim's, as in the Master System core (terms unstated upstream).
+[[annotations]]
+path = ["src/machines/md/core/ym2612.c", "src/machines/md/core/ym2612.h", "src/machines/md/core/gwenesis_sn76489.c", "src/machines/md/core/gwenesis_sn76489.h"]
+precedence = "override"
+SPDX-FileCopyrightText = ["2001-2003 Jarek Burczynski", "1998 Tatsuyuki Satoh", "Eke-Eke", "Maxim", "Charles MacDonald", "bzhxx"]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# Vendored Super Nintendo core (src/machines/snes/core/VENDORED.md): the
+# snes9x derivative from pico-snesPlus (ndssfc/CATSFC lineage), with
+# Retro_Metro's changes listed there. snes9x's terms (LICENSE.snes9x, also
+# LICENSES/LicenseRef-Snes9x.txt) are non-commercial for the Snes9x-derived
+# code and GPL-2.0-or-later for ndssfc's; cleared for this non-commercial,
+# free Learn Guide (DEVNOTES #40). Retro_Metro's own files carry headers.
+[[annotations]]
+path = ["src/machines/snes/core/*.c", "src/machines/snes/core/*.h"]
+SPDX-FileCopyrightText = ["1996-2010 Gary Henderson, Jerremy Koot and the Snes9x team", "2010 dking and the ndssfc contributors", "Alex Duchesne", "pico-snesPlus contributors", "2026 John Park for Adafruit Industries"]
+SPDX-License-Identifier = "LicenseRef-Snes9x"
+
+# pico-snesPlus's own additions (its repository is GPL-3.0).
+[[annotations]]
+path = ["src/machines/snes/core/snes_msu1.c", "src/machines/snes/core/msu1.h"]
+precedence = "override"
+SPDX-FileCopyrightText = "pico-snesPlus contributors"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# Vendored Atari 2600 core (src/machines/a2600/core/VENDORED.md): Stella's
+# core as packaged by libretro's stella2014, with Retro_Metro's changes listed
+# there. GPL v2 (LICENSE.stella); recorded as GPL-2.0-only (no "or later" found).
+[[annotations]]
+path = ["src/machines/a2600/core/*.cpp", "src/machines/a2600/core/*.hxx", "src/machines/a2600/core/*.h", "src/machines/a2600/core/*.c", "src/machines/a2600/core/*.ins", "src/machines/a2600/core/*.ci"]
+SPDX-FileCopyrightText = ["1995-2014 Bradford W. Mott, Stephen Anthony and the Stella Team", "libretro contributors", "2026 John Park for Adafruit Industries"]
+SPDX-License-Identifier = "GPL-2.0-only"
+
+# superzazu/6502's license file, vendored with Adafruit_Arcade_Machines'
+# src/cpu/m6502 for the arcade machines (BurgerTime).
+[[annotations]]
+path = "src/cpu/m6502/LICENSE"
+SPDX-FileCopyrightText = "2018 Nicolas Allemand"
+SPDX-License-Identifier = "MIT"
+
+# A GCC response file (compiler flags for the RetroMetro sketch, LVGL's
+# configuration): it can't hold a comment, so no header.
+[[annotations]]
+path = "examples/RetroMetro/build_opt.h"
+SPDX-FileCopyrightText = "2026 John Park for Adafruit Industries"
+SPDX-License-Identifier = "MIT"
+
+# The Desk of Ladyada theme, built (extras/tools/make_dola_theme.py) from
+# Adafruit's From the Desk of Ladyada artwork.
+[[annotations]]
+path = ["extras/themes/Desk of Ladyada/**"]
+SPDX-FileCopyrightText = "2025 Adafruit Industries"
+SPDX-License-Identifier = "CC-BY-SA-4.0"

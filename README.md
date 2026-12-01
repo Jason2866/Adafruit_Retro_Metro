@@ -1,0 +1,95 @@
+<!--
+SPDX-FileCopyrightText: 2026 John Park for Adafruit Industries
+SPDX-License-Identifier: MIT
+-->
+
+# Retro_Metro
+
+A multi-system retro game console with an EmulationStation-style launcher, for the [Adafruit Metro ESP32-P4 Hydra](https://www.adafruit.com/product/6536), in Arduino.
+
+Games come from a microSD card laid out like RetroPie's, with box art, screenshots and game details, which the console can also scrape over Wi-Fi. USB gamepads plug into the USB-A port (a powered hub for more than one). The launcher has themes, favorites, sorting, folders, save states, bezels around the game, and a web page for copying files to the card from a computer.
+
+**Systems:** NES, Super Nintendo, Game Boy, Game Boy Color, Sega Genesis / Mega Drive, Master System, Game Gear, PC Engine / TurboGrafx-16, Atari 2600, and six arcade games (Pac-Man, Ms. Pac-Man, Galaga, Donkey Kong, BurgerTime, Space Invaders) from MAME ROM sets.
+
+## Hardware
+
+- Adafruit Metro ESP32-P4 Hydra
+- A display: a Raspberry Pi Touch Display 2 on the DSI connector, or an HDMI monitor through the LT8912B DSI-to-HDMI adapter (found at start, no setting)
+- A microSD card (FAT32)
+- USB gamepads: DualShock 4, Xbox-style (XInput, including 8BitDo's 2.4 GHz receivers in X mode), Retro-Bit and many generic USB pads
+- Sound: a MAX98357 I2S amplifier and speaker on D2/D3/D4, or the HDMI monitor's speakers
+
+## Building
+
+1. Install arduino-esp32 3.3.10 or later (Boards Manager: "esp32" by Espressif).
+2. Install the Metro P4 board definition with `extras/board_support/install.sh` (see [its README](extras/board_support/README.md)).
+3. Put this repo in your Arduino `libraries/` folder. From the Library Manager, install **lvgl 9.6.0** and **Adafruit LT8912B**.
+4. Open `File > Examples > Retro Metro > RetroMetro` and choose these settings:
+   - **Board:** Adafruit Metro ESP32-P4 (Local)
+   - **Chip Variant:** Before v3.00
+   - **PSRAM:** Enabled
+   - **USB Mode:** Hardware CDC and JTAG
+5. Upload, then open Serial Monitor at 115200 for the log.
+
+LVGL is configured by the sketch's `build_opt.h`, so there's no `lv_conf.h` to copy. `examples/SelfTest/` has one sketch per part (display, card, gamepads, sound, Wi-Fi, each emulator) for checking hardware.
+
+With arduino-cli:
+
+```sh
+arduino-cli compile -b esp32:esp32:adafruit_metro_esp32p4 --library . examples/RetroMetro
+```
+
+## The SD card
+
+See [`extras/SD_CARD_LAYOUT.md`](extras/SD_CARD_LAYOUT.md): one folder per system under `/roms` (`nes`, `snes`, `gb`, `megadrive`, `arcade`, ...) with RetroPie's names and `gamelist.xml`, so RetroPie and Skyscraper folders copy straight over. The console keeps its settings, saves and a cache in `/retro_metro`.
+
+After adding games, art, themes or bezels, **prepare the card on a computer**. It converts pictures in seconds that the board would convert slowly, or not at all:
+
+```sh
+extras/tools/launcher_host/build.sh
+extras/tools/launcher_host/launcher_host /Volumes/<card> --prepare
+```
+
+`launcher_host` is also a preview of the console on a computer (macOS, SDL2): the same launcher and emulators, played with the keyboard or a gamepad.
+
+## Themes
+
+The launcher has a built-in look. More themes go in `/themes` on the card; pick one under START > User interface settings > Theme.
+
+- **Desk of Ladyada** is included, in [`extras/themes/`](extras/themes). Copy its folder to `/themes/` on the card. It has an animated splash, a panning city and a mascot.
+- **EmulationStation and Batocera themes** (Carbon, Pixel, Art Book Next, ...) convert with `extras/tools/theme_convert.py`. See [Themes](extras/SD_CARD_LAYOUT.md#themes) in `SD_CARD_LAYOUT.md`.
+- **Making your own:** [`extras/THEMES.md`](extras/THEMES.md) covers every file and setting, and how to keep a theme fast on the board.
+
+## Bezels
+
+Artwork around the game, in Batocera's "decorations" layout, in `/bezels` on the card. None are included. Batocera sets copy straight over, and [The Bezel Project](https://github.com/thebezelproject)'s RetroPie packs convert with `extras/tools/bezel_convert.py`, which picks the bezels for the games on your card. See [Bezels](extras/SD_CARD_LAYOUT.md#bezels) in `SD_CARD_LAYOUT.md`.
+
+## Layout
+
+```
+src/Retro_Metro.h              umbrella header; every sketch includes it first
+src/hal/                       board-agnostic contracts (display, storage, input, audio, network)
+src/boards/metro_p4/           the Metro ESP32-P4's implementation
+src/machines/<system>/         each system; core/ holds its vendored emulator (see its VENDORED.md)
+src/cpu/                       CPU cores for the arcade machines
+src/launcher/                  the launcher (LVGL)
+src/catalog/ src/net/ ...      the card scan, Wi-Fi, scraper, web page, settings
+examples/RetroMetro/           the console
+examples/SelfTest/             one sketch per part
+extras/tools/                  computer tools: preview, card preparation, theme and bezel converters
+extras/themes/                 themes to copy to the card
+extras/board_support/          the Metro P4 Arduino variant, until it ships in arduino-esp32
+extras/DEVNOTES.md             numbered notes on what we found and why things are the way they are
+retro_metro_plan.md            the plan: what's done and what's next
+```
+
+## Licenses
+
+The library's own code is MIT. Licensing is per file, recorded with [REUSE](https://reuse.software) in [`REUSE.toml`](REUSE.toml) and file headers, with the license texts in [`LICENSES/`](LICENSES). The exceptions:
+
+- **The emulators keep their own licenses.** NES (nofrendo), Game Boy (gnuboy), PC Engine (PCE-GO) and Atari 2600 (Stella): GPL-2.0-only. Master System / Game Gear (SMS Plus): GPL-2.0-or-later, with an MIT Z80. Genesis (GwENESIS): GPL-3.0-or-later, with the Musashi 68000 and Marat Fayzullin's Z80 under **non-commercial** terms. SNES (snes9x): the **non-commercial** Snes9x license. Each core's `VENDORED.md` says where it came from and what was changed. Because of the non-commercial parts, don't sell anything with this firmware on it.
+- `src/boards/metro_p4/pi_display2/pi_display2_init_tables.h` is GPL-2.0-only: panel register values from the Raspberry Pi Linux driver.
+- `extras/board_support/` files are LGPL-2.1-or-later, destined for arduino-esp32.
+- The launcher's fonts are OFL-1.1 and Bitstream-Vera.
+
+Games, BIOS files, scraped art, converted themes and bezel art are not included and keep their own terms.

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-FileCopyrightText: 2026 John Park for Adafruit Industries
+SPDX-License-Identifier: MIT
+
+Retro_Metro artwork for Skyscraper (https://gemba.github.io/skyscraper/ARTWORK/).
+Separate pieces instead of Skyscraper's default composite, already shrunk to
+the sizes the launcher draws them at on a 1280x720 landscape screen, so the
+board decodes small PNGs. See extras/SD_CARD_LAYOUT.md for the full command.
+
+  cover      -> media/covers/      gamelist <thumbnail>  box art, 360 px tall
+  screenshot -> media/screenshots/ gamelist <image>      512 px wide (2x NES)
+  wheel      -> media/marquees/    gamelist <marquee>    logo, 400 px wide
+-->
+<artwork>
+  <output type="cover" height="360"/>
+  <output type="screenshot" width="512"/>
+  <output type="marquee" resource="wheel" width="400"/>
+</artwork>

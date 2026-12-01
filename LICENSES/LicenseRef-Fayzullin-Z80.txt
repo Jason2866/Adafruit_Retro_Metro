@@ -1,0 +1,8 @@
+Z80: portable Z80 emulator
+Copyright (C) Marat Fayzullin 1994-2007
+    You are not allowed to distribute this software
+    commercially. Please, notify me, if you make any
+    changes to this file.
+
+(Terms quoted from the headers of the Z80 files vendored in
+src/machines/md/core.)

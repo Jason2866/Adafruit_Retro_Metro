@@ -1,0 +1,335 @@
+// SPDX-FileCopyrightText: 2026 John Park for Adafruit Industries
+//
+// SPDX-License-Identifier: MIT
+
+// See rm_net.h.
+
+#include "net/rm_net.h"
+#include "net/rm_web.h"
+#include "net/rm_scrape.h"
+
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
+#include <time.h>
+
+#include <chrono>
+#include <mutex>
+#include <string>
+#include <thread>
+
+namespace {
+
+const int MAX_APS = 24;
+const uint32_t POLL_MS = 1000;      // status while on
+const uint32_t JOIN_TIMEOUT_MS = 25000;
+// The C6 keeps saying how the last join ended until a new one gets going, so
+// a failure read before it has said anything else is taken as the old one's
+// for this long (a real wrong password still shows, just later at worst).
+const uint32_t STALE_FAIL_MS = 8000;
+
+std::mutex g_mu;
+std::string g_file;  // <root>/retro_metro/wifi.txt
+
+// Requests (UI -> worker), under g_mu.
+bool g_want_on = false;
+bool g_want_scan = false;
+bool g_want_join = false;
+bool g_want_web = false;
+std::string g_join_ssid, g_join_pass;
+
+// Results (worker -> UI), under g_mu.
+rm_net_state_t g_st = {};
+hal_net_ap_t g_aps[MAX_APS];
+int g_nap = 0;
+
+uint32_t now_ms() {
+  using namespace std::chrono;
+  return (uint32_t)duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+}
+
+void sleep_ms(uint32_t ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
+
+void (*g_log)(const char *) = nullptr;
+void (*g_set_clock)(int64_t) = nullptr;
+
+void logf(const char *fmt, ...) {
+  if (!g_log) return;
+  char line[160];
+  va_list ap;
+  va_start(ap, fmt);
+  vsnprintf(line, sizeof(line), fmt, ap);
+  va_end(ap);
+  g_log(line);
+}
+
+void changed() { g_st.change_seq++; }  // under g_mu
+
+void set_message(const char *m) {
+  std::lock_guard<std::mutex> l(g_mu);
+  snprintf(g_st.message, sizeof(g_st.message), "%s", m);
+  changed();
+}
+
+bool read_saved(std::string *ssid, std::string *pass) {
+  FILE *f = fopen(g_file.c_str(), "r");
+  if (!f) return false;
+  char line[200];
+  while (fgets(line, sizeof(line), f)) {
+    line[strcspn(line, "\r\n")] = 0;
+    if (!strncmp(line, "ssid=", 5)) *ssid = line + 5;
+    else if (!strncmp(line, "password=", 9)) *pass = line + 9;
+  }
+  fclose(f);
+  return !ssid->empty();
+}
+
+void save(const std::string &ssid, const std::string &pass) {
+  FILE *f = fopen(g_file.c_str(), "w");
+  if (!f) return set_message("Joined, but couldn't save the network to the SD card");
+  fprintf(f, "# Retro_Metro Wi-Fi: the network it joins (written by Network settings)\nssid=%s\npassword=%s\n",
+          ssid.c_str(), pass.c_str());
+  fclose(f);
+}
+
+const char *why(hal_net_status_t s) {
+  switch (s) {
+    case HAL_NET_NO_SSID: return "isn't in range";
+    case HAL_NET_FAILED: return "refused to join (wrong password?)";
+    case HAL_NET_LOST: return "dropped the connection";
+    default: return "didn't answer";
+  }
+}
+
+}  // namespace
+
+void rm_net_set_log(void (*log)(const char *line)) { g_log = log; }
+void rm_net_set_clock(void (*set)(int64_t when)) { g_set_clock = set; }
+
+void rm_net_begin(const char *root) { g_file = std::string(root) + "/retro_metro/wifi.txt"; }
+
+void rm_net_run(void) {
+  bool on = false;               // the co-processor started
+  bool joining = false, save_it = false;
+  bool join_heard = false;  // the C6 has said something other than a failure since the join was sent
+  uint32_t join_at = 0, next_poll = 0, next_rssi = 0, next_clock = 0;
+  bool clock_set = false;  // since joining
+  std::string jssid, jpass;
+  for (;;) {
+    bool want_on, want_scan, want_join, want_web;
+    {
+      std::lock_guard<std::mutex> l(g_mu);
+      want_on = g_want_on;
+      want_web = g_want_web;
+      want_scan = g_want_scan;
+      want_join = g_want_join;
+      g_want_scan = g_want_join = false;
+      if (want_join) {
+        jssid = g_join_ssid;
+        jpass = g_join_pass;
+      }
+    }
+
+    if (want_on && !on) {  // start, and join the saved network
+      rm_web_reset();
+      on = hal_net_init();
+      std::string s, p;
+      bool saved = on && read_saved(&s, &p);
+      if (on) logf("wifi: C6 started, AirLift %s%s%s", hal_net_firmware(), saved ? "; joining saved " : "", saved ? s.c_str() : "");
+      else logf("wifi: C6 didn't start: %s", hal_net_last_error());
+      std::lock_guard<std::mutex> l(g_mu);
+      g_st.module = on;
+      snprintf(g_st.firmware, sizeof(g_st.firmware), "%s", hal_net_firmware());
+      if (!on) snprintf(g_st.message, sizeof(g_st.message), "Wi-Fi didn't start: %s", hal_net_last_error());
+      else g_st.message[0] = 0;
+      if (saved && !want_join) {
+        want_join = true;
+        jssid = s;
+        jpass = p;
+      }
+      changed();
+    }
+    if (!want_on && on) {  // off
+      hal_net_disconnect();
+      hal_net_off();
+      rm_web_reset();
+      on = joining = false;
+      logf("wifi: off");
+      std::lock_guard<std::mutex> l(g_mu);
+      g_st.module = g_st.joining = g_st.scanning = false;
+      g_st.status = HAL_NET_IDLE;
+      g_st.ip[0] = 0;
+      g_st.rssi = 0;
+      changed();
+    }
+
+    if (on && want_scan) {
+      {
+        std::lock_guard<std::mutex> l(g_mu);
+        g_st.scanning = true;
+        changed();
+      }
+      static hal_net_ap_t aps[MAX_APS];
+      int n = hal_net_scan(aps, MAX_APS);
+      if (n >= 0) logf("wifi: scan found %d networks", n);
+      else logf("wifi: scan failed: %s", hal_net_last_error());
+      std::lock_guard<std::mutex> l(g_mu);
+      g_st.scanning = false;
+      if (n >= 0) {
+        memcpy(g_aps, aps, sizeof(hal_net_ap_t) * (size_t)n);
+        g_nap = n;
+      } else {
+        snprintf(g_st.message, sizeof(g_st.message), "The scan failed: %s", hal_net_last_error());
+      }
+      g_st.scan_seq++;
+      changed();
+    }
+
+    if (on && want_join) {
+      // (The web file manager's listening socket stays: it's the C6's, and
+      // nina-fw can't close one to listen again.)
+      bool ok = hal_net_connect(jssid.c_str(), jpass.c_str());
+      if (ok) logf("wifi: joining %s (%s)", jssid.c_str(), jpass.empty() ? "open" : "with password");
+      else logf("wifi: couldn't join %s: %s", jssid.c_str(), hal_net_last_error());
+      joining = ok;
+      save_it = ok;
+      join_heard = false;
+      join_at = now_ms();
+      next_poll = 0;
+      std::lock_guard<std::mutex> l(g_mu);
+      g_st.joining = ok;
+      snprintf(g_st.ssid, sizeof(g_st.ssid), "%s", jssid.c_str());
+      g_st.ip[0] = 0;
+      if (!ok) snprintf(g_st.message, sizeof(g_st.message), "Couldn't join %s: %s", jssid.c_str(), hal_net_last_error());
+      else g_st.message[0] = 0;
+      changed();
+    }
+
+    uint32_t t = now_ms();
+    if (on && (int32_t)(t - next_poll) >= 0) {
+      next_poll = t + (joining ? 250 : POLL_MS);
+      hal_net_status_t s = hal_net_status();
+      char ip[16] = "";
+      int rssi = 0;
+      int64_t when = 0;
+      if (s == HAL_NET_CONNECTED) {
+        hal_net_ip(ip, sizeof(ip));
+        if ((int32_t)(t - next_rssi) >= 0) {
+          rssi = hal_net_rssi();
+          next_rssi = t + 3000;
+        }
+        when = hal_net_time();
+      }
+      bool failed = s == HAL_NET_NO_SSID || s == HAL_NET_FAILED;
+      if (joining && !failed) join_heard = true;
+      bool done_ok = joining && s == HAL_NET_CONNECTED;
+      bool done_bad = joining && ((failed && (join_heard || (int32_t)(t - join_at) > (int32_t)STALE_FAIL_MS)) ||
+                                  (int32_t)(t - join_at) > (int32_t)JOIN_TIMEOUT_MS);
+      if (done_ok) {
+        char a[16] = "";
+        hal_net_ip(a, sizeof(a));
+        logf("wifi: joined %s in %u ms, %s", jssid.c_str(), (unsigned)(t - join_at), a);
+      }
+      if (done_bad) logf("wifi: %s %s (status %d)", jssid.c_str(), why(s), (int)s);
+      if (done_ok && save_it) save(jssid, jpass);
+      if (s != HAL_NET_CONNECTED) clock_set = false;
+      if (when && (!clock_set || (int32_t)(t - next_clock) >= 0)) {
+        if (!clock_set) {
+          time_t tt = (time_t)when;
+          struct tm u;
+          gmtime_r(&tt, &u);
+          logf("wifi: time %04d-%02d-%02d %02d:%02d:%02d UTC, %u ms after joining", u.tm_year + 1900, u.tm_mon + 1,
+               u.tm_mday, u.tm_hour, u.tm_min, u.tm_sec, (unsigned)(t - join_at));
+        }
+        if (g_set_clock) g_set_clock(when);
+        clock_set = true;
+        next_clock = t + 3600000;
+      }
+      std::lock_guard<std::mutex> l(g_mu);
+      if (done_ok || done_bad) joining = g_st.joining = false;
+      if (done_bad) {
+        snprintf(g_st.message, sizeof(g_st.message), "%s %s", jssid.c_str(), why(s));
+        g_st.status = s == HAL_NET_CONNECTED ? HAL_NET_IDLE : s;
+      }
+      bool diff = s != g_st.status || strcmp(ip, g_st.ip) || (rssi && rssi != g_st.rssi);
+      g_st.status = s;
+      snprintf(g_st.ip, sizeof(g_st.ip), "%s", ip);
+      if (rssi) g_st.rssi = rssi;
+      if (s != HAL_NET_CONNECTED) g_st.rssi = 0;
+      if (s == HAL_NET_CONNECTED && !g_st.ssid[0]) hal_net_ssid(g_st.ssid, sizeof(g_st.ssid));
+      if (when && !g_st.time) diff = true;
+      if (when) {
+        g_st.time = when;
+        g_st.time_ms = t;
+      }
+      if (diff || done_ok || done_bad) changed();
+    }
+    bool connected;
+    {
+      std::lock_guard<std::mutex> l(g_mu);
+      connected = g_st.status == HAL_NET_CONNECTED;
+    }
+    bool busy = false;
+    if (on && connected && !joining) {
+      rm_web_poll(want_web);
+      busy = rm_scrape_step();  // one download or so, then round again
+    }
+    sleep_ms(busy ? 1 : joining ? 50 : 100);
+  }
+}
+
+void rm_net_enable(bool on) {
+  std::lock_guard<std::mutex> l(g_mu);
+  if (g_want_on == on) return;
+  g_want_on = on;
+  g_st.enabled = on;
+  changed();
+}
+
+void rm_net_web(bool on) {
+  std::lock_guard<std::mutex> l(g_mu);
+  g_want_web = on;
+}
+
+void rm_net_scan(void) {
+  std::lock_guard<std::mutex> l(g_mu);
+  g_want_scan = true;
+  g_st.scanning = g_st.module;  // shows at once; the worker confirms
+  changed();
+}
+
+int rm_net_scan_results(hal_net_ap_t *out, int max) {
+  std::lock_guard<std::mutex> l(g_mu);
+  int n = g_nap < max ? g_nap : max;
+  memcpy(out, g_aps, sizeof(hal_net_ap_t) * (size_t)n);
+  return n;
+}
+
+void rm_net_join(const char *ssid, const char *password) {
+  std::lock_guard<std::mutex> l(g_mu);
+  g_join_ssid = ssid ? ssid : "";
+  g_join_pass = password ? password : "";
+  g_want_join = true;
+  g_st.joining = true;
+  snprintf(g_st.ssid, sizeof(g_st.ssid), "%s", g_join_ssid.c_str());
+  g_st.message[0] = 0;
+  changed();
+}
+
+void rm_net_get(rm_net_state_t *out) {
+  std::lock_guard<std::mutex> l(g_mu);
+  *out = g_st;
+}
+
+bool rm_net_saved_ssid(char *out, size_t cap) {
+  std::string s, p;
+  if (!read_saved(&s, &p)) return false;
+  snprintf(out, cap, "%s", s.c_str());
+  return true;
+}
+
+int64_t rm_net_now(void) {
+  std::lock_guard<std::mutex> l(g_mu);
+  if (!g_st.time) return 0;
+  return g_st.time + (int64_t)((now_ms() - g_st.time_ms) / 1000);
+}

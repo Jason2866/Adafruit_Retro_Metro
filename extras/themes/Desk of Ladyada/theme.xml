@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Written by Retro_Metro make_dola_theme.py -->
+<retroMetroTheme version="1">
+  <name>Desk of Ladyada</name>
+  <credit>From the Desk of Ladyada artwork, Adafruit Industries</credit>
+  <color name="base">F02CF0</color>
+  <color name="background">1C0838</color>
+  <color name="text">6EF3F7</color>
+  <splash fps="10" scale="1" min_ms="2500" patch_x="323" patch_y="357"/>
+  <panorama scale="3" loop="true" step="300"/>
+  <mascot x="640" bottom="690" scale="3" fps="12"/>
+  <sounds set="retro"/>
+</retroMetroTheme>

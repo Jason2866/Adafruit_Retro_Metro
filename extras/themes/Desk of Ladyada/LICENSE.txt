@@ -1,0 +1,8 @@
+Desk of Ladyada theme for Retro_Metro
+
+Artwork: From the Desk of Ladyada, (c) 2025 Adafruit Industries.
+License: Creative Commons Attribution-ShareAlike 4.0 International
+(CC BY-SA 4.0), https://creativecommons.org/licenses/by-sa/4.0/
+The full text is in LICENSES/CC-BY-SA-4.0.txt in the Retro_Metro library.
+
+Built for Retro_Metro by extras/tools/make_dola_theme.py.

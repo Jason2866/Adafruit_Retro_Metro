@@ -1,0 +1,412 @@
+// SPDX-FileCopyrightText: 2026 John Park for Adafruit Industries
+//
+// SPDX-License-Identifier: MIT
+
+#include "settings/rm_settings.h"
+#include "settings/rm_time.h"
+
+#include <ctype.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <sys/stat.h>
+
+#include <map>
+#include <string>
+#include <vector>
+
+namespace {
+
+const char *const ASPECT[] = {"Original", "Pixel perfect", "Stretch", nullptr};
+const char *const FRAMESKIP[] = {"Auto", "Off", "1", "2", nullptr};
+const char *const LAYOUT[] = {"Nintendo (A right)", "Xbox (A bottom)", nullptr};
+// The in-game menu: both buttons together, or a long press of Select (a tap
+// still reaches the game).
+const char *const HOTKEY[] = {"Select + Start", "Hold Select", nullptr};
+const char *const THEMES_BUILTIN[] = {"Retro Metro", nullptr};  // + /themes, at runtime
+const char *const SAVER[] = {"Off", "1 min", "5 min", "10 min", nullptr};
+const char *const SAVER_STYLE[] = {"Slideshow", "Dim", "Black", nullptr};
+const char *const SOUND_OUT[] = {"Speaker and HDMI", "Speaker only", "HDMI only", nullptr};
+// Colors for original Game Boy games (src/machines/gb/rm_gb.cpp maps these,
+// in this order, to gnuboy's palettes). "Game Boy Color" is what a real GBC
+// does: a palette chosen by title for Nintendo carts, dark green otherwise.
+// The GBC-named ones are the GBC's own palettes, picked there with a button
+// combo at power-on.
+const char *const GB_PALETTE[] = {"Game Boy Color", "Original green", "Pocket", "Grayscale", "Brown", "Dark brown",
+                                  "Red", "Orange", "Yellow", "Green", "Dark green", "Blue", "Dark blue", "Pastel",
+                                  "Inverted", nullptr};
+// How arcade games are drawn (src/machines/arcade), as Batocera names it:
+// the picture turned clockwise by this much. 0 is upright (yoko) on the
+// landscape screen; 90 and 270 are on its side (tate) for a display turned
+// on its side (270: top on the left, turn the display clockwise to play);
+// 180 is upside down (a cocktail table).
+const char *const ARCADE_ROTATION[] = {"0 Degrees", "90 Degrees", "180 Degrees", "270 Degrees", nullptr};
+// Bezel sets in <card>/bezels (src/video/rm_bezel), replaced at runtime.
+const char *const BEZELS_BUILTIN[] = {"Off", nullptr};
+const char *const SCRAPE_SHOT[] = {"In-game", "Title screen", nullptr};
+const char *const CLOCK[] = {"Off", "12-hour", "24-hour", nullptr};
+const char *const SORT[] = {"Name, A-Z", "Name, Z-A", "Release year", "Rating", "Developer", nullptr};
+
+}  // namespace
+
+const rm_setting_def_t RM_SETTINGS[] = {
+  // Game settings
+  {"game.aspect", RM_SET_CHOICE, 0, 0, 0, 0, ASPECT, nullptr},
+  {"game.smooth", RM_SET_BOOL, 0, 0, 1, 1, nullptr, nullptr},
+  {"game.overscan", RM_SET_BOOL, 1, 0, 1, 1, nullptr, nullptr},
+  {"game.gb_palette", RM_SET_CHOICE, 0, 0, 0, 0, GB_PALETTE, nullptr},
+  {"game.arcade_rotation", RM_SET_CHOICE, 0, 0, 0, 0, ARCADE_ROTATION, nullptr},
+  {"game.bezel", RM_SET_CHOICE, 0, 0, 0, 0, BEZELS_BUILTIN, nullptr},
+  {"game.slot", RM_SET_RANGE, 1, 1, 4, 1, nullptr, nullptr},     // save-state slot  // crop overscan (NES: 8 lines top and bottom)
+  {"game.frameskip", RM_SET_CHOICE, 0, 0, 0, 0, FRAMESKIP, nullptr},
+  {"game.show_fps", RM_SET_BOOL, 0, 0, 1, 1, nullptr, nullptr},
+  {"game.autosave", RM_SET_BOOL, 1, 0, 1, 1, nullptr, nullptr},
+  {"game.autoload", RM_SET_BOOL, 0, 0, 1, 1, nullptr, nullptr},
+  // Controllers
+  {"input.layout", RM_SET_CHOICE, 0, 0, 0, 0, LAYOUT, nullptr},
+  {"input.hotkey", RM_SET_CHOICE, 0, 0, 0, 0, HOTKEY, nullptr},
+  {"input.stick_dpad", RM_SET_BOOL, 1, 0, 1, 1, nullptr, nullptr},
+  // User interface
+  {"ui.theme", RM_SET_CHOICE, 0, 0, 0, 0, THEMES_BUILTIN, nullptr},
+  {"ui.screensaver", RM_SET_CHOICE, 2, 0, 0, 0, SAVER, nullptr},
+  {"ui.saver_style", RM_SET_CHOICE, 0, 0, 0, 0, SAVER_STYLE, nullptr},
+  {"ui.hints", RM_SET_BOOL, 1, 0, 1, 1, nullptr, nullptr},
+  {"ui.card_art", RM_SET_BOOL, 1, 0, 1, 1, nullptr, nullptr},
+  {"ui.clock", RM_SET_CHOICE, 1, 0, 0, 0, CLOCK, nullptr},
+  // Game list view (SELECT in a game list)
+  {"view.sort", RM_SET_CHOICE, 0, 0, 0, 0, SORT, nullptr},
+  {"view.favorites", RM_SET_BOOL, 0, 0, 1, 1, nullptr, nullptr},
+  {"view.folders", RM_SET_BOOL, 1, 0, 1, 1, nullptr, nullptr},
+  // Sound
+  {"sound.volume", RM_SET_RANGE, 70, 0, 100, 5, nullptr, "%"},
+  {"sound.ui", RM_SET_BOOL, 1, 0, 1, 1, nullptr, nullptr},
+  {"sound.output", RM_SET_CHOICE, 0, 0, 0, 0, SOUND_OUT, nullptr},  // HDMI adapter only
+  // Network
+  {"net.wifi", RM_SET_BOOL, 0, 0, 1, 1, nullptr, nullptr},
+  {"net.web", RM_SET_BOOL, 0, 0, 1, 1, nullptr, nullptr},
+  {"scrape.shot", RM_SET_CHOICE, 0, 0, 0, 0, SCRAPE_SHOT, nullptr},
+  // System
+  {"system.brightness", RM_SET_RANGE, 100, 10, 100, 10, nullptr, "%"},
+  {"system.timezone", RM_SET_CHOICE, 0, 0, 0, 0, RM_TIME_ZONES, nullptr},
+};
+const size_t RM_SETTING_COUNT = sizeof(RM_SETTINGS) / sizeof(RM_SETTINGS[0]);
+
+namespace {
+
+int g_value[sizeof(RM_SETTINGS) / sizeof(RM_SETTINGS[0])];
+const char *const *g_choices[sizeof(RM_SETTINGS) / sizeof(RM_SETTINGS[0])];  // runtime overrides
+bool g_init;
+std::string g_path;
+// Per-system overrides: "game.aspect@nes" -> value. Absent = follow the global.
+std::map<std::string, int> g_override;
+// Text values ("map.snes.b" -> "Y").
+std::map<std::string, std::string> g_text;
+unsigned g_text_gen;
+
+bool text_key(const std::string &k) { return k.compare(0, 4, "map.") == 0 && k.size() > 4 && k.size() < 64; }
+
+bool overridable(const char *key) {
+  return !strcmp(key, "game.aspect") || !strcmp(key, "game.smooth") || !strcmp(key, "game.overscan") ||
+         !strcmp(key, "game.gb_palette") || !strcmp(key, "game.arcade_rotation");
+}
+
+// Parse a saved value for `d` (as written by save); false if it doesn't fit.
+bool parse_value(const rm_setting_def_t &d, const std::string &val, int *out);
+
+int index_of(const char *key) {
+  for (size_t i = 0; i < RM_SETTING_COUNT; i++)
+    if (!strcmp(RM_SETTINGS[i].key, key)) return (int)i;
+  return -1;
+}
+
+const char *const *choices_of(const rm_setting_def_t &d) {
+  size_t i = (size_t)(&d - RM_SETTINGS);
+  return g_choices[i] ? g_choices[i] : d.choices;
+}
+
+int choice_count(const rm_setting_def_t &d) {
+  const char *const *c = choices_of(d);
+  int n = 0;
+  while (c[n]) n++;
+  return n;
+}
+
+void ensure_init() {
+  if (g_init) return;
+  rm_settings_reset();
+}
+
+bool valid(const rm_setting_def_t &d, int v) {
+  switch (d.type) {
+    case RM_SET_BOOL: return v == 0 || v == 1;
+    case RM_SET_CHOICE: return v >= 0 && v < choice_count(d);
+    case RM_SET_RANGE: return v >= d.min && v <= d.max;
+  }
+  return false;
+}
+
+}  // namespace
+
+const rm_setting_def_t *rm_settings_def(const char *key) {
+  int i = index_of(key);
+  return i < 0 ? nullptr : &RM_SETTINGS[i];
+}
+
+void rm_settings_reset(void) {
+  for (size_t i = 0; i < RM_SETTING_COUNT; i++) g_value[i] = RM_SETTINGS[i].def;
+  g_override.clear();
+  g_text.clear();
+  g_text_gen++;
+  g_init = true;
+}
+
+bool rm_settings_overridable(const char *key) { return overridable(key); }
+
+const char *rm_settings_get_text(const char *key) {
+  ensure_init();
+  auto it = g_text.find(key ? key : "");
+  return it == g_text.end() ? nullptr : it->second.c_str();
+}
+
+bool rm_settings_set_text(const char *key, const char *value) {
+  ensure_init();
+  if (!key || !text_key(key)) return false;
+  auto it = g_text.find(key);
+  if (!value) {
+    if (it == g_text.end()) return false;
+    g_text.erase(it);
+  } else {
+    if (strlen(value) > 32 || strchr(value, '"') || strchr(value, '\\')) return false;
+    if (it != g_text.end() && it->second == value) return false;
+    g_text[key] = value;
+  }
+  g_text_gen++;
+  return true;
+}
+
+unsigned rm_settings_text_generation(void) { return g_text_gen; }
+
+int rm_settings_override(const char *key, const char *system) {
+  ensure_init();
+  auto it = g_override.find(std::string(key) + "@" + system);
+  return it == g_override.end() ? -1 : it->second;
+}
+
+int rm_settings_get_for(const char *key, const char *system) {
+  int v = system ? rm_settings_override(key, system) : -1;
+  return v >= 0 ? v : rm_settings_get(key);
+}
+
+bool rm_settings_set_override(const char *key, const char *system, int value) {
+  ensure_init();
+  const rm_setting_def_t *d = rm_settings_def(key);
+  if (!d || !overridable(key) || !system || !*system) return false;
+  std::string k = std::string(key) + "@" + system;
+  int before = g_override.count(k) ? g_override[k] : -1;
+  if (value < 0) g_override.erase(k);
+  else if (valid(*d, value)) g_override[k] = value;
+  else return false;
+  return before != (value < 0 ? -1 : value);
+}
+
+int rm_settings_step_override(const char *key, const char *system, int dir, bool wrap) {
+  // Cycle: Default (-1), then each value. BOOL: Default, Off, On.
+  const rm_setting_def_t *d = rm_settings_def(key);
+  if (!d || !overridable(key)) return -1;
+  int n = d->type == RM_SET_CHOICE ? choice_count(*d) : d->type == RM_SET_BOOL ? 2 : 0;
+  if (!n) return -1;
+  int v = rm_settings_override(key, system) + 1;  // 0 = Default, 1.. = values
+  v += dir;
+  if (v < 0) v = wrap ? n : 0;
+  if (v > n) v = wrap ? 0 : n;
+  rm_settings_set_override(key, system, v - 1);
+  return v - 1;
+}
+
+int rm_settings_get(const char *key) {
+  ensure_init();
+  int i = index_of(key);
+  return i < 0 ? 0 : g_value[i];
+}
+
+bool rm_settings_set(const char *key, int v) {
+  ensure_init();
+  int i = index_of(key);
+  if (i < 0) return false;
+  const rm_setting_def_t &d = RM_SETTINGS[i];
+  if (d.type == RM_SET_RANGE) {
+    if (v < d.min) v = d.min;
+    if (v > d.max) v = d.max;
+  }
+  if (!valid(d, v) || g_value[i] == v) return false;
+  g_value[i] = v;
+  return true;
+}
+
+int rm_settings_step(const char *key, int dir, bool wrap) {
+  ensure_init();
+  int i = index_of(key);
+  if (i < 0) return 0;
+  const rm_setting_def_t &d = RM_SETTINGS[i];
+  int v = g_value[i];
+  switch (d.type) {
+    case RM_SET_BOOL: v = !v; break;
+    case RM_SET_CHOICE: {
+      int n = choice_count(d);
+      v += dir;
+      if (v < 0) v = wrap ? n - 1 : 0;
+      if (v >= n) v = wrap ? 0 : n - 1;
+      break;
+    }
+    case RM_SET_RANGE: v += dir * d.step; break;
+  }
+  rm_settings_set(key, v);
+  return g_value[i];
+}
+
+void rm_settings_format(const char *key, char *out, size_t cap) {
+  const rm_setting_def_t *d = rm_settings_def(key);
+  if (!d) {
+    snprintf(out, cap, "?");
+    return;
+  }
+  int v = rm_settings_get(key);
+  switch (d->type) {
+    case RM_SET_BOOL: snprintf(out, cap, "%s", v ? "On" : "Off"); break;
+    case RM_SET_CHOICE: snprintf(out, cap, "%s", choices_of(*d)[v]); break;
+    case RM_SET_RANGE: snprintf(out, cap, "%d%s", v, d->unit ? d->unit : ""); break;
+  }
+}
+
+// ---- File ------------------------------------------------------------------
+
+const char *rm_settings_path(void) { return g_path.c_str(); }
+
+bool rm_settings_save(void) {
+  ensure_init();
+  if (g_path.empty()) return false;
+  // Create the parent folder (one level: /retro_metro).
+  size_t slash = g_path.rfind('/');
+  if (slash != std::string::npos && slash > 0) mkdir(g_path.substr(0, slash).c_str(), 0755);
+  std::string tmp = g_path + ".tmp";
+  FILE *f = fopen(tmp.c_str(), "w");
+  if (!f) return false;
+  // Lines first, so the commas come out right.
+  std::vector<std::string> lines;
+  char v[160];
+  auto value = [&](const rm_setting_def_t &d, int x) {
+    if (d.type == RM_SET_BOOL) snprintf(v, sizeof(v), "%s", x ? "true" : "false");
+    else if (d.type == RM_SET_CHOICE) snprintf(v, sizeof(v), "\"%s\"", choices_of(d)[x]);
+    else snprintf(v, sizeof(v), "%d", x);
+    return std::string(v);
+  };
+  for (size_t i = 0; i < RM_SETTING_COUNT; i++)
+    lines.push_back("\"" + std::string(RM_SETTINGS[i].key) + "\": " + value(RM_SETTINGS[i], g_value[i]));
+  // Per-system overrides, after the globals, then the remaps.
+  for (auto &o : g_override)
+    lines.push_back("\"" + o.first + "\": " + value(*rm_settings_def(o.first.substr(0, o.first.find('@')).c_str()), o.second));
+  for (auto &t : g_text) lines.push_back("\"" + t.first + "\": \"" + t.second + "\"");
+  fputs("{\n", f);
+  for (size_t i = 0; i < lines.size(); i++) fprintf(f, "  %s%s\n", lines[i].c_str(), i + 1 < lines.size() ? "," : "");
+  fputs("}\n", f);
+  bool ok = fflush(f) == 0;
+  ok = (fclose(f) == 0) && ok;
+  // Replace in one step, so a power cut mid-save leaves the old file. FAT's
+  // rename won't overwrite, so remove first.
+  if (ok) {
+    remove(g_path.c_str());
+    ok = rename(tmp.c_str(), g_path.c_str()) == 0;
+  }
+  return ok;
+}
+
+bool rm_settings_load(const char *path) {
+  rm_settings_reset();
+  g_path = path ? path : "";
+  FILE *f = fopen(g_path.c_str(), "r");
+  if (!f) return false;
+  std::string s;
+  char buf[512];
+  size_t n;
+  while ((n = fread(buf, 1, sizeof(buf), f)) > 0 && s.size() < 64 * 1024) s.append(buf, n);
+  fclose(f);
+
+  // Tolerant scan for "key": value pairs.
+  size_t p = 0;
+  while ((p = s.find('"', p)) != std::string::npos) {
+    size_t q = s.find('"', p + 1);
+    if (q == std::string::npos) break;
+    std::string key = s.substr(p + 1, q - p - 1);
+    size_t c = q + 1;
+    while (c < s.size() && isspace((unsigned char)s[c])) c++;
+    if (c >= s.size() || s[c] != ':') {
+      p = q + 1;
+      continue;
+    }
+    c++;
+    while (c < s.size() && isspace((unsigned char)s[c])) c++;
+    std::string val;
+    size_t end;
+    if (c < s.size() && s[c] == '"') {
+      end = s.find('"', c + 1);
+      if (end == std::string::npos) break;
+      val = s.substr(c + 1, end - c - 1);
+      end++;
+    } else {
+      end = c;
+      while (end < s.size() && s[end] != ',' && s[end] != '}' && !isspace((unsigned char)s[end])) end++;
+      val = s.substr(c, end - c);
+    }
+    p = end;
+    if (text_key(key)) {  // a remap: "map.snes.b": "Y"
+      rm_settings_set_text(key.c_str(), val.c_str());
+      continue;
+    }
+    size_t at = key.find('@');
+    if (at != std::string::npos) {  // per-system override: "game.aspect@nes"
+      std::string base = key.substr(0, at), sys = key.substr(at + 1);
+      const rm_setting_def_t *d = rm_settings_def(base.c_str());
+      int v;
+      if (d && overridable(d->key) && !sys.empty() && parse_value(*d, val, &v)) g_override[key] = v;
+      continue;
+    }
+    const rm_setting_def_t *d = rm_settings_def(key.c_str());
+    int v;
+    if (d && parse_value(*d, val, &v)) rm_settings_set(d->key, v);
+  }
+  return true;
+}
+
+void rm_settings_set_choices(const char *key, const char *const *choices) {
+  ensure_init();
+  int i = index_of(key);
+  if (i < 0 || RM_SETTINGS[i].type != RM_SET_CHOICE) return;
+  g_choices[i] = choices;
+  if (!valid(RM_SETTINGS[i], g_value[i])) g_value[i] = 0;
+}
+
+namespace {
+
+bool parse_value(const rm_setting_def_t &d, const std::string &val, int *out) {
+  switch (d.type) {
+    case RM_SET_BOOL:
+      if (val == "true" || val == "1") return *out = 1, true;
+      if (val == "false" || val == "0") return *out = 0, true;
+      return false;
+    case RM_SET_CHOICE:
+      for (int k = 0; choices_of(d)[k]; k++)
+        if (!strcasecmp(choices_of(d)[k], val.c_str())) return *out = k, true;
+      return false;
+    case RM_SET_RANGE: {
+      char *e;
+      long v = strtol(val.c_str(), &e, 10);
+      if (*e || val.empty()) return false;
+      *out = (int)(v < d.min ? d.min : v > d.max ? d.max : v);
+      return true;
+    }
+  }
+  return false;
+}
+
+}  // namespace
