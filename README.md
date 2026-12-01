@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 
 A multi-system retro game console with an EmulationStation-style launcher, for the [Adafruit Metro ESP32-P4 Hydra](https://www.adafruit.com/product/6536), in Arduino.
 
-Games come from a microSD card laid out like RetroPie's, with box art, screenshots and game details, which the console can also scrape over Wi-Fi. USB gamepads plug into the USB-A port (a powered hub for more than one). The launcher has themes, favorites, sorting, folders, save states, bezels around the game, and a web page for copying files to the card from a computer.
+Games come from a microSD card laid out like RetroPie's, with box art, screenshots and game details, which the console can also scrape over Wi-Fi. USB gamepads plug into the USB-A port. The launcher has themes, favorites, sorting, folders, save states, bezels around the game, and a web page for copying files to the card from a computer.
 
 **Systems:** NES, Super Nintendo, Game Boy, Game Boy Color, Sega Genesis / Mega Drive, Master System, Game Gear, PC Engine / TurboGrafx-16, Atari 2600, and six arcade games (Pac-Man, Ms. Pac-Man, Galaga, Donkey Kong, BurgerTime, Space Invaders) from MAME ROM sets.
 

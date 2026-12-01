@@ -11,8 +11,8 @@
 // lv_conf.h to copy anywhere). Open Serial Monitor at 115200 for the log.
 //
 // Hardware: Pi Touch Display 2 on the DSI connector, a microSD card laid out
-// as extras/SD_CARD_LAYOUT.md, USB gamepads on the USB-A port (a powered
-// hub for more than one), the MAX98357 on D2/D3/D4.
+// as extras/SD_CARD_LAYOUT.md, a USB gamepad on the USB-A port, the
+// MAX98357 on D2/D3/D4.
 //
 // This is the composition root: it does what the computer preview
 // (extras/tools/launcher_host/main.cpp) does, on the board's HALs.
