@@ -8,8 +8,10 @@
 // Board: Tools > Board > Adafruit Metro ESP32-P4 (arduino-esp32 4.0.0 or
 // later), Partition Scheme "Default (6.25MB APP/3.43MB SPIFFS)", USB Mode
 // "Hardware CDC and JTAG", PSRAM Enabled. Press RESET after uploading.
-// Libraries: Retro Metro, and lvgl 9.6.0 and Adafruit LT8912B from the
-// Library Manager. LVGL is configured by this sketch's build_opt.h (no
+// Libraries: Retro Metro, and lvgl 9.6.0 and Adafruit LT8912B (1.1.0 or
+// later) from the Library Manager. With arduino-cli, sketch.yaml has all of
+// this: --profile metro_p4 (4.0.0), or metro_p4_fast (3.3.11, full speed;
+// see the README). LVGL is configured by this sketch's build_opt.h (no
 // lv_conf.h to copy anywhere). Open Serial Monitor at 115200 for the log.
 //
 // Hardware: Pi Touch Display 2 on the DSI connector, a microSD card laid out

@@ -19,11 +19,36 @@ Games come from a microSD card laid out like RetroPie's, with box art, screensho
 - USB gamepads: DualShock 4, Xbox-style (XInput, including 8BitDo's 2.4 GHz receivers in X mode), Retro-Bit and many generic USB pads
 - Sound: a MAX98357 I2S amplifier and speaker on D2/D3/D4, or the HDMI monitor's speakers
 
-## Building
+## Installing
+
+Three ways, from simplest:
+
+| | You need | Speed |
+|---|---|---|
+| [Flash the release](#flash-the-release) | Chrome or Firefox | Full |
+| [Build with arduino-cli or the Arduino IDE](#build-it) | esp32 4.0.0 | SNES, Genesis and PC Engine below full speed |
+| [Build the fast way](#build-it-the-fast-way) | arduino-cli, esp32 3.3.11 and the board files here | Full |
+
+Why two speeds: esp32 4.0.0's prebuilt libraries give the P4 half the L2 cache 3.3.11's had, and the emulators run up to 45% slower on it ([DEVNOTES #80 and #83](extras/DEVNOTES.md)). The release is built on 3.3.11.
+
+### Flash the release
+
+1. Download `RetroMetro-<version>.bin` from the [Releases](https://github.com/adafruit/Adafruit_Retro_Metro/releases) page.
+2. Plug the Metro into your computer by its USB-C port, with a data cable.
+3. Put it in its ROM bootloader: hold **BOOT**, press and release **RESET**, then let go of BOOT. No drive appears; that's normal.
+4. Open [Adafruit WebSerial ESPTool](https://adafruit.github.io/Adafruit_WebSerial_ESPTool/) in Chrome or Firefox, click **Connect** and pick the Metro's port.
+5. Choose the `.bin` file, leave its offset at **0**, and click **Program**. You don't need to Erase first.
+6. When it's done, press **RESET**. Then set up [the SD card](#the-sd-card).
+
+This replaces the TinyUF2 bootloader the Metro ships with (the firmware is too big for it). The guide's [Factory Reset](https://learn.adafruit.com/adafruit-metro-esp32-p4-hydra/factory-reset) page puts it back.
+
+The release is for the Metro ESP32-P4 Hydra boards so far, whose chips are older than revision 3.00.
+
+### Build it
 
 1. Set up the Arduino IDE for the Metro: [Arduino IDE Setup](https://learn.adafruit.com/adafruit-metro-esp32-p4-hydra/arduino-ide-setup) in the board's guide. You need **esp32 by Espressif 4.0.0 or later** from the Boards Manager, which includes the Metro.
 2. Install this library: download it from GitHub (Code > Download ZIP) and add it with Sketch > Include Library > Add .ZIP Library, or `git clone` it into your Arduino `libraries/` folder.
-3. From the Library Manager, install **lvgl 9.6.0** and **Adafruit LT8912B**.
+3. From the Library Manager, install **lvgl 9.6.0** and **Adafruit LT8912B** (1.1.0 or later).
 4. Open `File > Examples > Retro Metro > RetroMetro` and choose these settings:
    - **Board:** Adafruit Metro ESP32-P4
    - **Partition Scheme:** Default (6.25MB APP/3.43MB SPIFFS). The firmware is about 4.7 MB, too big for the board's default TinyUF2 scheme (4 MB). This replaces the TinyUF2 bootloader (see the guide to put it back).
@@ -36,11 +61,27 @@ Games come from a microSD card laid out like RetroPie's, with box art, screensho
 
 LVGL is configured by the sketch's `build_opt.h`, so there's no `lv_conf.h` to copy. `examples/SelfTest/` has one sketch per part (display, card, gamepads, sound, Wi-Fi, each emulator) for checking hardware.
 
-With arduino-cli:
+With arduino-cli, the sketch's [build profile](examples/RetroMetro/sketch.yaml) has the core, board settings and libraries, at the versions we test with, and downloads them the first time:
 
 ```sh
-arduino-cli compile -b esp32:esp32:adafruit_metro_esp32p4:PartitionScheme=default_16MB --library . examples/RetroMetro
+git clone https://github.com/adafruit/Adafruit_Retro_Metro.git
+cd Adafruit_Retro_Metro
+arduino-cli compile --profile metro_p4 examples/RetroMetro
+arduino-cli upload --profile metro_p4 -p <port> examples/RetroMetro
 ```
+
+### Build it the fast way
+
+The `metro_p4_fast` profile builds on esp32 3.3.11, which runs the emulators at full speed. 3.3.11 is older than the Metro's board definition, so this repository carries it in [`extras/board_support/`](extras/board_support). arduino-cli keeps a profile's core in a folder of its own, so this leaves an Arduino IDE install of 4.0.0 alone.
+
+```sh
+arduino-cli compile --profile metro_p4_fast examples/RetroMetro   # downloads 3.3.11, then stops: "board not found"
+extras/board_support/install.sh                                    # adds the Metro to that 3.3.11
+arduino-cli compile --profile metro_p4_fast examples/RetroMetro
+arduino-cli upload --profile metro_p4_fast -p <port> examples/RetroMetro
+```
+
+Press RESET after the upload. `extras/tools/release_bin.sh` builds the release `.bin` this way.
 
 ## The SD card
 
@@ -79,7 +120,8 @@ src/launcher/                  the launcher (LVGL)
 src/catalog/ src/net/ ...      the card scan, Wi-Fi, scraper, web page, settings
 examples/RetroMetro/           the console
 examples/SelfTest/             one sketch per part
-extras/tools/                  computer tools: preview, card preparation, theme and bezel converters
+extras/tools/                  computer tools: preview, card preparation, theme and bezel converters, release_bin.sh
+extras/board_support/          the Metro's board files for esp32 3.3.11 (the fast build)
 extras/themes/                 themes to copy to the card
 extras/DEVNOTES.md             numbered notes on what we found and why things are the way they are
 retro_metro_plan.md            the plan: what's done and what's next
@@ -92,5 +134,6 @@ The library's own code is MIT. Licensing is per file, recorded with [REUSE](http
 - **The emulators keep their own licenses.** NES (nofrendo), Game Boy (gnuboy), PC Engine (PCE-GO) and Atari 2600 (Stella): GPL-2.0-only. Master System / Game Gear (SMS Plus): GPL-2.0-or-later, with an MIT Z80. Genesis (GwENESIS): GPL-3.0-or-later, with the Musashi 68000 and Marat Fayzullin's Z80 under **non-commercial** terms. SNES (snes9x): the **non-commercial** Snes9x license. Each core's `VENDORED.md` says where it came from and what was changed. Because of the non-commercial parts, don't sell anything with this firmware on it.
 - `src/boards/metro_p4/pi_display2/pi_display2_init_tables.h` is GPL-2.0-only: panel register values from the Raspberry Pi Linux driver.
 - The launcher's fonts are OFL-1.1 and Bitstream-Vera.
+- The board files in `extras/board_support/` (the variant and `boards.local.txt`) are LGPL-2.1-or-later, like arduino-esp32 they belong to.
 
 Games, BIOS files, scraped art, converted themes and bezel art are not included and keep their own terms.
