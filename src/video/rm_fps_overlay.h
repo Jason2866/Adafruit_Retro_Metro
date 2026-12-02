@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: MIT
 
 // "Show frame rate" (Game settings): a small label over the game's top-left
-// corner, "GAME 60 SHOWN 52", refreshed once a second.
+// corner, "GAME 60 DISPLAYED 52", refreshed once a second.
 //
-//   GAME   frames the core ran in the last second (below the system's rate:
-//          the emulator can't keep up, and the game runs slow)
-//   SHOWN  frames that reached the screen (below GAME: frames were drawn
-//          but skipped on the way to the display; the game still runs at
-//          full speed)
+//   GAME       frames the core ran in the last second (below the system's
+//              rate: the emulator can't keep up, and the game runs slow)
+//   DISPLAYED  frames that reached the screen (below GAME: frames were
+//              drawn but skipped on the way to the display; the game still
+//              runs at full speed)
 //
 // The platform counts both and draws the label with its own blit:
 //

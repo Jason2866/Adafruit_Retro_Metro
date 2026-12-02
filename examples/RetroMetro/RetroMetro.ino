@@ -649,7 +649,7 @@ static bool on_action(const char *id, void *) {
     delay(100);
     esp_restart();
   }
-  return false;  // the rest isn't there yet (shutdown, updates)
+  return false;
 }
 
 static bool on_info(const char *id, char *out, size_t cap, void *) {
@@ -769,6 +769,8 @@ void setup() {
   // The speaker and HDMI: only with the HDMI adapter as the display.
   if (hal_audio_has_outputs()) apply_sound_output(rm_settings_get("sound.output"));
   else launcher_set_unavailable("sound.output", "Only with the HDMI adapter");
+  // Brightness is the Pi display's backlight; a monitor has its own.
+  if (!hal_display_rotated()) launcher_set_unavailable("system.brightness", "Set it on the monitor");
 
   if (!hal_gamepad_init(log_line)) Serial.printf("gamepads: %s\n", hal_gamepad_last_error());
 

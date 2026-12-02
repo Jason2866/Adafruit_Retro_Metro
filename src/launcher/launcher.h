@@ -54,7 +54,7 @@ typedef struct {
   // The player picked a game. The launcher stays on screen; call
   // launcher_message() to report, or hide LVGL and run the emulator.
   void (*play)(const rm_system_t *sys, const rm_entry_t *game, void *ctx);
-  // A menu action ("restart", "shutdown", "rescan", ...). Return
+  // A menu action ("restart", "rescan", ...). Return
   // false if this device can't do it; the launcher then explains why.
   // Runs after input handling, so it may call launcher_reload().
   bool (*action)(const char *id, void *ctx);

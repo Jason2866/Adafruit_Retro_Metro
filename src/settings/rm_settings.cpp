@@ -52,7 +52,6 @@ const char *const SORT[] = {"Name, A-Z", "Name, Z-A", "Release year", "Rating", 
 const rm_setting_def_t RM_SETTINGS[] = {
   // Game settings
   {"game.aspect", RM_SET_CHOICE, 0, 0, 0, 0, ASPECT, nullptr},
-  {"game.smooth", RM_SET_BOOL, 0, 0, 1, 1, nullptr, nullptr},
   {"game.overscan", RM_SET_BOOL, 1, 0, 1, 1, nullptr, nullptr},
   {"game.gb_palette", RM_SET_CHOICE, 0, 0, 0, 0, GB_PALETTE, nullptr},
   {"game.arcade_rotation", RM_SET_CHOICE, 0, 0, 0, 0, ARCADE_ROTATION, nullptr},
@@ -64,7 +63,6 @@ const rm_setting_def_t RM_SETTINGS[] = {
   // Controllers
   {"input.layout", RM_SET_CHOICE, 0, 0, 0, 0, LAYOUT, nullptr},
   {"input.hotkey", RM_SET_CHOICE, 0, 0, 0, 0, HOTKEY, nullptr},
-  {"input.stick_dpad", RM_SET_BOOL, 1, 0, 1, 1, nullptr, nullptr},
   // User interface
   {"ui.theme", RM_SET_CHOICE, 0, 0, 0, 0, THEMES_BUILTIN, nullptr},
   {"ui.screensaver", RM_SET_CHOICE, 2, 0, 0, 0, SAVER, nullptr},
@@ -105,7 +103,7 @@ unsigned g_text_gen;
 bool text_key(const std::string &k) { return k.compare(0, 4, "map.") == 0 && k.size() > 4 && k.size() < 64; }
 
 bool overridable(const char *key) {
-  return !strcmp(key, "game.aspect") || !strcmp(key, "game.smooth") || !strcmp(key, "game.overscan") ||
+  return !strcmp(key, "game.aspect") || !strcmp(key, "game.overscan") ||
          !strcmp(key, "game.gb_palette") || !strcmp(key, "game.arcade_rotation");
 }
 

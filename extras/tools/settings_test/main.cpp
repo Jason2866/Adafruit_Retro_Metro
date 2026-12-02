@@ -60,7 +60,6 @@ int main() {
   // Defaults (decided: Original, sharp pixels, overscan cropped).
   rm_settings_reset();
   CHECK(rm_settings_get("game.aspect") == 0);
-  CHECK(rm_settings_get("game.smooth") == 0);
   CHECK(rm_settings_get("game.overscan") == 1);
   CHECK(rm_settings_get("game.gb_palette") == 0);
   CHECK(rm_settings_overridable("game.gb_palette"));
@@ -70,7 +69,7 @@ int main() {
   std::string p = write("in.json",
                         "{ \"sound.volume\": 250, \"game.aspect\": \"stretch\", \"ui.hints\": false,\n"
                         "  \"bogus.key\": 7, \"input.layout\": \"Never\", \"system.brightness\": 40, "
-                        "\"net.wifi\": 1, \"game.aspect@nes\": \"pixel perfect\", \"game.smooth@gba\": true,\n"
+                        "\"net.wifi\": 1, \"game.aspect@nes\": \"pixel perfect\", \"game.overscan@gba\": false,\n"
                         "  \"game.aspect@gb\": \"Wobbly\", \"sound.volume@nes\": 5, \"game.overscan@\": false ");
   CHECK(rm_settings_load(p.c_str()));
   CHECK(rm_settings_get("sound.volume") == 100);     // clamped
@@ -80,7 +79,7 @@ int main() {
   CHECK(rm_settings_get("system.brightness") == 40);
   CHECK(rm_settings_get("net.wifi") == 1);
   CHECK(rm_settings_override("game.aspect", "nes") == 1);
-  CHECK(rm_settings_override("game.smooth", "gba") == 1);
+  CHECK(rm_settings_override("game.overscan", "gba") == 0);
   CHECK(rm_settings_override("game.aspect", "gb") == -1);       // bad value: no override
   CHECK(rm_settings_override("sound.volume", "nes") == -1);     // not overridable
   CHECK(rm_settings_get_for("game.aspect", "nes") == 1);        // override
@@ -94,7 +93,7 @@ int main() {
   CHECK(rm_settings_step_override("game.aspect", "nes", 1, true) == 2);
   CHECK(rm_settings_step_override("game.aspect", "nes", 1, true) == -1);  // wrapped to Default
   CHECK(rm_settings_step_override("game.aspect", "nes", -1, false) == -1); // no wrap: stays
-  CHECK(rm_settings_step_override("game.smooth", "gb", -1, true) == 1);   // Default <- On (wrap)
+  CHECK(rm_settings_step_override("game.overscan", "gb", -1, true) == 1); // Default <- On (wrap)
   CHECK(rm_settings_step_override("game.overscan", "nes", 1, true) == 0); // Default -> Off
   CHECK(!rm_settings_set_override("sound.volume", "nes", 3));
   CHECK(!rm_settings_set_override("game.aspect", "nes", 9));             // out of range
@@ -109,7 +108,7 @@ int main() {
   CHECK(!rm_settings_load(out.c_str()));  // missing: defaults
   rm_settings_set("game.aspect", 1);
   rm_settings_set_override("game.aspect", "gba", 0);
-  rm_settings_set_override("game.smooth", "megadrive", 1);
+  rm_settings_set_override("game.aspect", "megadrive", 2);
   rm_settings_set_override("game.overscan", "nes", 0);
   rm_settings_set_override("game.gb_palette", "gb", 1);  // Original green
   CHECK(rm_settings_save());
@@ -123,14 +122,14 @@ int main() {
   CHECK(rm_settings_load(out.c_str()));
   CHECK(rm_settings_get("game.aspect") == 1);
   CHECK(rm_settings_get_for("game.aspect", "gba") == 0);
-  CHECK(rm_settings_get_for("game.smooth", "megadrive") == 1);
+  CHECK(rm_settings_get_for("game.aspect", "megadrive") == 2);
   CHECK(rm_settings_get_for("game.overscan", "nes") == 0);
   CHECK(rm_settings_get_for("game.overscan", "snes") == 1);
   CHECK(rm_settings_get_for("game.gb_palette", "gb") == 1);
   CHECK(rm_settings_get_for("game.gb_palette", "gbc") == 0);  // default: Game Boy Color
   // Reset clears overrides too.
   rm_settings_reset();
-  CHECK(rm_settings_override("game.smooth", "megadrive") == -1);
+  CHECK(rm_settings_override("game.aspect", "megadrive") == -1);
 
   // ---- Controller remaps ----
   rm_settings_reset();

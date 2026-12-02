@@ -52,8 +52,8 @@ void rm_settings_reset(void);
 // resolve; `choices` (NULL-terminated) must stay valid.
 void rm_settings_set_choices(const char *key, const char *const *choices);
 
-// Per-system overrides of the video settings (game.aspect, game.smooth,
-// game.overscan, game.gb_palette, game.arcade_rotation), saved as "game.aspect@nes": "Pixel perfect".
+// Per-system overrides of the video settings (game.aspect, game.overscan,
+// game.gb_palette, game.arcade_rotation), saved as "game.aspect@nes": "Pixel perfect".
 bool rm_settings_overridable(const char *key);
 int rm_settings_override(const char *key, const char *system);      // -1: none (Default)
 int rm_settings_get_for(const char *key, const char *system);       // override, else global

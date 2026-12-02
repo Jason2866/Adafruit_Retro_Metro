@@ -85,7 +85,7 @@ Modes (Game settings > Aspect ratio; the defaults are decided):
 | Aspect ratio: **Original** | yes | Correct shape: 4:3 for TV consoles (their pixels weren't square), native for handhelds (square pixels), at the largest whole-number height that fits, so every row is equally tall. Width follows the aspect. Never stretched to fill the screen (decided 2026-11-17). |
 | Aspect ratio: Pixel perfect | | Whole-number scaling only, identical pixels, small borders. |
 | Aspect ratio: Stretch | | Fill 1280x720. |
-| Smooth pixels | **off** | Off = nearest-neighbour (sharp). On = filtered, which softens uneven columns in Original mode. (Check which filters the PPA offers.) |
+| ~~Smooth pixels~~ | removed | Always nearest-neighbour (sharp). The setting was removed because nothing applied it (DEVNOTES #82). |
 | Crop overscan | **on** | Hide the lines TVs hid: NES 8 top + 8 bottom (256x240 -> 256x224). |
 
 Targets on 1280x720:
