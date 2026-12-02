@@ -1286,7 +1286,26 @@ The LT8912B DSI-to-DVI adapter (#6539) on the Metro's DSI connector with a 22-pi
 - **Reset after upload:** on this board's P4 (esptool: revision v0.1), the RTS hard reset at the end of an upload leaves the chip in the ROM bootloader: no serial, dark screen. Pressing RESET, or `esptool --after watchdog-reset`, starts the sketch. A bare "hello" sketch does the same, so it's the core's tools, not the library.
 - **USB Mode stays "Hardware CDC and JTAG":** uploads and Serial use the P4's USB Serial/JTAG on the USB-C port, which leaves the high-speed OTG controller behind the USB-A port free for USB host.
 - **Checked on the board (HDMI):** display, both audio outputs, Wi-Fi through the C6 (no C6 change), SD card scan, an Xbox 360 wired pad and an 8BitDo Pro 3 on its 2.4 GHz adapter, games on several systems.
+- **Memory (corrected):** PSRAM use is the same on both cores. An earlier reading here compared against an 8,229 KB "ready:" figure taken in a different launcher state; free PSRAM at "ready:" swings from about 3 to 10 MB with the display, theme and screen. Same sketch, card, HDMI screen and theme:
+
+  | | 3.3.10 | 4.0.0 |
+  |---|---|---|
+  | Total PSRAM | 16,384 KB | 16,384 KB |
+  | Free PSRAM at "ready:" | 3,934 KB | 3,958 KB |
+  | Free internal RAM at "ready:" | 101 KB | 229 KB |
+
+  On HDMI the PSRAM goes to the two RGB888 framebuffers (5.4 MB), the screen buffer (1.8 MB), the splash and catalog scan (2.7 MB) and the launcher (2.1 MB).
+- **Speed: 4.0.0 is slower, from a smaller L2 cache.** The 128 KB of extra internal RAM is the cache's: 3.3.10's P4 libs were built with `CONFIG_CACHE_L2_CACHE_256KB` and `CONFIG_CACHE_L2_CACHE_LINE_128B`, set in esp32-arduino-lib-builder's P4 defconfigs for ESP-SR. [lib-builder #395](https://github.com/espressif/esp32-arduino-lib-builder/pull/395) (2026-09-02) removed them, so 3.3.12, 3.3.13 and 4.0.0 run at ESP-IDF's default, 128 KB with 64-byte lines. CPU clock, PSRAM speed and mode, and compiler optimization (`-Os` in both) are the same. Benchmarks, same card and screen (the self-test sketches run 600 frames flat out; the launcher idles with the theme's animation):
+
+  | Test | 3.3.10 | 4.0.0 | Slower by |
+  |---|---|---|---|
+  | SNES (Axelay) | 13.2 ms/frame | 19.1 ms | 44% |
+  | Genesis (Gley Lancer) | 17.4 ms | 23.7 ms | 37% |
+  | PC Engine | 11.6 ms | 16.2 ms | 40% |
+  | NES | 6.8 ms | 8.6 ms | 27% |
+  | Game Boy | 5.8 ms | 6.4 ms | 11% |
+  | Launcher draw (HDMI) | 51 ms | 80 ms | 57% |
+
+  A frame lasts about 16.7 ms: on 4.0.0 SNES is over budget and PC Engine has no margin left. Games still play, with more frames skipped on the way to the screen ("Show frame rate", #81, shows it). The cache size is fixed when the libs are built, so a sketch can't change it. Asked upstream to restore it: [lib-builder #423](https://github.com/espressif/esp32-arduino-lib-builder/pull/423). When a release has it, run the benchmarks again.
 - **Open:**
-  - **PSRAM:** 3,962 KB free at "ready:" against 8,229 KB on 3.3.10; internal RAM is 232 KB free against 101 KB. Games run, but where the 4 MB went isn't known yet.
-  - **Launcher draw time:** 86-115 ms a frame while moving (no 3.3.10 figure to compare). The prebuilt IDF code is now built with `-Os`; the library still builds at `-O2`.
   - **Pi Touch Display 2** not yet tried on 4.0.0.
