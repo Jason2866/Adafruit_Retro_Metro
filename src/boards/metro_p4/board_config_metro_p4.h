@@ -6,9 +6,9 @@
 // board layer needs, in one place. Arduino pin numbers ARE raw P4 GPIO
 // numbers on this board, so these values are both.
 //
-// Most of these duplicate the board variant's pins_arduino.h on purpose: the
-// variant is still a local bring-up file (extras/board_support/), and the
-// library should not break when its names change on the way upstream.
+// Most of these duplicate the board variant's pins_arduino.h (in
+// arduino-esp32 from 4.0.0) on purpose: the library should not break when
+// the variant's names change.
 
 #ifndef BOARD_CONFIG_METRO_P4_H
 #define BOARD_CONFIG_METRO_P4_H
@@ -21,7 +21,7 @@
 // card-detect switch, so building for the generic board fights the switch.
 // Refuse to build unless the Metro variant is selected.
 #if !defined(ARDUINO_ADAFRUIT_METRO_ESP32P4)
-#error "Select Tools > Board > Adafruit Metro ESP32-P4. See extras/board_support/README.md -- the generic ESP32P4 Dev Module drives GPIO45 (the Metro's card detect) as an output."
+#error "Select Tools > Board > Adafruit Metro ESP32-P4 (arduino-esp32 4.0.0 or later). The generic ESP32P4 Dev Module drives GPIO45 (the Metro's card detect) as an output."
 #endif
 
 #if !defined(CONFIG_IDF_TARGET_ESP32P4)

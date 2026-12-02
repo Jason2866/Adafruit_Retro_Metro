@@ -4,15 +4,6 @@
 
 version = 1
 
-# Board-support files from the Metro ESP32-P4 bring-up (variant header,
-# boards entry, core patch), kept byte-identical to what goes upstream to
-# arduino-esp32, so no header is added here. They are destined for (and the
-# patch modifies) arduino-esp32, which is LGPL-2.1-or-later.
-[[annotations]]
-path = ["extras/board_support/variants/**", "extras/board_support/boards.local.txt", "extras/board_support/usb-full-speed.patch"]
-SPDX-FileCopyrightText = "2026 Adafruit Industries"
-SPDX-License-Identifier = "LGPL-2.1-or-later"
-
 # miniz 3.0.2, vendored unmodified for the host harnesses only (the board
 # uses the copy of tinfl in the ESP32-P4 mask ROM). See its LICENSE file.
 [[annotations]]
