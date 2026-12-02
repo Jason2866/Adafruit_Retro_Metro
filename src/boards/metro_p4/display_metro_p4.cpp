@@ -33,6 +33,7 @@
 #include <Wire.h>
 
 #include "esp_cache.h"
+#include "esp_idf_version.h"
 #include "esp_ldo_regulator.h"
 #include "esp_lcd_mipi_dsi.h"
 #include "esp_lcd_panel_io.h"
@@ -203,9 +204,15 @@ bool hal_display_init(void) {
   dpi_cfg.video_timing.vsync_pulse_width = t->v_sync;
   dpi_cfg.video_timing.vsync_back_porch = t->v_back;
   dpi_cfg.video_timing.vsync_front_porch = t->v_front;
+#if ESP_IDF_VERSION_MAJOR < 6
   dpi_cfg.flags.use_dma2d = 1;
+#endif
   err = esp_lcd_new_panel_dpi(s_bus, &dpi_cfg, &s_panel);
   if (err != ESP_OK) return fail("DPI panel", err);
+#if ESP_IDF_VERSION_MAJOR >= 6  // the flag became a call
+  err = esp_lcd_dpi_panel_enable_dma2d(s_panel);
+  if (err != ESP_OK) return fail("DPI panel DMA2D", err);
+#endif
   // The bridge learns the timing before the video starts (Adafruit's order).
   if (s_hdmi && !s_bridge->configure(hdmi_timing(), METRO_P4_DSI_LANES))
     return fail("LT8912B: timing and HDMI setup over I2C failed", ESP_OK);
