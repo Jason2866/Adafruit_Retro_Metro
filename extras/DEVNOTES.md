@@ -1273,3 +1273,20 @@ The LT8912B DSI-to-DVI adapter (#6539) on the Metro's DSI connector with a 22-pi
 - **Included:** the Desk of Ladyada theme, built, in `extras/themes/` (81 files, 1.1 MB; its source art packages are not in the repo). Not included: converted themes (Carbon and the like are CC BY-NC-SA; `theme_convert.py` converts one you download) and bezel art.
 - **`extras/tools/bezel_convert.py`:** The Bezel Project's packs (RetroArch overlays: `overlay/GameBezels/<pack>/<game>.png`, `overlay/ArcadeBezels/<set>.png`, `overlay/<System-Name>.png`, no window recorded) into a Batocera-layout set (#51). The window is measured from the picture's alpha: the longest run of columns that are mostly transparent, then of rows within those. The bounding box of transparent pixels didn't do: the Game Boy pack's system bezel has stray transparent pixels at the right edge, which made the window run to it. Only the card's games are copied (a pack is thousands of 1920x1080 PNGs), matched like the scraper's list fallback (#78): exact name, else same title with punctuation and case ignored, most tags in common.
 - **Checked:** NES, Game Boy and MAME samples from the packs; Super Mario Bros. 3 (USA) (Rev 1).nes took the pack's "(USA)" bezel, pacman.zip took `ArcadeBezels/pacman.png`, MAME-Vertical became `mame-90`. In the preview, Tetris on the converted Game Boy bezel: window 798x720 at 241,0, the game inside it.
+
+## #80 arduino-esp32 4.0.0: the Metro in the official core (2026-12-01)
+
+- **The core:** arduino-esp32 4.0.0 (2026-11-19, ESP-IDF 6.1.1) has the board as "Adafruit Metro ESP32-P4". Its variant covers what `extras/board_support/` was for (GPIO45 as card detect, not SD power; the SDMMC power channel; LDO_VO4 for GPIO39-48; the C6's SDIO pins), so that folder is gone. Builds before this used a 3.3.10 core copy (`esp32local`) with the bring-up files.
+- **Partition scheme:** the board's default is TinyUF2 16MB, a 4 MB app. The firmware is about 4.7 MB, so it needs "Default (6.25MB APP/3.43MB SPIFFS)" (`PartitionScheme=default_16MB`). That overwrites TinyUF2.
+- **Code changes for ESP-IDF 6** (all still build on 3.3.10):
+  - `soc/i2s_periph.h` moved to `hal/i2s_periph.h` (same struct); `audio_metro_p4.cpp` takes whichever exists.
+  - The DPI panel's `flags.use_dma2d` is gone; `esp_lcd_dpi_panel_enable_dma2d()` after `esp_lcd_new_panel_dpi()` replaces it.
+  - **USB enumeration filter:** the prebuilt libraries have `CONFIG_USB_HOST_ENABLE_ENUM_FILTER_CALLBACK=y` (from 3.3.11), and a NULL `enum_filter_cb` refuses every device. Nothing is logged (the libraries log errors only). The pad's light blinked, HPRT showed it connected and powered at full speed but the port was never enabled. `gamepad_metro_p4.cpp` now passes a filter that accepts all.
+  - The USB host library is now the `espressif__usb` component (1.6.1), outside IDF; the API we use is the same.
+- **Reset after upload:** on this board's P4 (esptool: revision v0.1), the RTS hard reset at the end of an upload leaves the chip in the ROM bootloader: no serial, dark screen. Pressing RESET, or `esptool --after watchdog-reset`, starts the sketch. A bare "hello" sketch does the same, so it's the core's tools, not the library.
+- **USB Mode stays "Hardware CDC and JTAG":** uploads and Serial use the P4's USB Serial/JTAG on the USB-C port, which leaves the high-speed OTG controller behind the USB-A port free for USB host.
+- **Checked on the board (HDMI):** display, both audio outputs, Wi-Fi through the C6 (no C6 change), SD card scan, an Xbox 360 wired pad and an 8BitDo Pro 3 on its 2.4 GHz adapter, games on several systems.
+- **Open:**
+  - **PSRAM:** 3,962 KB free at "ready:" against 8,229 KB on 3.3.10; internal RAM is 232 KB free against 101 KB. Games run, but where the 4 MB went isn't known yet.
+  - **Launcher draw time:** 86-115 ms a frame while moving (no 3.3.10 figure to compare). The prebuilt IDF code is now built with `-Os`; the library still builds at `-O2`.
+  - **Pi Touch Display 2** not yet tried on 4.0.0.

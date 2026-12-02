@@ -55,7 +55,11 @@
 #include "driver/i2s_std.h"
 #include "esp_heap_caps.h"
 #include "esp_rom_gpio.h"
-#include "soc/i2s_periph.h"
+#if __has_include("hal/i2s_periph.h")
+#include "hal/i2s_periph.h"  // ESP-IDF 6 (arduino-esp32 4.x)
+#else
+#include "soc/i2s_periph.h"  // ESP-IDF 5
+#endif
 #include "soc/gpio_sig_map.h"
 #include "esp_err.h"
 #include "esp_timer.h"

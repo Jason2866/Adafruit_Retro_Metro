@@ -19,7 +19,7 @@ A retro gaming machine on the [Adafruit Metro ESP32-P4 Hydra](https://www.adafru
 | GPIO buttons/joysticks via [WingShield ScrewShield](https://www.adafruit.com/product/196) | D5-D12 plus A0-A2 as digital buttons, A3-A5 kept for an analog stick. D13 (LED) is the last resort. A seesaw/MCP23017 on STEMMA QT can add more players. |
 | microSD | 4-bit SDMMC slot 0 (GPIO39-44), card detect GPIO45. ROMs, saves, settings, themes, scraped media. |
 
-The pin map is in `src/boards/metro_p4/board_config_metro_p4.h`. The board variant is in `extras/board_support/`.
+The pin map is in `src/boards/metro_p4/board_config_metro_p4.h`. The board itself is in arduino-esp32 from 4.0.0.
 
 ## Decisions (2026-11-13)
 
@@ -153,5 +153,5 @@ Rules:
 
 - ~~Metro schematic: which LDO powers the D-PHY?~~ VO3 at 2.5 V works (DEVNOTES #7).
 - **Card-detect polarity:** `sd_selftest` measures it.
-- **Variant upstreaming:** when does the Metro P4 variant land in arduino-esp32? Until then the guide uses `extras/board_support/install.sh`.
+- ~~Variant upstreaming~~: the Metro P4 is in arduino-esp32 4.0.0 (DEVNOTES #80).
 - ~~Repo~~: github.com/adafruit/Adafruit_Retro_Metro.

@@ -5,8 +5,10 @@
 // Retro_Metro: the console. The launcher on the display, games from the SD
 // card, USB gamepads, sound on a MAX98357.
 //
-// Board: Tools > Board > Adafruit Metro ESP32-P4, USB Mode "Hardware CDC and
-// JTAG", PSRAM Enabled. Libraries: Retro Metro, and lvgl 9.6.0 from the
+// Board: Tools > Board > Adafruit Metro ESP32-P4 (arduino-esp32 4.0.0 or
+// later), Partition Scheme "Default (6.25MB APP/3.43MB SPIFFS)", USB Mode
+// "Hardware CDC and JTAG", PSRAM Enabled. Press RESET after uploading.
+// Libraries: Retro Metro, and lvgl 9.6.0 and Adafruit LT8912B from the
 // Library Manager. LVGL is configured by this sketch's build_opt.h (no
 // lv_conf.h to copy anywhere). Open Serial Monitor at 115200 for the log.
 //

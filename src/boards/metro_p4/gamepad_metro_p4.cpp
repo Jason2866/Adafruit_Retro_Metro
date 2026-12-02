@@ -436,6 +436,18 @@ static void usb_client_task(void *arg) {
   }
 }
 
+// Where the prebuilt core enables the enumeration filter (arduino-esp32
+// 3.3.11 and later), a NULL filter refuses every device without a word: the
+// pad gets power, the port sees it, and it never enumerates. Accept all,
+// keeping the stack's choice of configuration.
+#ifdef CONFIG_USB_HOST_ENABLE_ENUM_FILTER_CALLBACK
+static bool enum_filter_accept_all(const usb_device_desc_t *dev_desc, uint8_t *bConfigurationValue) {
+  (void)dev_desc;
+  (void)bConfigurationValue;
+  return true;
+}
+#endif
+
 // ---- HAL ----------------------------------------------------------------------
 
 bool hal_gamepad_init(hal_gamepad_log_fn log) {
@@ -450,6 +462,9 @@ bool hal_gamepad_init(hal_gamepad_log_fn log) {
   usb_host_config_t cfg = {};
   cfg.intr_flags = ESP_INTR_FLAG_LEVEL1;
   cfg.peripheral_map = 0;  // default = the high-speed OTG controller (USB-A)
+#ifdef CONFIG_USB_HOST_ENABLE_ENUM_FILTER_CALLBACK
+  cfg.enum_filter_cb = enum_filter_accept_all;
+#endif
   esp_err_t err = usb_host_install(&cfg);
   if (err != ESP_OK) {
     snprintf(s_err, sizeof(s_err), "usb_host_install: %s", esp_err_to_name(err));
