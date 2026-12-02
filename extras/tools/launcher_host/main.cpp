@@ -134,10 +134,6 @@ static bool on_action(const char *id, void *) {
     execv(g_argv[0], g_argv);  // start over, like a reboot
     return false;
   }
-  if (!strcmp(id, "shutdown")) {
-    rm_settings_save();
-    exit(0);
-  }
   return false;  // the rest needs the board
 }
 
@@ -420,16 +416,14 @@ static void on_play(const rm_system_t *sys, const rm_entry_t *game, void *) {
   // The video settings this game would run with: this system's overrides
   // (View options), else Game settings; and where the scaler puts the frame.
   const char *id = sys->info->id;
-  int aspect = rm_settings_get_for("game.aspect", id), smooth = rm_settings_get_for("game.smooth", id),
-      crop = rm_settings_get_for("game.overscan", id);
-  bool own = rm_settings_override("game.aspect", id) >= 0 || rm_settings_override("game.smooth", id) >= 0 ||
-             rm_settings_override("game.overscan", id) >= 0;
+  int aspect = rm_settings_get_for("game.aspect", id), crop = rm_settings_get_for("game.overscan", id);
+  bool own = rm_settings_override("game.aspect", id) >= 0 || rm_settings_override("game.overscan", id) >= 0;
   char video[160] = "";
   if (const rm_video_format_t *vf = rm_video_system_format(id)) {
     rm_video_rect_t r;
     rm_video_fit(vf, (rm_aspect_mode_t)aspect, crop, RM_SCREEN_W, RM_SCREEN_H, &r);
-    snprintf(video, sizeof(video), "%s, %s pixels%s: %ux%u shown at %ux%u (%s settings)",
-             rm_settings_def("game.aspect")->choices[aspect], smooth ? "smooth" : "sharp",
+    snprintf(video, sizeof(video), "%s%s: %ux%u shown at %ux%u (%s settings)",
+             rm_settings_def("game.aspect")->choices[aspect],
              crop && (vf->crop_top || vf->crop_bottom) ? ", overscan cropped" : "", r.src_w, r.src_h, r.dst_w, r.dst_h,
              own ? sys->info->short_name : "global");
   }
@@ -537,7 +531,7 @@ static uint32_t pads_held() {
   SDL_GameControllerUpdate();
   pads_refresh();
   const int DEAD = 16000;  // half a stick's travel
-  bool stick = rm_settings_get("input.stick_dpad");
+  const bool stick = true;  // the left stick moves the D-pad, as on the board
   uint32_t m = 0;
   for (SDL_GameController *c : g_pads) {
     auto btn = [c](SDL_GameControllerButton b) { return SDL_GameControllerGetButton(c, b) != 0; };

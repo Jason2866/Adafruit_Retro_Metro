@@ -138,7 +138,7 @@ struct Menu {
   std::vector<MenuItem> items;
 };
 
-enum { M_MAIN, M_GAME, M_INPUT, M_UI, M_SOUND, M_NET, M_SCRAPER, M_UPDATES, M_SYSTEM, M_QUIT, M_QUICK, M_VIEW,
+enum { M_MAIN, M_GAME, M_INPUT, M_UI, M_SOUND, M_NET, M_SCRAPER, M_SYSTEM, M_QUIT, M_QUICK, M_VIEW,
        M_INGAME, M_REMAP_SYS, M_REMAP, M_WIFI, M_COUNT };
 
 const char *const NOT_YET = "Not built yet.";
@@ -156,13 +156,11 @@ const std::vector<Menu> &menu_templates() {
     {MI::SUB, LV_SYMBOL_VOLUME_MAX, "Sound settings", "", M_SOUND, nullptr},
     {MI::SUB, LV_SYMBOL_WIFI, "Network settings", "", M_NET, nullptr},
     {MI::SUB, LV_SYMBOL_DOWNLOAD, "Scraper", "", M_SCRAPER, nullptr},
-    {MI::SUB, LV_SYMBOL_REFRESH, "Updates", "", M_UPDATES, nullptr},
     {MI::SUB, LV_SYMBOL_SETTINGS, "System settings", "", M_SYSTEM, nullptr},
     {MI::SUB, LV_SYMBOL_POWER, "Quit", "", M_QUIT, nullptr},
   }};
   m[M_GAME] = {"Game settings", {
     {MI::SET, "", "Aspect ratio", "game.aspect", 0, nullptr},
-    {MI::SET, "", "Smooth pixels", "game.smooth", 0, nullptr},
     {MI::SET, "", "Crop overscan", "game.overscan", 0, nullptr},
     {MI::SET, "", "Game Boy palette", "game.gb_palette", 0, nullptr},
     {MI::SET, "", "Arcade screen rotation", "game.arcade_rotation", 0, nullptr},
@@ -179,7 +177,6 @@ const std::vector<Menu> &menu_templates() {
     {MI::SET, "", "Button layout", "input.layout", 0, nullptr},
     {MI::SUB, "", "Button mapping", "", M_REMAP_SYS, nullptr},
     {MI::SET, "", "Hotkey (in-game menu)", "input.hotkey", 0, nullptr},
-    {MI::SET, "", "Left stick moves the D-pad", "input.stick_dpad", 0, nullptr},
   }};
   m[M_UI] = {"User interface settings", {
     {MI::SET, "", "Theme", "ui.theme", 0, nullptr},
@@ -216,12 +213,8 @@ const std::vector<Menu> &menu_templates() {
     {MI::ACTION, "", "About the scraper", "scraper.about", 0, nullptr},
     {MI::ACTION, "", "Scraping on a computer", "scraper.help", 0, nullptr},
   }};
-  m[M_UPDATES] = {"Updates", {
-    {MI::INFO, "", "Version", "version", 0, nullptr},
-    {MI::ACTION, "", "Check for updates", "update.check", 0,
-     "Updates will come from GitHub releases over Wi-Fi. For now, update with the Arduino IDE."},
-  }};
   m[M_SYSTEM] = {"System settings", {
+    {MI::INFO, "", "Version", "version", 0, nullptr},
     {MI::INFO, "", "Game library", "library", 0, nullptr},
     {MI::INFO, "", "SD card", "storage", 0, nullptr},
     {MI::INFO, "", "Hardware", "hardware", 0, nullptr},
@@ -238,7 +231,6 @@ const std::vector<Menu> &menu_templates() {
     {MI::ACTION, LV_SYMBOL_SHUFFLE, "Jump to a random game", "random", 0, nullptr},
     {MI::ACTION, LV_SYMBOL_IMAGE, "Start the screen saver", "screensaver", 0, nullptr},
     {MI::ACTION, LV_SYMBOL_REFRESH, "Restart", "restart", 0, NOT_YET},
-    {MI::ACTION, LV_SYMBOL_POWER, "Shut down", "shutdown", 0, NOT_YET},
   }};
   // SELECT in a game list.
   m[M_VIEW] = {"View options", {
@@ -251,7 +243,6 @@ const std::vector<Menu> &menu_templates() {
     // This system's own video settings ("Default" follows Game settings).
     {MI::HEADER, "", "settings", "", 0, nullptr},
     {MI::SYSSET, "", "Aspect ratio", "game.aspect", 0, nullptr},
-    {MI::SYSSET, "", "Smooth pixels", "game.smooth", 0, nullptr},
     {MI::SYSSET, "", "Crop overscan", "game.overscan", 0, nullptr},
     {MI::SYSSET, "", "Palette", "game.gb_palette", 0, nullptr},
     {MI::SYSSET, "", "Screen rotation", "game.arcade_rotation", 0, nullptr},
@@ -269,7 +260,6 @@ const std::vector<Menu> &menu_templates() {
     {MI::SET, LV_SYMBOL_VOLUME_MAX, "Volume", "sound.volume", 0, nullptr},  // takes effect on Resume
     {MI::HEADER, "", "settings", "", 0, nullptr},
     {MI::SYSSET, "", "Aspect ratio", "game.aspect", 0, nullptr},
-    {MI::SYSSET, "", "Smooth pixels", "game.smooth", 0, nullptr},
     {MI::SYSSET, "", "Crop overscan", "game.overscan", 0, nullptr},
     {MI::SYSSET, "", "Palette", "game.gb_palette", 0, nullptr},
     {MI::SYSSET, "", "Screen rotation", "game.arcade_rotation", 0, nullptr},
@@ -286,7 +276,6 @@ const std::vector<Menu> &menu_templates() {
   m[M_REMAP] = {"Buttons", {}};
   m[M_QUIT] = {"Quit", {
     {MI::ACTION, LV_SYMBOL_REFRESH, "Restart", "restart", 0, NOT_YET},
-    {MI::ACTION, LV_SYMBOL_POWER, "Shut down", "shutdown", 0, NOT_YET},
   }};
   return m;
 }
