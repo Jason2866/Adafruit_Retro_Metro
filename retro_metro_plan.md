@@ -154,4 +154,5 @@ Rules:
 - ~~Metro schematic: which LDO powers the D-PHY?~~ VO3 at 2.5 V works (DEVNOTES #7).
 - **Card-detect polarity:** `sd_selftest` measures it.
 - ~~Variant upstreaming~~: the Metro P4 is in arduino-esp32 4.0.0 (DEVNOTES #80).
+- **Production boards' chip revision:** this board is v0.1 ("Before v3.00"). When the Metro P4 Hydra ships, check with `esptool chip-id`; v3 silicon needs a second release .bin (DEVNOTES #83).
 - ~~Repo~~: github.com/adafruit/Adafruit_Retro_Metro.

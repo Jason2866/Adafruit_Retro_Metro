@@ -1276,7 +1276,7 @@ The LT8912B DSI-to-DVI adapter (#6539) on the Metro's DSI connector with a 22-pi
 
 ## #80 arduino-esp32 4.0.0: the Metro in the official core (2026-12-01)
 
-- **The core:** arduino-esp32 4.0.0 (2026-11-19, ESP-IDF 6.1.1) has the board as "Adafruit Metro ESP32-P4". Its variant covers what `extras/board_support/` was for (GPIO45 as card detect, not SD power; the SDMMC power channel; LDO_VO4 for GPIO39-48; the C6's SDIO pins), so that folder is gone. Builds before this used a 3.3.10 core copy (`esp32local`) with the bring-up files.
+- **The core:** arduino-esp32 4.0.0 (2026-11-19, ESP-IDF 6.1.1) has the board as "Adafruit Metro ESP32-P4". Its variant covers what `extras/board_support/` was for (GPIO45 as card detect, not SD power; the SDMMC power channel; LDO_VO4 for GPIO39-48; the C6's SDIO pins), so that folder went. Builds before this used a 3.3.10 core copy (`esp32local`) with the bring-up files. (It's back for 3.3.11, the fast build: #83.)
 - **Partition scheme:** the board's default is TinyUF2 16MB, a 4 MB app. The firmware is about 4.7 MB, so it needs "Default (6.25MB APP/3.43MB SPIFFS)" (`PartitionScheme=default_16MB`). That overwrites TinyUF2.
 - **Code changes for ESP-IDF 6** (all still build on 3.3.10):
   - `soc/i2s_periph.h` moved to `hal/i2s_periph.h` (same struct); `audio_metro_p4.cpp` takes whichever exists.
@@ -1295,7 +1295,7 @@ The LT8912B DSI-to-DVI adapter (#6539) on the Metro's DSI connector with a 22-pi
   | Free internal RAM at "ready:" | 101 KB | 229 KB |
 
   On HDMI the PSRAM goes to the two RGB888 framebuffers (5.4 MB), the screen buffer (1.8 MB), the splash and catalog scan (2.7 MB) and the launcher (2.1 MB).
-- **Speed: 4.0.0 is slower, from a smaller L2 cache.** The 128 KB of extra internal RAM is the cache's: 3.3.10's P4 libs were built with `CONFIG_CACHE_L2_CACHE_256KB` and `CONFIG_CACHE_L2_CACHE_LINE_128B`, set in esp32-arduino-lib-builder's P4 defconfigs for ESP-SR. [lib-builder #395](https://github.com/espressif/esp32-arduino-lib-builder/pull/395) (2026-09-02) removed them, so 3.3.12, 3.3.13 and 4.0.0 run at ESP-IDF's default, 128 KB with 64-byte lines. CPU clock, PSRAM speed and mode, and compiler optimization (`-Os` in both) are the same. Benchmarks, same card and screen (the self-test sketches run 600 frames flat out; the launcher idles with the theme's animation):
+- **Speed: 4.0.0 is slower, mostly from a smaller L2 cache** (correction in #83: the cache is about 60% of it). The 128 KB of extra internal RAM is the cache's: 3.3.10's P4 libs were built with `CONFIG_CACHE_L2_CACHE_256KB` and `CONFIG_CACHE_L2_CACHE_LINE_128B`, set in esp32-arduino-lib-builder's P4 defconfigs for ESP-SR. [lib-builder #395](https://github.com/espressif/esp32-arduino-lib-builder/pull/395) (2026-09-02) removed them, so 3.3.12, 3.3.13 and 4.0.0 run at ESP-IDF's default, 128 KB with 64-byte lines. CPU clock, PSRAM speed and mode, and compiler optimization (`-Os` in both) are the same. Benchmarks, same card and screen (the self-test sketches run 600 frames flat out; the launcher idles with the theme's animation):
 
   | Test | 3.3.10 | 4.0.0 | Slower by |
   |---|---|---|---|
@@ -1306,7 +1306,7 @@ The LT8912B DSI-to-DVI adapter (#6539) on the Metro's DSI connector with a 22-pi
   | Game Boy | 5.8 ms | 6.4 ms | 11% |
   | Launcher draw (HDMI) | 51 ms | 80 ms | 57% |
 
-  A frame lasts about 16.7 ms: on 4.0.0 SNES is over budget and PC Engine has no margin left. Games still play, with more frames skipped on the way to the screen ("Show frame rate", #81, shows it). The cache size is fixed when the libs are built, so a sketch can't change it. Asked upstream to restore it: [lib-builder #423](https://github.com/espressif/esp32-arduino-lib-builder/pull/423). When a release has it, run the benchmarks again.
+  A frame lasts about 16.7 ms: on 4.0.0 SNES is over budget and PC Engine has no margin left. Games still play, with more frames skipped on the way to the screen ("Show frame rate", #81, shows it). The cache size is fixed when the libs are built, so a sketch can't change it. Asked upstream to restore it: [lib-builder #423](https://github.com/espressif/esp32-arduino-lib-builder/pull/423); the maintainers prefer the RAM. The release firmware is built on 3.3.11 instead (#83).
 - **Open:**
   - **Pi Touch Display 2** not yet tried on 4.0.0.
 
@@ -1332,3 +1332,43 @@ The LT8912B DSI-to-DVI adapter (#6539) on the Metro's DSI connector with a 22-pi
 - **Old settings files:** `game.smooth`, `game.smooth@<system>` and `input.stick_dpad` are ignored like any unknown key.
 - **Brightness:** it's the Pi Touch Display 2's backlight, and does nothing on HDMI (GPIO19 is the LT8912B's HPD_N there, so it's never driven). On HDMI the row is greyed out now: "Set it on the monitor".
 - **Tests:** `settings_test`'s override checks used `game.smooth`; they use `game.overscan` and `game.aspect` now. 267 checks pass.
+
+## #83 Full speed again: release firmware on 3.3.11, build profiles (2026-12-02)
+
+- **Espressif's answer** on [lib-builder #423](https://github.com/espressif/esp32-arduino-lib-builder/pull/423): most users want the 128 KB of RAM more, so 4.x keeps the small cache. They pointed at pioarduino's "hybrid compile", which rebuilds the libraries with your own sdkconfig settings. That's for PlatformIO, not the Arduino IDE.
+- **Working around it in our code doesn't help.** SNES self-test (Axelay), 4.0.0, ms/frame:
+
+  | Change | ms/frame |
+  |---|---|
+  | none | 19.08 |
+  | `Memory.RAM` and `VRAM` (192 KB) in internal RAM | 18.92 |
+  | plus the SPC700 code (26 KB) in internal RAM | 18.46 |
+  | the 65816 opcodes (59 KB) instead | 18.73 |
+
+  The emulator's data was never the problem. Code is, but code can run from internal RAM only in `sram_low` (about 175 KB, mostly taken already); the 128 KB the smaller cache gave back is in `sram_high`, data only. The 26 KB already leaves little room on the console. Reverted.
+- **The cache settings themselves**, measured by building the 4.0.0 libraries with pioarduino (61.04.00, hybrid compile). Same SNES test:
+
+  | Libraries | ms/frame | Free internal RAM |
+  |---|---|---|
+  | 3.3.10 (256 KB cache, 128-byte lines) | 13.2 | |
+  | 4.0.0 as shipped (128 KB, 64-byte lines) | 18.90 | 380 KB |
+  | 4.0.0, 128 KB with 128-byte lines | 17.61 | 380 KB |
+  | 4.0.0, 256 KB with 128-byte lines | 15.50 | 249 KB |
+  | **3.3.11** (256 KB, 128-byte lines), arduino-cli | **13.23** | 250 KB |
+
+  pioarduino's stock 4.0.0 build matches arduino-cli's (19.08), so the numbers compare. 128-byte lines alone are worth 7% at no RAM cost. Even with 3.3.10's cache, 4.0.0 is 2.3 ms/frame slower: the rest comes from elsewhere in 4.0.0 (ESP-IDF 6, GCC 15), not the cache. #80 blamed it all on the cache.
+- **3.3.11 has the cache** (`CONFIG_CACHE_L2_CACHE_SIZE=0x40000`, line 128: it came out 2026-07-24, before lib-builder #395) and runs at 3.3.10's speed. It doesn't have the Metro, so `extras/board_support/` is back: the variant and `boards.local.txt` for 3.3.11 (the USB-C TinyUSB patch and its menu entry stay out: we use Hardware CDC and JTAG). `install.sh` now leaves alone any core that has the Metro built in.
+- **Build profiles:** `examples/RetroMetro/sketch.yaml` ([arduino-cli build profiles](https://docs.arduino.cc/arduino-cli/sketch-project-file/)) pins the core and every library:
+  - `metro_p4`: esp32 4.0.0. `arduino-cli compile --profile metro_p4 examples/RetroMetro` downloads everything and builds; nothing else to install.
+  - `metro_p4_fast`: esp32 3.3.11. arduino-cli installs a profile's core in its own folder (`<data>/internal/esp32_esp32_3.3.11_<hash>`), apart from the Arduino IDE's, so the first compile stops at "board not found"; `install.sh` finds that folder and adds the board.
+  - A profile has no field for compiler options; `build_opt.h` already carries them.
+  - **Adafruit LT8912B is pinned at 1.1.0:** the Library Manager's 1.0.0 has no `enableAudio()`.
+  - Both checked from an empty arduino-cli data folder.
+- **Release firmware:** `extras/tools/release_bin.sh` builds `metro_p4_fast` and writes `build/release/RetroMetro-<library version>.bin`: arduino-cli's merged image (bootloader at 0x2000, partition table, `boot_app0`, the app), trimmed of its 0xFF padding from 16 MB to 4.7 MB. It goes at offset 0.
+  - **Adafruit WebSerial ESPTool flashes it.** Its bundle knows the P4 and loads a different stub below revision 3.00. Tried on this board: hold BOOT, tap RESET, Connect, no Erase, the file at offset 0, Program, press RESET. The console started. The guide's factory reset page already uses the tool this way for the TinyUF2 bootloader.
+  - **Not a UF2:** the Metro ships with TinyUF2 (METROP4BOOT), whose partition table gives the app 4,096 KB (`tinyuf2-partitions-16MB-ota4MB`). The firmware is 4.67 MB on either core.
+  - Checked: the release .bin (LT8912B 1.1.0) starts with HDMI picture and sound and reaches the launcher.
+- **Open:**
+  - **The chip revision of production boards.** This board reports v0.1 and builds use "Before v3.00" (`esp32p4_es`). If boards ship with v3 silicon, the release needs a second .bin (ChipVariant `postv3` in `boards.local.txt`), or a flasher page that picks one.
+  - GitHub Releases and a build Action for the .bin.
+

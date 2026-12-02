@@ -21,7 +21,7 @@
 // card-detect switch, so building for the generic board fights the switch.
 // Refuse to build unless the Metro variant is selected.
 #if !defined(ARDUINO_ADAFRUIT_METRO_ESP32P4)
-#error "Select Tools > Board > Adafruit Metro ESP32-P4 (arduino-esp32 4.0.0 or later). The generic ESP32P4 Dev Module drives GPIO45 (the Metro's card detect) as an output."
+#error "Select Tools > Board > Adafruit Metro ESP32-P4 (arduino-esp32 4.0.0 or later; on 3.3.11, extras/board_support adds it). The generic ESP32P4 Dev Module drives GPIO45 (the Metro's card detect) as an output."
 #endif
 
 #if !defined(CONFIG_IDF_TARGET_ESP32P4)

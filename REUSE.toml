@@ -4,6 +4,14 @@
 
 version = 1
 
+# The Metro ESP32-P4 board files for arduino-esp32 3.3.11 (variant header and
+# boards entry), kept as they would go into arduino-esp32, so no header is
+# added here. arduino-esp32 is LGPL-2.1-or-later.
+[[annotations]]
+path = ["extras/board_support/variants/**", "extras/board_support/boards.local.txt"]
+SPDX-FileCopyrightText = "2026 Adafruit Industries"
+SPDX-License-Identifier = "LGPL-2.1-or-later"
+
 # miniz 3.0.2, vendored unmodified for the host harnesses only (the board
 # uses the copy of tinfl in the ESP32-P4 mask ROM). See its LICENSE file.
 [[annotations]]
