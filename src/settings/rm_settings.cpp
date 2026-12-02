@@ -19,7 +19,6 @@
 namespace {
 
 const char *const ASPECT[] = {"Original", "Pixel perfect", "Stretch", nullptr};
-const char *const FRAMESKIP[] = {"Auto", "Off", "1", "2", nullptr};
 const char *const LAYOUT[] = {"Nintendo (A right)", "Xbox (A bottom)", nullptr};
 // The in-game menu: both buttons together, or a long press of Select (a tap
 // still reaches the game).
@@ -59,7 +58,6 @@ const rm_setting_def_t RM_SETTINGS[] = {
   {"game.arcade_rotation", RM_SET_CHOICE, 0, 0, 0, 0, ARCADE_ROTATION, nullptr},
   {"game.bezel", RM_SET_CHOICE, 0, 0, 0, 0, BEZELS_BUILTIN, nullptr},
   {"game.slot", RM_SET_RANGE, 1, 1, 4, 1, nullptr, nullptr},     // save-state slot  // crop overscan (NES: 8 lines top and bottom)
-  {"game.frameskip", RM_SET_CHOICE, 0, 0, 0, 0, FRAMESKIP, nullptr},
   {"game.show_fps", RM_SET_BOOL, 0, 0, 1, 1, nullptr, nullptr},
   {"game.autosave", RM_SET_BOOL, 1, 0, 1, 1, nullptr, nullptr},
   {"game.autoload", RM_SET_BOOL, 0, 0, 1, 1, nullptr, nullptr},

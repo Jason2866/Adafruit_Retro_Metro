@@ -89,7 +89,7 @@ c++ -O1 -g -std=c++17 -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-ini
     "$SRC/net/rm_scrape.cpp" \
     "$SRC/input/rm_controls.cpp" "$SRC/input/usb_gamepad_decode.cpp" \
     "$SRC/theme/rm_theme.cpp" \
-    "$SRC/video/rm_video_scale.cpp" "$SRC/video/rm_bezel.cpp" \
+    "$SRC/video/rm_video_scale.cpp" "$SRC/video/rm_bezel.cpp" "$SRC/video/rm_fps_overlay.cpp" \
     "$SRC/audio/rm_audio_ring.cpp" "$SRC/audio/rm_audio_tone.cpp" "$SRC/audio/rm_audio_ui.cpp" "$SRC/net/rm_net.cpp" "$HERE/fake_net.cpp" \
     "$SRC/game/rm_game.cpp" \
     "$SRC/game/rm_game_runner.cpp" \

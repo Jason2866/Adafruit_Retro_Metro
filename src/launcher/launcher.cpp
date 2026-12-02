@@ -167,7 +167,6 @@ const std::vector<Menu> &menu_templates() {
     {MI::SET, "", "Game Boy palette", "game.gb_palette", 0, nullptr},
     {MI::SET, "", "Arcade screen rotation", "game.arcade_rotation", 0, nullptr},
     {MI::SET, "", "Bezel", "game.bezel", 0, nullptr},
-    {MI::SET, "", "Frame skip", "game.frameskip", 0, nullptr},
     {MI::SET, "", "Show frame rate", "game.show_fps", 0, nullptr},
     {MI::SET, "", "Save state on exit", "game.autosave", 0, nullptr},
     {MI::SET, "", "Load state on start", "game.autoload", 0, nullptr},

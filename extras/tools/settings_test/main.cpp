@@ -69,14 +69,14 @@ int main() {
   // A hand-edited, slightly broken file.
   std::string p = write("in.json",
                         "{ \"sound.volume\": 250, \"game.aspect\": \"stretch\", \"ui.hints\": false,\n"
-                        "  \"bogus.key\": 7, \"game.frameskip\": \"Never\", \"system.brightness\": 40, "
+                        "  \"bogus.key\": 7, \"input.layout\": \"Never\", \"system.brightness\": 40, "
                         "\"net.wifi\": 1, \"game.aspect@nes\": \"pixel perfect\", \"game.smooth@gba\": true,\n"
                         "  \"game.aspect@gb\": \"Wobbly\", \"sound.volume@nes\": 5, \"game.overscan@\": false ");
   CHECK(rm_settings_load(p.c_str()));
   CHECK(rm_settings_get("sound.volume") == 100);     // clamped
   CHECK(rm_settings_get("game.aspect") == 2);        // by text, any case
   CHECK(rm_settings_get("ui.hints") == 0);
-  CHECK(rm_settings_get("game.frameskip") == 0);     // bad choice: default kept
+  CHECK(rm_settings_get("input.layout") == 0);       // bad choice: default kept
   CHECK(rm_settings_get("system.brightness") == 40);
   CHECK(rm_settings_get("net.wifi") == 1);
   CHECK(rm_settings_override("game.aspect", "nes") == 1);

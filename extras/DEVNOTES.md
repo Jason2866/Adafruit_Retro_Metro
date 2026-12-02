@@ -1290,3 +1290,15 @@ The LT8912B DSI-to-DVI adapter (#6539) on the Metro's DSI connector with a 22-pi
   - **PSRAM:** 3,962 KB free at "ready:" against 8,229 KB on 3.3.10; internal RAM is 232 KB free against 101 KB. Games run, but where the 4 MB went isn't known yet.
   - **Launcher draw time:** 86-115 ms a frame while moving (no 3.3.10 figure to compare). The prebuilt IDF code is now built with `-Os`; the library still builds at `-O2`.
   - **Pi Touch Display 2** not yet tried on 4.0.0.
+
+## #81 Game settings: "Show frame rate" works; "Frame skip" removed (2026-12-01)
+
+- **Before:** both were in Game settings and saved, but nothing read them.
+- **Frame skip, removed:** skipping was always automatic, and still is. A core that falls behind runs the missed frames without drawing them (`skip_video`), more than 6 behind it skips ahead (`MAX_CATCH_UP` in `rm_game.cpp`), and on the board a frame that comes while the presenter is still blitting the last one isn't shown. So "Auto" was the only real choice. An old `game.frameskip` in settings.json is ignored like any unknown key.
+- **Show frame rate:** `src/video/rm_fps_overlay` draws "GAME 60 SHOWN 52" over the picture's top-left corner (8 px in), refreshed once a second, in a built-in 5x7 font at 3x (336x33 px, white on black).
+  - **GAME:** frames the core ran (counted where it hands over each frame's audio). Below the system's rate, the emulator can't keep up and the game runs slow.
+  - **SHOWN:** frames that reached the screen (counted in `present_now()` on the board, in the present callback in `launcher_host`). Below GAME, frames were skipped on the way to the display; the game still runs at full speed.
+  - It hides for the first second, and after the in-game menu, so it never shows a half-second count.
+  - On the board it's one more `hal_blit_rgb565()` per presented frame, inside the game picture, so the game's own blit covers it again when the setting goes off.
+- **Also:** `extras/tools/settings_test` didn't link (no `rm_time.cpp` since the time zone setting); fixed, 268 checks pass.
+- **Checked:** `launcher_host` headless, an NES game with the setting on, the label read "GAME 60 SHOWN 60". The board builds and starts with it.
