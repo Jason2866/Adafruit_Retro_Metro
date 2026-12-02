@@ -62,6 +62,7 @@
 #include "settings/rm_settings.h"
 #include "theme/rm_theme.h"
 #include "video/rm_bezel.h"
+#include "video/rm_fps_overlay.h"
 #include "video/rm_video_scale.h"
 
 // The Arduino loop runs LVGL and the launcher. Its 8 KB default overflowed
@@ -288,6 +289,12 @@ static void present_now(const uint16_t *frame, const rm_video_format_t *fmt, con
     }
     hal_blit_rgb565(frame, fmt->w, fmt->h, r->src_x, r->src_y, r->src_w, r->src_h, fb, r->dst_x, r->dst_y, r->dst_w,
                     r->dst_h);
+    rm_fps_shown();
+    if (rm_settings_get("game.show_fps")) {  // "Show frame rate": over the picture's top-left corner
+      uint16_t w, h;
+      if (const uint16_t *img = rm_fps_image(millis(), &w, &h))
+        hal_blit_rgb565(img, w, h, 0, 0, w, h, fb, r->dst_x + RM_FPS_MARGIN, r->dst_y + RM_FPS_MARGIN, w, h);
+    }
     // The switch completes at the panel's next frame, while the game emulates
     // the next one; the next present (or the launcher) waits for it first.
     hal_display_swap_begin();
@@ -365,6 +372,7 @@ static const rm_game_platform_t g_game_platform = {
   [](const int16_t *samples, uint32_t n, void *) {
     rm_audio_ring_push(samples, n);
     g_gt_emulated++;
+    rm_fps_emulated();  // the core hands over audio once a frame
   },
   [](void *) { rm_audio_ring_pause(); },
   [](void *) {

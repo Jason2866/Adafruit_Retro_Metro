@@ -72,6 +72,7 @@
 #include "settings/rm_settings.h"
 #include "theme/rm_theme.h"
 #include "video/rm_bezel.h"
+#include "video/rm_fps_overlay.h"
 #include "video/rm_video_scale.h"
 #include "audio/rm_audio_ring.h"
 #include "audio/rm_audio_tone.h"
@@ -211,11 +212,21 @@ static const rm_game_platform_t g_game_platform = {
       else std::fill(g_s.back.begin(), g_s.back.end(), 0);
     }
     rm_video_blit_rgb565(frame, fmt->w, g_s.back.data(), RM_SCREEN_W, rect);
+    rm_fps_shown();
+    if (rm_settings_get("game.show_fps")) {  // "Show frame rate": over the picture's top-left corner
+      uint16_t w, h;
+      if (const uint16_t *img = rm_fps_image(now_ms(), &w, &h))
+        for (int y = 0; y < h && rect->dst_y + RM_FPS_MARGIN + y < RM_SCREEN_H; y++) {
+          int x0 = rect->dst_x + RM_FPS_MARGIN, n = std::min<int>(w, RM_SCREEN_W - x0);
+          if (n > 0) std::copy(img + y * w, img + y * w + n, &g_s.back[(size_t)(rect->dst_y + RM_FPS_MARGIN + y) * RM_SCREEN_W + x0]);
+        }
+    }
     g_s.back_seq++;
   },
   // Audio: into the ring, which SDL's audio thread drains (the board's I2S
   // task will do the same); in --record runs, straight into the recording.
   [](const int16_t *samples, uint32_t n, void *) {
+    rm_fps_emulated();  // the core hands over audio once a frame
     if (g_headless) g_rec_audio.insert(g_rec_audio.end(), samples, samples + n);
     else rm_audio_ring_push(samples, n);
   },
