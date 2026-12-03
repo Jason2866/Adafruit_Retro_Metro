@@ -5,7 +5,7 @@ SPDX-License-Identifier: MIT
 
 # Retro_Metro
 
-A multi-system retro game console with an EmulationStation-style launcher, for the [Adafruit Metro ESP32-P4 Hydra](https://www.adafruit.com/product/6536), in Arduino.
+A multi-system retro game console with an EmulationStation-style launcher, for the Espressif ESP32-P4-Function-EV-Board and Adafruit Metro ESP32-P4 Hydra, in Arduino.
 
 Games come from a microSD card laid out like RetroPie's, with box art, screenshots and game details, which the console can also scrape over Wi-Fi. USB gamepads plug into the USB-A port. The launcher has themes, favorites, sorting, folders, save states, bezels around the game, and a web page for copying files to the card from a computer.
 
@@ -14,13 +14,13 @@ Games come from a microSD card laid out like RetroPie's, with box art, screensho
 ## Hardware
 
 Supported boards:
-- **Espressif ESP32-P4-Function-EV-Board** (default profile `esp32_p4_ev` / `esp32_p4_ev_fast`):
+- **Espressif ESP32-P4-Function-EV-Board** (pioarduino environment `esp32_p4_ev`):
   - Bundled 7" 1024x600 MIPI-DSI display (EK79007, scaled from 1280x720 via PPA)
   - Onboard ES8311 audio codec + NS4150B speaker amplifier (MCLK 13, BCLK 12, LRC 10, DOUT 9, PA_CTRL 53)
   - Onboard microSD slot (4-bit SDMMC slot 0, power on GPIO 45)
   - Onboard ESP32-C6-MINI-1 Wi-Fi via ESP-Hosted (SDIO)
   - USB 2.0 High-Speed OTG port for USB gamepads
-- **Adafruit Metro ESP32-P4 Hydra** (`metro_p4` / `metro_p4_fast`):
+- **Adafruit Metro ESP32-P4 Hydra** (supported by the release firmware from Adafruit):
   - Raspberry Pi Touch Display 2 on the DSI connector
   - A microSD card (FAT32)
   - USB gamepads: DualShock 4, Xbox-style (XInput, including 8BitDo's 2.4 GHz receivers in X mode), Retro-Bit and many generic USB pads
@@ -28,15 +28,12 @@ Supported boards:
 
 ## Installing
 
-Three ways, from simplest:
+Two ways, from simplest:
 
-| | You need | Speed |
-|---|---|---|
-| [Flash the release](#flash-the-release) | Chrome or Firefox | Full |
-| [Build with arduino-cli or the Arduino IDE](#build-it) | esp32 4.0.0 | SNES, Genesis and PC Engine below full speed |
-| [Build the fast way](#build-it-the-fast-way) | arduino-cli, esp32 3.3.11 and the board files here | Full |
-
-Why two speeds: esp32 4.0.0's prebuilt libraries give the P4 half the L2 cache 3.3.11's had, and the emulators run up to 45% slower on it ([DEVNOTES #80 and #83](extras/DEVNOTES.md)). The release is built on 3.3.11.
+| Method | You need |
+|---|---|
+| [Flash the release](#flash-the-release) | Chrome or Firefox |
+| [Build with pioarduino](#build-it) | pioarduino |
 
 ### Flash the release
 
@@ -53,51 +50,18 @@ The release is for the Metro ESP32-P4 Hydra boards so far, whose chips are older
 
 ### Build it
 
-1. Set up the Arduino IDE for the Metro: [Arduino IDE Setup](https://learn.adafruit.com/adafruit-metro-esp32-p4-hydra/arduino-ide-setup) in the board's guide. You need **esp32 by Espressif 4.0.0 or later** from the Boards Manager, which includes the Metro.
-2. Install this library: download it from GitHub (Code > Download ZIP) and add it with Sketch > Include Library > Add .ZIP Library, or `git clone` it into your Arduino `libraries/` folder.
-3. From the Library Manager, install **lvgl 9.6.0**.
-4. Open `File > Examples > Retro Metro > RetroMetro` and choose these settings:
-   - **Board:** Adafruit Metro ESP32-P4
-   - **Partition Scheme:** Default (6.25MB APP/3.43MB SPIFFS). The firmware is about 4.7 MB, too big for the board's default TinyUF2 scheme (4 MB). This replaces the TinyUF2 bootloader (see the guide to put it back).
-   - **Chip Variant:** Before v3.00
-   - **PSRAM:** Enabled
-   - **USB Mode:** Hardware CDC and JTAG (USB-C)
-5. Upload. The first build takes several minutes (the emulators and LVGL); later ones are quicker.
-6. **Press the Metro's RESET button after the upload finishes.** Until you do, the board waits in its bootloader and the screen stays dark.
-7. Open Serial Monitor at 115200 for the log, then set up [the SD card](#the-sd-card).
-
-LVGL is configured by the sketch's `build_opt.h`, so there's no `lv_conf.h` to copy. `examples/SelfTest/` has one sketch per part (display, card, gamepads, sound, Wi-Fi, each emulator) for checking hardware.
-
-With arduino-cli, the sketch's [build profile](examples/RetroMetro/sketch.yaml) has the core, board settings and libraries, at the versions we test with, and downloads them the first time:
-
-```sh
-git clone https://github.com/adafruit/Adafruit_Retro_Metro.git
-cd Adafruit_Retro_Metro
-arduino-cli compile --profile esp32_p4_ev examples/RetroMetro
-arduino-cli upload --profile esp32_p4_ev -p <port> examples/RetroMetro
-```
-
-For the full-speed `esp32 3.3.11` build on the EV-Board, use `--profile esp32_p4_ev_fast` (no extra `board_support` install needed). For the Metro ESP32-P4 Hydra, use `--profile metro_p4` or `--profile metro_p4_fast`.
-
-With **pioarduino** (PlatformIO):
+The pioarduino configuration targets the Espressif ESP32-P4-Function-EV-Board by default. Build and upload with:
 
 ```sh
 pio run -e esp32_p4_ev
 pio run -e esp32_p4_ev -t upload
 ```
 
-### Build it the fast way
-
-The `metro_p4_fast` profile builds on esp32 3.3.11, which runs the emulators at full speed. 3.3.11 is older than the Metro's board definition, so this repository carries it in [`extras/board_support/`](extras/board_support). arduino-cli keeps a profile's core in a folder of its own, so this leaves an Arduino IDE install of 4.0.0 alone.
+The alternate `esp32_p4` environment selects the generic Espressif P4 board:
 
 ```sh
-arduino-cli compile --profile metro_p4_fast examples/RetroMetro   # downloads 3.3.11, then stops: "board not found"
-extras/board_support/install.sh                                    # adds the Metro to that 3.3.11
-arduino-cli compile --profile metro_p4_fast examples/RetroMetro
-arduino-cli upload --profile metro_p4_fast -p <port> examples/RetroMetro
+pio run -e esp32_p4
 ```
-
-Press RESET after the upload. `extras/tools/release_bin.sh` builds the release `.bin` this way.
 
 ## The SD card
 
@@ -137,7 +101,6 @@ src/catalog/ src/net/ ...      the card scan, Wi-Fi, scraper, web page, settings
 examples/RetroMetro/           the console
 examples/SelfTest/             one sketch per part
 extras/tools/                  computer tools: preview, card preparation, theme and bezel converters, release_bin.sh
-extras/board_support/          the Metro's board files for esp32 3.3.11 (the fast build)
 extras/themes/                 themes to copy to the card
 extras/DEVNOTES.md             numbered notes on what we found and why things are the way they are
 retro_metro_plan.md            the plan: what's done and what's next
