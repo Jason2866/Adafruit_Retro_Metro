@@ -2947,6 +2947,19 @@ void launcher_art_begin(const char *card_root) {
       if (e->marquee && *e->marquee) g_art_jobs.push_back({e->marquee, {ArtVariant::MARQUEE}, 1});
     }
   }
+  // One read of each folder, not a search of the card per picture: with
+  // ~700 pictures that was ~20 s at every start, with nothing to convert.
+  std::vector<std::string> dirs;
+  for (const ArtJob &j : g_art_jobs) {
+    size_t slash = j.src.rfind('/');
+    if (slash == std::string::npos || slash == 0) continue;
+    if (std::find_if(dirs.begin(), dirs.end(), [&](const std::string &d) {
+          return d.size() == slash && !j.src.compare(0, slash, d);
+        }) == dirs.end())
+      dirs.push_back(j.src.substr(0, slash));
+  }
+  launcher_splash_status("CHECKING BOX ART");
+  art_cache_index_begin(dirs);
 }
 
 bool launcher_art_step(void) {
@@ -2971,8 +2984,9 @@ bool launcher_art_step(void) {
     if (ready < j.n && free_big_pictures())  // out of memory, most likely: again, with room
       ready = art_cache_build_fit(j.src, j.v, j.n, ui->art_prefix.c_str());
     if (ready > before) g_art_built += (size_t)(ready - before);
-    return g_art_next < g_art_jobs.size();
+    if (g_art_next < g_art_jobs.size()) return true;
   }
+  art_cache_index_end();
   return false;
 }
 

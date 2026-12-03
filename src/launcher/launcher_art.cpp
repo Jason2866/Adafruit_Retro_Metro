@@ -15,6 +15,7 @@
 
 #include "launcher/launcher_art.h"
 
+#include <dirent.h>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -22,6 +23,7 @@
 
 #include <algorithm>
 #include <new>
+#include <utility>
 #include <vector>
 
 #include "lvgl.h"
@@ -50,6 +52,39 @@ std::string card_root() {
   return "";
 }
 
+// While art_cache_index_begin()'s index is up: the key of each source in the
+// folders it listed, by a CRC of the source's path, and the keys the cache
+// has a (non-empty) file for. Each sorted, for a binary search.
+struct Index {
+  bool on = false;
+  std::vector<std::pair<uint32_t, uint32_t>> sources;  // (CRC of the path, source_key)
+  std::vector<uint32_t> cached[3];                     // COVER, THUMB, MARQUEE
+};
+Index g_index;
+
+int indexed_slot(ArtVariant v) {
+  switch (v) {
+    case ArtVariant::COVER: return 0;
+    case ArtVariant::THUMB: return 1;
+    case ArtVariant::MARQUEE: return 2;
+    default: return -1;
+  }
+}
+
+uint32_t path_crc(const std::string &path) { return rm_crc32(0, path.data(), path.size()); }
+
+uint32_t source_key_stat(const std::string &src);
+uint32_t source_key_of(const std::string &src, const struct stat *st);
+
+uint32_t source_key(const std::string &src) {
+  if (g_index.on) {
+    uint32_t c = path_crc(src);
+    auto it = std::lower_bound(g_index.sources.begin(), g_index.sources.end(), std::make_pair(c, 0u));
+    if (it != g_index.sources.end() && it->first == c) return it->second;
+  }
+  return source_key_stat(src);
+}
+
 // What names a source in the cache, the same on a computer and on the
 // board, so a card prepared on a computer (launcher_host --prepare) needs no
 // converting on the board:
@@ -66,17 +101,23 @@ std::string card_root() {
 // exists. (Comparing file times instead needed a clock: the board has none,
 // so everything it wrote was dated 1980, and the art was rebuilt at every
 // start.)
-uint32_t source_key(const std::string &src) {
+//
+// `st`: the source's stat(), or null if it couldn't be read.
+uint32_t source_key_of(const std::string &src, const struct stat *st) {
   std::string root = card_root(), rel = src;
   if (!root.empty() && src.compare(0, root.size(), root) == 0) rel = src.substr(root.size());
   uint32_t key = rm_crc32(0, rel.data(), rel.size());
-  struct stat s;
-  if (stat(src.c_str(), &s) == 0) {
-    int64_t t = (int64_t)s.st_mtime;
-    uint32_t facts[2] = {(uint32_t)s.st_size, (uint32_t)((((t % 900) + 900) % 900) / 2)};
+  if (st) {
+    int64_t t = (int64_t)st->st_mtime;
+    uint32_t facts[2] = {(uint32_t)st->st_size, (uint32_t)((((t % 900) + 900) % 900) / 2)};
     key = rm_crc32(key, facts, sizeof(facts));
   }
   return key;
+}
+
+uint32_t source_key_stat(const std::string &src) {
+  struct stat s;
+  return source_key_of(src, stat(src.c_str(), &s) == 0 ? &s : nullptr);
 }
 
 std::string cache_file(const std::string &src, ArtVariant v) {
@@ -88,6 +129,35 @@ std::string cache_file(const std::string &src, ArtVariant v) {
 bool fresh(const std::string &cached) {
   struct stat c;
   return stat(cached.c_str(), &c) == 0 && c.st_size > 0;
+}
+
+// Whether `src` is cached as `v`: from the index while it's up.
+bool fresh_for(const std::string &src, ArtVariant v) {
+  int slot = indexed_slot(v);
+  if (g_index.on && slot >= 0) {
+    const std::vector<uint32_t> &k = g_index.cached[slot];
+    return std::binary_search(k.begin(), k.end(), source_key(src));
+  }
+  return fresh(cache_file(src, v));
+}
+
+// Every file in `dir`, each stat()ed straight after readdir() returned it.
+// ESP-IDF's FAT driver keeps what readdir() read and answers a stat() of
+// that same path from it; otherwise each stat() searches the folder on the
+// card (~14 ms in a folder of ~450 pictures). Only the first stat() of it:
+// the driver forgets it then, so `fn` gets that one. Elsewhere it's a plain
+// stat().
+template <typename Fn>
+void list_dir(const std::string &dir, Fn fn) {
+  DIR *d = opendir(dir.c_str());
+  if (!d) return;
+  while (struct dirent *de = readdir(d)) {
+    if (de->d_name[0] == '.') continue;
+    std::string path = dir + "/" + de->d_name;
+    struct stat st;
+    if (stat(path.c_str(), &st) == 0 && S_ISREG(st.st_mode)) fn(path, de->d_name, st);
+  }
+  closedir(d);
 }
 
 void mkdirs_for(const std::string &file) {
@@ -412,8 +482,37 @@ std::string art_cache_file(const std::string &src, ArtVariant v) { return cache_
 
 std::string art_cache_path(const std::string &src, ArtVariant v) {
   if (g_root.empty() || src.empty() || v == ArtVariant::NONE) return src;
+  if (g_index.on && indexed_slot(v) >= 0) return fresh_for(src, v) ? cache_file(src, v) : src;
   std::string c = cache_file(src, v);
   return fresh(c) ? c : src;
+}
+
+void art_cache_index_begin(const std::vector<std::string> &dirs) {
+  art_cache_index_end();
+  if (g_root.empty()) return;
+  for (const std::string &dir : dirs)
+    list_dir(dir, [](const std::string &path, const char *, const struct stat &st) {
+      g_index.sources.push_back({path_crc(path), source_key_of(path, &st)});
+    });
+  std::sort(g_index.sources.begin(), g_index.sources.end());
+
+  const ArtVariant kinds[3] = {ArtVariant::COVER, ArtVariant::THUMB, ArtVariant::MARQUEE};
+  for (int i = 0; i < 3; i++) {
+    std::vector<uint32_t> &k = g_index.cached[i];
+    list_dir(g_root + "/" + variant_dir(kinds[i]), [&k](const std::string &, const char *name, const struct stat &st) {
+      char *end = nullptr;
+      unsigned long key = strtoul(name, &end, 16);
+      if (st.st_size > 0 && end == name + 8 && !strcmp(end, ".bin")) k.push_back((uint32_t)key);
+    });
+    std::sort(k.begin(), k.end());
+  }
+  g_index.on = true;
+}
+
+void art_cache_index_end(void) {
+  g_index.on = false;
+  std::vector<std::pair<uint32_t, uint32_t>>().swap(g_index.sources);
+  for (auto &k : g_index.cached) std::vector<uint32_t>().swap(k);
 }
 
 bool art_cache_build(const std::string &src, ArtVariant v, const char *lv_prefix) {
@@ -471,7 +570,7 @@ int art_cache_build_fit(const std::string &src, const ArtVariant *vs, int n, con
   std::vector<ArtVariant> todo;
   int ready = 0;
   for (int i = 0; i < n; i++) {
-    if (fresh(cache_file(src, vs[i]))) ready++;
+    if (fresh_for(src, vs[i])) ready++;
     else todo.push_back(vs[i]);
   }
   if (todo.empty()) return ready;
@@ -481,7 +580,14 @@ int art_cache_build_fit(const std::string &src, const ArtVariant *vs, int n, con
     int tw, th;
     fit_size(d.view.w, d.view.h, v, &tw, &th);
     // (The same size: a 1:1 "resize" is a straight copy, area weights of 1.)
-    if (write_bin(cache_file(src, v), resize(d.view, tw, th))) ready++;
+    if (!write_bin(cache_file(src, v), resize(d.view, tw, th))) continue;
+    ready++;
+    int slot = indexed_slot(v);
+    if (g_index.on && slot >= 0) {  // the index has it now too
+      std::vector<uint32_t> &k = g_index.cached[slot];
+      uint32_t key = source_key(src);
+      k.insert(std::upper_bound(k.begin(), k.end(), key), key);
+    }
   }
   return ready;
 }
