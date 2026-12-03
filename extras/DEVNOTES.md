@@ -1372,3 +1372,11 @@ The LT8912B DSI-to-DVI adapter (#6539) on the Metro's DSI connector with a 22-pi
   - **The chip revision of production boards.** This board reports v0.1 and builds use "Before v3.00" (`esp32p4_es`). If boards ship with v3 silicon, the release needs a second .bin (ChipVariant `postv3` in `boards.local.txt`), or a flasher page that picks one.
   - GitHub Releases and a build Action for the .bin.
 
+
+## #84 Start: the box-art check took 21 s; one read of each folder now (2026-12-03)
+
+- **Symptom:** the splash showed "SCANNING arcade" for ~20 s at every start. The card scan took under 1 s (arcade is the last system, so its line stayed up); the time went to `launcher_art_step()`'s check that every picture is cached, which never changes the status line when nothing needs converting.
+- **Measured** (725 pictures, all cached): 21.5 s. Each picture costs a `stat()` of the source (its size and time name the cached file) and one per cached size, and FatFS's `f_stat` searches the folder from the start: 7-15 ms each in a folder of ~450 pictures, ~2,900 of them.
+- **Fix:** `art_cache_index_begin()` lists the picture folders and the cache's cover, thumb and marquee folders once each, and the check answers from that (sorted keys, 8 bytes a picture; freed when the check ends). A `stat()` straight after `readdir()` returns that entry costs nothing: ESP-IDF's FAT driver keeps what `readdir()` read and answers a `stat()` of that exact path from it, **once** (it forgets it then, so a second `stat()` searches again: the first try still took 6.3 s for gbc's 447 covers).
+- **Now:** the check takes ~0.3 s (gbc's covers: 71 ms), and the launcher is ready 5.6 s after a reset (25.4 s before). Same cache names, so nothing was converted again. The splash says "CHECKING BOX ART" during it. Free internal RAM at ready is unchanged (72 KB).
+- What's left: ~2.1 s to the end of the card scan, the splash's minimum time (~1.2 s), and `launcher_create()` (~1.9 s, the theme).

@@ -43,6 +43,14 @@ void art_cache_set_root(const std::string &dir);
 // fresh, else `src` itself (still shown, just slower).
 std::string art_cache_path(const std::string &src, ArtVariant v);
 
+// For checking many pictures at once (the start's box-art pass): reads the
+// pictures' folders, `dirs` (no trailing "/"), and the cache's cover, thumb
+// and marquee folders, once each, so art_cache_path() and art_cache_build_fit() answer
+// from memory, not with a search of the card per picture. Until
+// art_cache_index_end(); a picture changed in the meantime isn't seen.
+void art_cache_index_begin(const std::vector<std::string> &dirs);
+void art_cache_index_end(void);
+
 // Converts `src` for `v` now, through LVGL's image decoders (`lv_prefix` is
 // the LVGL drive letter for the card, "A:"). Nothing to do if it's fresh.
 // False if it couldn't be decoded or written.
