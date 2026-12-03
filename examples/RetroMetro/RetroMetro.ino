@@ -8,9 +8,9 @@
 // Board: Tools > Board > Adafruit Metro ESP32-P4 (arduino-esp32 4.0.0 or
 // later), Partition Scheme "Default (6.25MB APP/3.43MB SPIFFS)", USB Mode
 // "Hardware CDC and JTAG", PSRAM Enabled. Press RESET after uploading.
-// Libraries: Retro Metro, and lvgl 9.6.0 and Adafruit LT8912B (1.1.0 or
-// later) from the Library Manager. With arduino-cli, sketch.yaml has all of
-// this: --profile metro_p4 (4.0.0), or metro_p4_fast (3.3.11, full speed;
+// Libraries: Retro Metro, and lvgl 9.6.0 from the Library Manager. With
+// arduino-cli, sketch.yaml has all of this: --profile metro_p4 (4.0.0), or
+// metro_p4_fast (3.3.11, full speed;
 // see the README). LVGL is configured by this sketch's build_opt.h (no
 // lv_conf.h to copy anywhere). Open Serial Monitor at 115200 for the log.
 //
@@ -77,8 +77,6 @@ static const char *ART = "A:";               // LVGL's stdio driver: "A:/sdcard/
 static const uint32_t SCAN_STACK = 16384;  // the catalog_selftest prints what the scan really uses
 static const uint32_t GAME_STACK = 32768;
 static const uint32_t NET_STACK = 8192;   // the Wi-Fi manager (src/net/rm_net.cpp)
-static const uint32_t HDMI_IMAGE_CACHE = 1536 * 1024;   // the launcher's picture cache on HDMI
-static const uint32_t SPLASH_IMAGE_CACHE = 3 * 1024 * 1024;  // while the splash shows  // emulator cores; to measure on the board
 
 // The launcher's button bits are the cores' (rm_machine.h).
 static_assert(LAUNCHER_A == RM_BTN_A && LAUNCHER_START == RM_BTN_START && LAUNCHER_HOME == RM_BTN_MENU,
@@ -96,13 +94,8 @@ static void fatal(const char *what, const char *why) {
 //
 // Pi Touch Display 2: LVGL draws a landscape RGB565 canvas; each refresh,
 // the PPA turns what changed onto the portrait panel's back buffer.
-// HDMI (the LT8912B): the screen is landscape and its framebuffers RGB888,
-// so LVGL draws straight into them (a canvas would be 1.8 MB more, and
-// Desk of Ladyada's city didn't fit): its two buffers are the panel's two,
-// and LVGL copies each refresh's changes into the other one itself.
 
 static uint16_t *g_canvas;  // the Pi display's: RM_SCREEN_W x RM_SCREEN_H, LVGL draws here
-static bool g_direct;       // HDMI: LVGL draws into the framebuffers
 static bool g_panel_scaled; // non-1280x720 landscape panel (e.g. EV-Board 1024x600)
 static uint16_t g_disp_w = RM_SCREEN_W, g_disp_h = RM_SCREEN_H;  // logical-orientation panel size
 static uint16_t g_ui_dx = 0, g_ui_dy = 0, g_ui_dw = RM_SCREEN_W, g_ui_dh = RM_SCREEN_H;
@@ -134,30 +127,7 @@ static void area_join(lv_area_t *into, bool *have, const lv_area_t *a) {
 static void flush_cb(lv_display_t *d, const lv_area_t *a, uint8_t *) {
   g_ft.pixels += (uint64_t)lv_area_get_width(a) * lv_area_get_height(a);  // each redrawn area
   area_join(&g_dirty, &g_have_dirty, a);
-  if (g_direct) {
-    // LVGL drew this refresh into the back buffer, and copied last
-    // refresh's changes into it too: those rows go from the cache to PSRAM,
-    // where the display reads them, then the buffers switch.
-    if (lv_display_flush_is_last(d)) {
-      uint32_t t1 = micros();
-      lv_area_t box = g_dirty;
-      bool have = g_have_dirty;
-      if (g_have_prev) area_join(&box, &have, &g_dirty_prev);
-      else box = {0, 0, RM_SCREEN_W - 1, RM_SCREEN_H - 1};
-      hal_display_flush_back_rows((uint16_t)box.y1, (uint16_t)(box.y2 + 1));
-      uint32_t t2 = micros();
-      hal_display_swap_begin();
-      g_dirty_prev = g_dirty;
-      g_have_prev = g_have_dirty;
-      g_have_dirty = false;
-      g_ft.frames++;
-      g_ft.draw_us += t1 - g_ft.start;
-      g_ft.blit_us += t2 - t1;  // the cache write-back, here
-    }
-    lv_display_flush_ready(d);
-    return;
-  }
-  // Direct mode: the canvas is whole after the last area of a refresh.
+  // The canvas is whole after the last area of a refresh.
   if (lv_display_flush_is_last(d)) {
     uint32_t t0 = micros();
     hal_display_back_ready();  // the last switch done: the back buffer is free
@@ -193,8 +163,6 @@ static void screen_begin() {
   if (!hal_display_init()) fatal("display", hal_display_last_error());
   Serial.printf("display: %s, %ux%u native\n", hal_display_name(), hal_display_width(), hal_display_height());
   if (!hal_blit_init()) fatal("PPA", hal_blit_last_error());
-  g_direct = !hal_display_rotated() && hal_display_bytes_per_pixel() == 3 && hal_display_width() == RM_SCREEN_W &&
-             hal_display_height() == RM_SCREEN_H;
   g_panel_scaled = !hal_display_rotated() &&
                    (hal_display_width() != RM_SCREEN_W || hal_display_height() != RM_SCREEN_H);
   if (g_panel_scaled) {
@@ -212,44 +180,18 @@ static void screen_begin() {
   lv_init();
   lv_tick_set_cb(tick_ms);
   lv_display_t *d = lv_display_create(RM_SCREEN_W, RM_SCREEN_H);
-  if (g_direct) {
-    // The back buffer first: LVGL draws into its first buffer first.
-    size_t bytes = (size_t)RM_SCREEN_W * RM_SCREEN_H * 3;
-    lv_display_set_color_format(d, LV_COLOR_FORMAT_RGB888);
-    lv_display_set_buffers(d, hal_display_back_buffer(), hal_display_framebuffer(), bytes,
-                           LV_DISPLAY_RENDER_MODE_DIRECT);
-    // The 24-bit framebuffers are 1.9 MB more than the panel's; the picture
-    // cache gives some of it back. 2 MB left Desk of Ladyada ~350 KB of PSRAM
-    // once full: logos failed to decode (LVGL evicts at the cache's limit,
-    // not when malloc fails), worse while a new theme loaded (DEVNOTES #68).
-    // The splash has it bigger (splash_and_scan()).
-    lv_image_cache_resize(HDMI_IMAGE_CACHE, true);
-  } else {
-    size_t bytes = (size_t)RM_SCREEN_W * RM_SCREEN_H * 2;
-    g_canvas = (uint16_t *)heap_caps_aligned_calloc(128, 1, bytes, MALLOC_CAP_SPIRAM);
-    if (!g_canvas) fatal("canvas", "out of PSRAM");
-    lv_display_set_color_format(d, LV_COLOR_FORMAT_RGB565);
-    lv_display_set_buffers(d, g_canvas, nullptr, bytes, LV_DISPLAY_RENDER_MODE_DIRECT);
-  }
+  size_t bytes = (size_t)RM_SCREEN_W * RM_SCREEN_H * 2;
+  g_canvas = (uint16_t *)heap_caps_aligned_calloc(128, 1, bytes, MALLOC_CAP_SPIRAM);
+  if (!g_canvas) fatal("canvas", "out of PSRAM");
+  lv_display_set_color_format(d, LV_COLOR_FORMAT_RGB565);
+  lv_display_set_buffers(d, g_canvas, nullptr, bytes, LV_DISPLAY_RENDER_MODE_DIRECT);
   lv_display_set_flush_cb(d, flush_cb);
   lv_display_add_event_cb(
       d,
       [](lv_event_t *e) {
+        (void)e;
         g_ft.start = micros();
         present_idle();  // a game's last frame may still be going on screen
-        if (!g_direct) return;
-        // LVGL is about to draw into its active buffer: the display must be
-        // done with it (the last switch complete), and it must be the
-        // display's back buffer. A game swaps the buffers too, so after one
-        // they may disagree: one more switch lines them up again.
-        hal_display_back_ready();
-        lv_display_t *disp = (lv_display_t *)lv_event_get_target(e);
-        lv_draw_buf_t *act = lv_display_get_buf_active(disp);
-        if (act && act->data != (uint8_t *)hal_display_back_buffer()) {
-          hal_display_swap();
-          g_have_prev = false;  // the other buffer's contents are unknown: redraw both
-          lv_obj_invalidate(lv_screen_active());
-        }
       },
       LV_EVENT_REFR_START, nullptr);
   hal_display_set_backlight((uint8_t)rm_settings_get("system.brightness"));
@@ -332,14 +274,12 @@ static void present_now(const uint16_t *frame, const rm_video_format_t *fmt, con
 
 // ---- Presenting in the background ---------------------------------------------
 //
-// The blit is slow on HDMI (an RGB888 framebuffer, and short PPA bursts so
-// the display's DMA isn't starved: 13-16 ms for a full screen), and it ran
-// on the game task, so fewer frames were shown (Super Mario World ~18 of 60).
-// Now the game copies its frame into a staging buffer (~0.3 ms) and hands
-// it to this task on core 0, which blits and swaps while the game emulates
-// the next frame. A frame that comes while the last one is still being
-// blitted is skipped; the game never waits. One staging buffer does: it's
-// only written when this task is idle.
+// The blit can be slow, and it used to run on the game task, so fewer
+// frames were shown. Now the game copies its frame into a staging buffer
+// (~0.3 ms) and hands it to this task on core 0, which blits and swaps
+// while the game emulates the next frame. A frame that comes while the last
+// one is still being blitted is skipped; the game never waits. One staging
+// buffer does: it's only written when this task is idle.
 static uint16_t *g_stage;          // the frame being presented
 static const size_t STAGE_CAP = 512 * 480 * 2;  // the largest frame (SNES hi-res, interlaced)
 static bool g_stage_from_arena;
@@ -699,7 +639,7 @@ static bool on_info(const char *id, char *out, size_t cap, void *) {
   return false;
 }
 
-// "Sound output": 0 both, 1 the speaker only, 2 HDMI only.
+// "Sound output" (only on boards with more than one output): 0 both, 1 speaker only, 2 aux only.
 static void apply_sound_output(int value) { hal_audio_set_outputs(value != 2, value != 1); }
 
 static void on_setting(const char *key, int value, void *) {
@@ -725,13 +665,7 @@ static void splash_and_scan() {
   // frame ran the launcher at 2-6 fps here (DEVNOTES #55).
   launcher_set_flat_panorama(true);
   launcher_set_jpeg(false);  // theme backgrounds: no hardware JPEG decoding yet
-  // An HDMI monitor shows nothing for about a second after a reset while it
-  // locks on: the splash's sound waits for it. (Not rotated: HDMI.)
-  launcher_set_splash_sound_delay(hal_display_rotated() ? 0 : 1000);
-  // A theme's splash base is decoded whole (Desk of Ladyada's: 800x600,
-  // 1.9 MB): more than the launcher's HDMI cache, so only the patches showed.
-  // Nothing else is loaded yet; the launcher's size comes back below.
-  if (g_direct) lv_image_cache_resize(SPLASH_IMAGE_CACHE, false);
+  launcher_set_splash_sound_delay(0);
   launcher_splash(ART);
   rm_catalog_job_reset();
   if (xTaskCreatePinnedToCore(scan_task, "rm_scan", SCAN_STACK, nullptr, 2, nullptr, 0) != pdPASS)
@@ -796,11 +730,9 @@ void setup() {
   rm_audio_ring_init(RM_AUDIO_RING_TARGET_DEFAULT);
   if (!hal_audio_init(RM_GAME_SAMPLE_RATE)) Serial.printf("audio: %s (playing silently)\n", hal_audio_last_error());
   else Serial.printf("audio: %s\n", hal_audio_last_error());
-  // The speaker and HDMI: only with the HDMI adapter as the display.
+  // Extra outputs (if the board has more than one).
   if (hal_audio_has_outputs()) apply_sound_output(rm_settings_get("sound.output"));
-  else launcher_set_unavailable("sound.output", "Only with the HDMI adapter");
-  // Brightness is the Pi display's backlight; a monitor has its own.
-  if (!hal_display_rotated()) launcher_set_unavailable("system.brightness", "Set it on the monitor");
+  else launcher_set_unavailable("sound.output", "Only one audio output");
 
   if (!hal_gamepad_init(log_line)) Serial.printf("gamepads: %s\n", hal_gamepad_last_error());
 
@@ -830,7 +762,6 @@ void setup() {
     g_psem = nullptr;  // presents stay on the game task
 
   splash_and_scan();
-  if (g_direct) lv_image_cache_resize(HDMI_IMAGE_CACHE, true);  // the splash's pictures go
   launcher_create(ART, &g_platform);
   Serial.printf("ready: free internal %u KB, PSRAM %u KB\n",
                 (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),

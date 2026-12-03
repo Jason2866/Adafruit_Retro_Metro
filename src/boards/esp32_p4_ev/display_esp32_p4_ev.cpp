@@ -9,12 +9,10 @@
 // through ESP-IDF's esp_lcd, using only arduino-esp32's prebuilt libraries.
 //
 // Supports:
-//   * LT8912B DSI-to-DVI/HDMI adapter at I2C 0x48 (1280x720 60 Hz, RGB888)
 //   * Bundled 7" 1024x600 EK79007 MIPI-DSI panel (RGB565, landscape)
 
 #include "hal/rm_hal_display.h"
 
-#include <Adafruit_LT8912B.h>
 #include <Arduino.h>
 #include <Wire.h>
 
@@ -29,7 +27,6 @@
 
 #define EK79007_DPI_CLOCK_MHZ 52.0f
 #define EK79007_LANE_MBPS     1000.0f
-#define HDMI_LANE_MBPS        960.0f
 
 namespace {
 
@@ -42,9 +39,7 @@ uint16_t *s_back = nullptr;
 SemaphoreHandle_t s_refreshed = nullptr;
 
 uint16_t s_w = 0, s_h = 0;
-bool s_hdmi = false;
 uint8_t s_bpp = 2;
-Adafruit_LT8912B *s_bridge = nullptr;
 bool s_switching = false;
 char s_err[128] = "not initialised";
 
@@ -52,24 +47,6 @@ bool IRAM_ATTR on_refresh_done(esp_lcd_panel_handle_t, esp_lcd_dpi_panel_event_d
   BaseType_t woken = pdFALSE;
   xSemaphoreGiveFromISR(s_refreshed, &woken);
   return woken == pdTRUE;
-}
-
-LT8912B_Timing hdmi_timing() {
-  LT8912B_Timing t;
-  t.width = 1280;
-  t.height = 720;
-  t.hFrontPorch = 110;
-  t.hSync = 40;
-  t.hBackPorch = 220;
-  t.vFrontPorch = 5;
-  t.vSync = 5;
-  t.vBackPorch = 20;
-  t.pixelClockMHz = 74.25f;
-  t.hSyncPositive = true;
-  t.vSyncPositive = true;
-  t.vic = 4;
-  t.aspectRatio = 2;
-  return t;
 }
 
 bool fail(const char *what, esp_err_t err) {
@@ -122,22 +99,14 @@ bool hal_display_init(void) {
 
   Wire.begin(EV_P4_I2C_SDA, EV_P4_I2C_SCL, 100000);
 
-  // 1. Check for optional LT8912B HDMI adapter; otherwise use the bundled EK79007 7" panel.
-  Wire.beginTransmission(LT8912B_I2C_MAIN);
-  if (Wire.endTransmission() == 0) {
-    s_bridge = new Adafruit_LT8912B();
-    if (!s_bridge->begin(EV_P4_DSI_RESET, &Wire)) return fail("LT8912B: not all of 0x48-0x4A answered", ESP_OK);
-    s_hdmi = true;
-  }
-
-  // 2. Power the MIPI D-PHY from on-chip LDO_VO3 (2.5 V).
+  // 1. Power the MIPI D-PHY from on-chip LDO_VO3 (2.5 V).
   esp_ldo_channel_config_t ldo_cfg = {};
   ldo_cfg.chan_id = EV_P4_DSI_PHY_LDO_CHAN;
   ldo_cfg.voltage_mv = EV_P4_DSI_PHY_LDO_VOLTAGE_MV;
   esp_err_t err = esp_ldo_acquire_channel(&ldo_cfg, &s_phy_ldo);
   if (err != ESP_OK) return fail("D-PHY LDO", err);
 
-  // 3. Create MIPI-DSI bus.
+  // 2. Create MIPI-DSI bus.
   esp_lcd_dsi_bus_config_t bus_cfg = {};
   bus_cfg.bus_id = 0;
   bus_cfg.num_data_lanes = EV_P4_DSI_LANES;
@@ -146,58 +115,42 @@ bool hal_display_init(void) {
 #else
   bus_cfg.phy_clk_src = MIPI_DSI_PHY_PLLREF_CLK_SRC_DEFAULT;
 #endif
-  bus_cfg.lane_bit_rate_mbps = s_hdmi ? HDMI_LANE_MBPS : EK79007_LANE_MBPS;
+  bus_cfg.lane_bit_rate_mbps = EK79007_LANE_MBPS;
   err = esp_lcd_new_dsi_bus(&bus_cfg, &s_bus);
   if (err != ESP_OK) return fail("DSI bus", err);
 
-  if (!s_hdmi) {
-    esp_lcd_dbi_io_config_t dbi_cfg = {};
-    dbi_cfg.virtual_channel = 0;
-    dbi_cfg.lcd_cmd_bits = 8;
-    dbi_cfg.lcd_param_bits = 8;
-    err = esp_lcd_new_panel_io_dbi(s_bus, &dbi_cfg, &s_io);
-    if (err != ESP_OK) return fail("DBI command channel", err);
+  // 3. Configure the EK79007 panel over DBI (commands), before any video is sent.
+  esp_lcd_dbi_io_config_t dbi_cfg = {};
+  dbi_cfg.virtual_channel = 0;
+  dbi_cfg.lcd_cmd_bits = 8;
+  dbi_cfg.lcd_param_bits = 8;
+  err = esp_lcd_new_panel_io_dbi(s_bus, &dbi_cfg, &s_io);
+  if (err != ESP_OK) return fail("DBI command channel", err);
 
-    if (!ek79007_init(s_io)) {
-      return fail("EK79007 init over DBI failed (panel did not ACK)", ESP_OK);
-    }
+  if (!ek79007_init(s_io)) {
+    return fail("EK79007 init over DBI failed (panel did not ACK)", ESP_OK);
   }
 
   // 4. Configure DPI video panel.
   esp_lcd_dpi_panel_config_t dpi_cfg = {};
   dpi_cfg.virtual_channel = 0;
-  dpi_cfg.dpi_clk_src = s_hdmi ? MIPI_DSI_DPI_CLK_SRC_PLL_F160M : MIPI_DSI_DPI_CLK_SRC_DEFAULT;
-  dpi_cfg.dpi_clock_freq_mhz = s_hdmi ? hdmi_timing().pixelClockMHz : EK79007_DPI_CLOCK_MHZ;
-  dpi_cfg.flags.disable_lp = s_hdmi;
-  s_bpp = s_hdmi ? 3 : 2;
-  dpi_cfg.in_color_format = s_hdmi ? LCD_COLOR_FMT_RGB888 : LCD_COLOR_FMT_RGB565;
-  dpi_cfg.out_color_format = s_hdmi ? LCD_COLOR_FMT_RGB888 : LCD_COLOR_FMT_RGB565;
+  dpi_cfg.dpi_clk_src = MIPI_DSI_DPI_CLK_SRC_DEFAULT;
+  dpi_cfg.dpi_clock_freq_mhz = EK79007_DPI_CLOCK_MHZ;
+  dpi_cfg.flags.disable_lp = false;
+  s_bpp = 2;
+  dpi_cfg.in_color_format = LCD_COLOR_FMT_RGB565;
+  dpi_cfg.out_color_format = LCD_COLOR_FMT_RGB565;
   dpi_cfg.num_fbs = 2;
-
-  if (s_hdmi) {
-    LT8912B_Timing ht = hdmi_timing();
-    dpi_cfg.video_timing.h_size = ht.width;
-    dpi_cfg.video_timing.v_size = ht.height;
-    dpi_cfg.video_timing.hsync_pulse_width = ht.hSync;
-    dpi_cfg.video_timing.hsync_back_porch = ht.hBackPorch;
-    dpi_cfg.video_timing.hsync_front_porch = ht.hFrontPorch;
-    dpi_cfg.video_timing.vsync_pulse_width = ht.vSync;
-    dpi_cfg.video_timing.vsync_back_porch = ht.vBackPorch;
-    dpi_cfg.video_timing.vsync_front_porch = ht.vFrontPorch;
-    s_w = ht.width;
-    s_h = ht.height;
-  } else {
-    dpi_cfg.video_timing.h_size = 1024;
-    dpi_cfg.video_timing.v_size = 600;
-    dpi_cfg.video_timing.hsync_pulse_width = 1;
-    dpi_cfg.video_timing.hsync_back_porch = 160;
-    dpi_cfg.video_timing.hsync_front_porch = 160;
-    dpi_cfg.video_timing.vsync_pulse_width = 1;
-    dpi_cfg.video_timing.vsync_back_porch = 23;
-    dpi_cfg.video_timing.vsync_front_porch = 12;
-    s_w = 1024;
-    s_h = 600;
-  }
+  dpi_cfg.video_timing.h_size = 1024;
+  dpi_cfg.video_timing.v_size = 600;
+  dpi_cfg.video_timing.hsync_pulse_width = 1;
+  dpi_cfg.video_timing.hsync_back_porch = 160;
+  dpi_cfg.video_timing.hsync_front_porch = 160;
+  dpi_cfg.video_timing.vsync_pulse_width = 1;
+  dpi_cfg.video_timing.vsync_back_porch = 23;
+  dpi_cfg.video_timing.vsync_front_porch = 12;
+  s_w = 1024;
+  s_h = 600;
 
 #if ESP_IDF_VERSION_MAJOR < 6
   dpi_cfg.flags.use_dma2d = 1;
@@ -208,9 +161,6 @@ bool hal_display_init(void) {
   err = esp_lcd_dpi_panel_enable_dma2d(s_panel);
   if (err != ESP_OK) return fail("DPI panel DMA2D", err);
 #endif
-  if (s_hdmi && !s_bridge->configure(hdmi_timing(), EV_P4_DSI_LANES)) {
-    return fail("LT8912B: timing and HDMI setup over I2C failed", ESP_OK);
-  }
   err = esp_lcd_panel_init(s_panel);
   if (err != ESP_OK) return fail("DPI panel start", err);
 
@@ -231,19 +181,17 @@ bool hal_display_init(void) {
   err = esp_lcd_dpi_panel_register_event_callbacks(s_panel, &cbs, nullptr);
   if (err != ESP_OK) return fail("refresh callback", err);
 
-  if (!s_hdmi) {
-    ledcAttach(EV_P4_DSI_BACKLIGHT, 5000, 8);
-    hal_display_set_backlight(100);
-  }
+  ledcAttach(EV_P4_DSI_BACKLIGHT, 5000, 8);
+  hal_display_set_backlight(100);
   snprintf(s_err, sizeof(s_err), "ok");
   return true;
 }
 
 const char *hal_display_last_error(void) { return s_err; }
-const char *hal_display_name(void) { return s_hdmi ? "HDMI 1280x720 (LT8912B)" : "EV-Board 7\" 1024x600 (EK79007)"; }
+const char *hal_display_name(void) { return "EV-Board 7\" 1024x600 (EK79007)"; }
 bool hal_display_rotated(void) { return false; }
 uint8_t hal_display_bytes_per_pixel(void) { return s_bpp; }
-bool hal_display_hdmi_audio_enable(void) { return s_hdmi && s_bridge && s_bridge->enableAudio(true); }
+bool hal_display_hdmi_audio_enable(void) { return false; }
 uint16_t hal_display_width(void) { return s_w; }
 uint16_t hal_display_height(void) { return s_h; }
 uint16_t *hal_display_framebuffer(void) { return s_fb; }
@@ -289,7 +237,6 @@ void hal_display_swap(void) {
 
 void hal_display_set_backlight(uint8_t percent) {
   if (percent > 100) percent = 100;
-  if (s_hdmi) return;
   ledcWrite(EV_P4_DSI_BACKLIGHT, (uint32_t)((percent * 255 + 50) / 100));
 }
 

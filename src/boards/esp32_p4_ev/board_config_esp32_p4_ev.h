@@ -14,11 +14,11 @@
 #error "Retro_Metro targets the ESP32-P4 only."
 #endif
 
-// ---- I2C (shared: ES8311 audio codec, GT911 touch, optional LT8912B) ----
+// ---- I2C (shared: ES8311 audio codec, GT911 touch) ----------------------
 #define EV_P4_I2C_SDA 7
 #define EV_P4_I2C_SCL 8
 
-// ---- MIPI-DSI display (bundled 7" 1024x600 EK79007, or LT8912B HDMI) ------
+// ---- MIPI-DSI display (bundled 7" 1024x600 EK79007) ----------------------
 #define EV_P4_DSI_RESET              27
 #define EV_P4_DSI_BACKLIGHT          26
 #define EV_P4_DSI_LANES              2

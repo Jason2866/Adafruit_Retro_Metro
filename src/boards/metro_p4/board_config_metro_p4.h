@@ -29,20 +29,15 @@
 #endif
 
 // ---- I2C (shared: Metro header, STEMMA QT, CSI and DSI connectors) -------
-// The Pi Touch Display 2's panel MCU (0x45) and GT911 touch (0x5D), and the
-// LT8912B DSI-to-HDMI bridge, all live on this one bus.
+// The Pi Touch Display 2's panel MCU (0x45) and GT911 touch (0x5D) live on
+// this one bus.
 #define METRO_P4_I2C_SDA 33
 #define METRO_P4_I2C_SCL 32
 
 // ---- DSI connector -------------------------------------------------------
-// The 22-pin DSI connector carries two data lanes. Its two GPIOs mean
-// different things depending on what is plugged in:
-//  * Pi Touch Display 2: unused. The display has its own MCU (I2C 0x45)
-//    that owns LCD reset, touch power and the backlight.
-//  * LT8912B DSI-to-HDMI: GPIO19 is HPD_N (hot-plug detect, an INPUT).
-//    Never drive it on an HDMI build.
+// The 22-pin DSI connector carries two data lanes.
 #define METRO_P4_DSI_RESET     20
-#define METRO_P4_DSI_BACKLIGHT 19  // HPD_N on the LT8912B adapter
+#define METRO_P4_DSI_BACKLIGHT 19
 #define METRO_P4_DSI_LANES     2
 
 // Power for the MIPI D-PHY: the P4's on-chip LDO_VO3 at 2.5 V, as in
@@ -63,11 +58,6 @@
 #define METRO_P4_I2S_BCLK 2  // D2
 #define METRO_P4_I2S_LRC  3  // D3
 #define METRO_P4_I2S_DIN  4  // D4
-// The same I2S signals also go to the LT8912B HDMI adapter's I2S header
-// when the HDMI adapter is the display (audio_metro_p4.cpp).
-#define METRO_P4_HDMI_I2S_BCLK 49  // A0 -> BCK
-#define METRO_P4_HDMI_I2S_LRC  50  // A1 -> LRC
-#define METRO_P4_HDMI_I2S_DIN  51  // A2 -> DIN
 
 // ---- ESP32-C6 co-processor: AirLift (nina-fw board metro_p4_c6) -----------
 // SPI over the traces wired for SDIO (P4 GPIO -> C6 IO, from the schematic):

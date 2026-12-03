@@ -85,7 +85,6 @@ static void i2c_scan() {
       const char *what = "";
       if (a == 0x45) what = "  <- Pi Touch Display 2 MCU";
       else if (a == 0x5D || a == 0x14) what = "  <- GT911 touch (powered by the MCU, may appear only after init)";
-      else if (a == 0x48 || a == 0x49 || a == 0x4A) what = "  <- LT8912B DSI-to-HDMI?";
       Serial.printf("    0x%02X%s\n", a, what);
       found++;
     }

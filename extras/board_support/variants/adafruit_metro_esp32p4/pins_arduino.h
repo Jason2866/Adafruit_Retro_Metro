@@ -29,7 +29,7 @@ static const uint8_t RX = 0;
 static const uint8_t SDA = 33;
 static const uint8_t SCL = 32;
 
-// DSI connector GPIOs. The LT8912B adapter uses the backlight line for HPD_N.
+// DSI connector GPIOs.
 #define PIN_DSI_RESET      20
 #define PIN_DSI_BACKLIGHT  19
 #define PIN_CSI_IO0        21

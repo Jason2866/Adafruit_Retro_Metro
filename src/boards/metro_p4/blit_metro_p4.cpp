@@ -36,8 +36,8 @@ bool fail(const char *what, esp_err_t err) {
   return false;
 }
 
-// The native block for a landscape rectangle: the same one on a landscape
-// display (HDMI), turned on the Pi display.
+// The native block for a landscape rectangle: the same on an unrotated
+// panel, rotated on the Pi display.
 void native_block(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint32_t *nx, uint32_t *ny, uint32_t *nw,
                   uint32_t *nh) {
   if (!hal_display_rotated()) {
@@ -60,11 +60,6 @@ bool hal_blit_init(void) {
   ppa_client_config_t cfg = {};
   cfg.oper_type = PPA_OPERATION_SRM;
   cfg.max_pending_trans_num = 1;
-  // HDMI scans a 2.8 MB RGB888 framebuffer out of PSRAM 60 times a second
-  // (166 MB/s). A game's full-screen blit at 128-byte bursts starved it:
-  // the LT8912B showed blue for a moment. Shorter bursts let the display's
-  // DMA in between (DEVNOTES #63).
-  if (hal_display_bytes_per_pixel() == 3) cfg.data_burst_length = PPA_DATA_BURST_LENGTH_8;
   esp_err_t err = ppa_register_client(&cfg, &s_srm);
   if (err != ESP_OK) return fail("PPA scale-rotate client", err);
   cfg.oper_type = PPA_OPERATION_FILL;
