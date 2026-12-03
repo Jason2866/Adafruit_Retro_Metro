@@ -44,9 +44,11 @@
 // be silenced: its data pin is taken off the I2S controller and held low,
 // while its clocks keep running, so the amp neither pops nor shuts down.
 
+#include "boards/board_config.h"
+#ifdef RM_BOARD_METRO_P4
+
 #include "hal/rm_hal_audio.h"
 #include "audio/rm_audio_ring.h"
-#include "boards/metro_p4/board_config_metro_p4.h"
 #include "hal/rm_hal_display.h"
 
 #include <stdio.h>
@@ -271,3 +273,5 @@ void hal_audio_get_stats(hal_audio_stats_t *out) {
   out->write_errors = s_write_errors;
   out->max_pull_us = s_max_pull_us;
 }
+
+#endif  // RM_BOARD_METRO_P4

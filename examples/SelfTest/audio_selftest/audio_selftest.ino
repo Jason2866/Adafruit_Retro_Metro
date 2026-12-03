@@ -126,8 +126,13 @@ void setup() {
   while (!Serial && millis() - t < 3000) delay(10);
   Serial.setTxTimeoutMs(0);
   Serial.printf("\nRetro_Metro audio self-test, library %s\n", RETRO_METRO_VERSION);
+#ifdef RM_BOARD_METRO_P4
   Serial.printf("MAX98357 on BCLK D%d, LRC D%d, DIN D%d, %lu Hz\n", METRO_P4_I2S_BCLK, METRO_P4_I2S_LRC,
                 METRO_P4_I2S_DIN, (unsigned long)RATE);
+#else
+  Serial.printf("ES8311 on MCLK %d, BCLK %d, LRC %d, DOUT %d, %lu Hz\n", EV_P4_I2S_MCLK, EV_P4_I2S_BCLK,
+                EV_P4_I2S_LRC, EV_P4_I2S_DOUT, (unsigned long)RATE);
+#endif
 
   // The order a game uses: ring, then output, then the producer.
   rm_audio_ring_init(RM_AUDIO_RING_TARGET_DEFAULT);

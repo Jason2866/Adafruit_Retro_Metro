@@ -13,11 +13,18 @@ Games come from a microSD card laid out like RetroPie's, with box art, screensho
 
 ## Hardware
 
-- Adafruit Metro ESP32-P4 Hydra
-- A display: a Raspberry Pi Touch Display 2 on the DSI connector, or an HDMI monitor through the LT8912B DSI-to-HDMI adapter (found at start, no setting)
-- A microSD card (FAT32)
-- USB gamepads: DualShock 4, Xbox-style (XInput, including 8BitDo's 2.4 GHz receivers in X mode), Retro-Bit and many generic USB pads
-- Sound: a MAX98357 I2S amplifier and speaker on D2/D3/D4, or the HDMI monitor's speakers
+Supported boards:
+- **Espressif ESP32-P4-Function-EV-Board** (default profile `esp32_p4_ev` / `esp32_p4_ev_fast`):
+  - Bundled 7" 1024x600 MIPI-DSI display (EK79007, scaled from 1280x720 via PPA), or an LT8912B DSI-to-HDMI adapter on I2C GPIO 7/8
+  - Onboard ES8311 audio codec + NS4150B speaker amplifier (MCLK 13, BCLK 12, LRC 10, DOUT 9, PA_CTRL 53)
+  - Onboard microSD slot (4-bit SDMMC slot 0, power on GPIO 45)
+  - Onboard ESP32-C6-MINI-1 Wi-Fi via ESP-Hosted (SDIO)
+  - USB 2.0 High-Speed OTG port for USB gamepads
+- **Adafruit Metro ESP32-P4 Hydra** (`metro_p4` / `metro_p4_fast`):
+  - Raspberry Pi Touch Display 2 on the DSI connector, or an HDMI monitor through the LT8912B DSI-to-HDMI adapter (found at start, no setting)
+  - A microSD card (FAT32)
+  - USB gamepads: DualShock 4, Xbox-style (XInput, including 8BitDo's 2.4 GHz receivers in X mode), Retro-Bit and many generic USB pads
+  - Sound: a MAX98357 I2S amplifier and speaker on D2/D3/D4, or the HDMI monitor's speakers
 
 ## Installing
 
@@ -66,9 +73,11 @@ With arduino-cli, the sketch's [build profile](examples/RetroMetro/sketch.yaml) 
 ```sh
 git clone https://github.com/adafruit/Adafruit_Retro_Metro.git
 cd Adafruit_Retro_Metro
-arduino-cli compile --profile metro_p4 examples/RetroMetro
-arduino-cli upload --profile metro_p4 -p <port> examples/RetroMetro
+arduino-cli compile --profile esp32_p4_ev examples/RetroMetro
+arduino-cli upload --profile esp32_p4_ev -p <port> examples/RetroMetro
 ```
+
+For the full-speed `esp32 3.3.11` build on the EV-Board, use `--profile esp32_p4_ev_fast` (no extra `board_support` install needed). For the Metro ESP32-P4 Hydra, use `--profile metro_p4` or `--profile metro_p4_fast`.
 
 ### Build it the fast way
 

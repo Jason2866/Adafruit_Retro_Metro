@@ -18,7 +18,7 @@
 // come from.
 
 #include "hal/rm_hal_gamepad.h"
-#include "boards/metro_p4/board_config_metro_p4.h"
+#include "boards/board_config.h"
 #include "input/usb_gamepad_decode.h"
 
 #include <Arduino.h>
@@ -454,10 +454,12 @@ bool hal_gamepad_init(hal_gamepad_log_fn log) {
   if (s_client) return true;
   s_log = log;
 
+#ifdef RM_USB_HOST_POWER_PIN
   // VBUS for the USB-A port. ASSUMPTION: GPIO14 is an active-HIGH enable
   // for the port's power switch / boost (DEVNOTES #11).
-  pinMode(METRO_P4_USB_HOST_POWER, OUTPUT);
-  digitalWrite(METRO_P4_USB_HOST_POWER, HIGH);
+  pinMode(RM_USB_HOST_POWER_PIN, OUTPUT);
+  digitalWrite(RM_USB_HOST_POWER_PIN, HIGH);
+#endif
 
   usb_host_config_t cfg = {};
   cfg.intr_flags = ESP_INTR_FLAG_LEVEL1;

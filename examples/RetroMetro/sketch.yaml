@@ -3,11 +3,41 @@
 # SPDX-License-Identifier: MIT
 #
 # Build profiles for arduino-cli (README.md, Building):
-#   arduino-cli compile --profile metro_p4 examples/RetroMetro       esp32 4.0.0
-#   arduino-cli compile --profile metro_p4_fast examples/RetroMetro  esp32 3.3.11, full speed;
+#   arduino-cli compile --profile esp32_p4_ev examples/RetroMetro       esp32 4.0.0 (EV-Board)
+#   arduino-cli compile --profile esp32_p4_ev_fast examples/RetroMetro  esp32 3.3.11, full speed (EV-Board)
+#   arduino-cli compile --profile metro_p4 examples/RetroMetro          esp32 4.0.0 (Metro P4)
+#   arduino-cli compile --profile metro_p4_fast examples/RetroMetro     esp32 3.3.11, full speed (Metro P4);
 #     needs extras/board_support/install.sh after the first try
 
 profiles:
+  esp32_p4_ev:
+    fqbn: esp32:esp32:esp32p4:PartitionScheme=default_16MB,PSRAM=enabled,USBMode=hwcdc
+    platforms:
+      - platform: esp32:esp32 (4.0.0)
+        platform_index_url: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+    libraries:
+      - dir: ../..
+      - lvgl (9.6.0)
+      - Adafruit LT8912B (1.1.0)
+      - dependency: Adafruit GFX Library (1.13.0)
+      - dependency: Adafruit BusIO (1.17.4)
+    port_config:
+      baudrate: 115200
+
+  esp32_p4_ev_fast:
+    fqbn: esp32:esp32:esp32p4:PartitionScheme=default_16MB,PSRAM=enabled,USBMode=hwcdc
+    platforms:
+      - platform: esp32:esp32 (3.3.11)
+        platform_index_url: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+    libraries:
+      - dir: ../..
+      - lvgl (9.6.0)
+      - Adafruit LT8912B (1.1.0)
+      - dependency: Adafruit GFX Library (1.13.0)
+      - dependency: Adafruit BusIO (1.17.4)
+    port_config:
+      baudrate: 115200
+
   metro_p4:
     fqbn: esp32:esp32:adafruit_metro_esp32p4:PartitionScheme=default_16MB
     platforms:
@@ -36,4 +66,4 @@ profiles:
     port_config:
       baudrate: 115200
 
-default_profile: metro_p4
+default_profile: esp32_p4_ev

@@ -6,8 +6,10 @@
 // LDO power channel (VO4 feeds GPIO39-48) from the board variant, so this
 // file only picks a bus speed and reads card detect.
 
+#include "boards/board_config.h"
+#ifdef RM_BOARD_METRO_P4
+
 #include "hal/rm_hal_storage.h"
-#include "boards/metro_p4/board_config_metro_p4.h"
 
 #include <Arduino.h>
 #include <SD_MMC.h>
@@ -66,3 +68,5 @@ void hal_storage_unmount(void) {
 }
 
 const char *hal_storage_last_error(void) { return s_err; }
+
+#endif  // RM_BOARD_METRO_P4

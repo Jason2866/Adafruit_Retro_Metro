@@ -21,7 +21,9 @@
 #include <Retro_Metro.h>
 #include <Wire.h>
 
+#ifdef RM_BOARD_METRO_P4
 #include "boards/metro_p4/pi_display2/pi_display2.h"
+#endif
 
 #define RGB565(r, g, b) ((uint16_t)((((r) & 0xF8) << 8) | (((g) & 0xFC) << 3) | ((b) >> 3)))
 
@@ -59,19 +61,23 @@ static void fill_screen(uint16_t c) {
 }
 
 static void halt(const char *why) {
-  pinMode(METRO_P4_LED, OUTPUT);
+#if RM_LED >= 0
+  pinMode(RM_LED, OUTPUT);
+#endif
   for (;;) {
     Serial.printf("FAILED: %s\n", why);
     for (int i = 0; i < 20; i++) {  // fast blink = display failure
-      digitalWrite(METRO_P4_LED, i & 1);
+#if RM_LED >= 0
+      digitalWrite(RM_LED, i & 1);
+#endif
       delay(100);
     }
   }
 }
 
 static void i2c_scan() {
-  Serial.println("\n[1] I2C scan (SDA 33 / SCL 32):");
-  Wire.begin(METRO_P4_I2C_SDA, METRO_P4_I2C_SCL, 100000);
+  Serial.printf("\n[1] I2C scan (SDA %d / SCL %d):\n", RM_I2C_SDA, RM_I2C_SCL);
+  Wire.begin(RM_I2C_SDA, RM_I2C_SCL, 100000);
   int found = 0;
   for (uint8_t a = 0x08; a < 0x78; a++) {
     Wire.beginTransmission(a);
@@ -180,19 +186,22 @@ void setup() {
   frame_rate_check();
 
   stage("\n[7] Touch");
+#ifdef RM_BOARD_METRO_P4
   touch_ok = pd2_touch_begin();
   Serial.println(touch_ok ? "    GT911 found -- touch the screen to draw; BOOT button clears"
                           : "    GT911 did not answer at 0x5D; skipping touch");
+#endif
   orientation_chart();
-  pinMode(METRO_P4_BOOT_BTN, INPUT_PULLUP);
+  pinMode(RM_BOOT_BTN, INPUT_PULLUP);
   Serial.println("\nAll display stages done.");
 }
 
 void loop() {
-  if (digitalRead(METRO_P4_BOOT_BTN) == LOW) {
+  if (digitalRead(RM_BOOT_BTN) == LOW) {
     orientation_chart();
     delay(300);
   }
+#ifdef RM_BOARD_METRO_P4
   if (!touch_ok) return;
   uint16_t xs[5], ys[5];
   int n = pd2_touch_read(xs, ys, 5);
@@ -206,4 +215,7 @@ void loop() {
     hal_display_flush_rows(ys[i] >= 6 ? ys[i] - 6 : 0, ys[i] + 6);
     Serial.printf("touch %d: x=%u y=%u\n", i, xs[i], ys[i]);
   }
+#else
+  delay(10);
+#endif
 }

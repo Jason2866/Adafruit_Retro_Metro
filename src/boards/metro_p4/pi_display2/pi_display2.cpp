@@ -6,7 +6,9 @@
 // (register values taken from the Linux kernel driver). A binary that links
 // this display driver is therefore covered by the GPL -- see README.md.
 
-#include "boards/metro_p4/board_config_metro_p4.h"
+#include "boards/board_config.h"
+#ifdef RM_BOARD_METRO_P4
+
 #include "boards/metro_p4/pi_display2/pi_display2.h"
 #include "boards/metro_p4/pi_display2/pi_display2_init_tables.h"
 
@@ -195,3 +197,5 @@ int pd2_touch_read(uint16_t *xs, uint16_t *ys, int max_points) {
   gt_write8(GT911_REG_STATUS, 0);  // hand the buffer back to the GT911
   return count;
 }
+
+#endif  // RM_BOARD_METRO_P4

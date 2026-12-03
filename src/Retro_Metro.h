@@ -11,7 +11,7 @@
 
 #define RETRO_METRO_VERSION "0.1.1"
 
-#include "boards/metro_p4/board_config_metro_p4.h"
+#include "boards/board_config.h"
 #include "hal/rm_hal_display.h"
 #include "hal/rm_hal_storage.h"
 

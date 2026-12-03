@@ -103,6 +103,9 @@ static void fatal(const char *what, const char *why) {
 
 static uint16_t *g_canvas;  // the Pi display's: RM_SCREEN_W x RM_SCREEN_H, LVGL draws here
 static bool g_direct;       // HDMI: LVGL draws into the framebuffers
+static bool g_panel_scaled; // non-1280x720 landscape panel (e.g. EV-Board 1024x600)
+static uint16_t g_disp_w = RM_SCREEN_W, g_disp_h = RM_SCREEN_H;  // logical-orientation panel size
+static uint16_t g_ui_dx = 0, g_ui_dy = 0, g_ui_dw = RM_SCREEN_W, g_ui_dh = RM_SCREEN_H;
 
 // Launcher frame timing, for bring-up (reported with the memory line):
 // drawing (refresh start to its last flush), the PPA blit, the swap's wait.
@@ -159,12 +162,17 @@ static void flush_cb(lv_display_t *d, const lv_area_t *a, uint8_t *) {
     uint32_t t0 = micros();
     hal_display_back_ready();  // the last switch done: the back buffer is free
     uint32_t t1 = micros();
-    lv_area_t box = g_dirty;
-    bool have = g_have_dirty;
-    if (g_have_prev) area_join(&box, &have, &g_dirty_prev);
-    else box = {0, 0, RM_SCREEN_W - 1, RM_SCREEN_H - 1};  // the first refresh: everything
-    hal_blit_rgb565(g_canvas, RM_SCREEN_W, RM_SCREEN_H, box.x1, box.y1, lv_area_get_width(&box), lv_area_get_height(&box),
-                    hal_display_back_buffer(), box.x1, box.y1, lv_area_get_width(&box), lv_area_get_height(&box));
+    if (g_panel_scaled) {
+      hal_blit_rgb565(g_canvas, RM_SCREEN_W, RM_SCREEN_H, 0, 0, RM_SCREEN_W, RM_SCREEN_H,
+                      hal_display_back_buffer(), g_ui_dx, g_ui_dy, g_ui_dw, g_ui_dh);
+    } else {
+      lv_area_t box = g_dirty;
+      bool have = g_have_dirty;
+      if (g_have_prev) area_join(&box, &have, &g_dirty_prev);
+      else box = {0, 0, RM_SCREEN_W - 1, RM_SCREEN_H - 1};  // the first refresh: everything
+      hal_blit_rgb565(g_canvas, RM_SCREEN_W, RM_SCREEN_H, box.x1, box.y1, lv_area_get_width(&box), lv_area_get_height(&box),
+                      hal_display_back_buffer(), box.x1, box.y1, lv_area_get_width(&box), lv_area_get_height(&box));
+    }
     uint32_t t2 = micros();
     hal_display_swap_begin();  // LVGL draws on while the panel switches
     g_dirty_prev = g_dirty;
@@ -187,6 +195,20 @@ static void screen_begin() {
   if (!hal_blit_init()) fatal("PPA", hal_blit_last_error());
   g_direct = !hal_display_rotated() && hal_display_bytes_per_pixel() == 3 && hal_display_width() == RM_SCREEN_W &&
              hal_display_height() == RM_SCREEN_H;
+  g_panel_scaled = !hal_display_rotated() &&
+                   (hal_display_width() != RM_SCREEN_W || hal_display_height() != RM_SCREEN_H);
+  if (g_panel_scaled) {
+    g_disp_w = hal_display_width();
+    g_disp_h = hal_display_height();
+    uint32_t sx16 = ((uint32_t)g_disp_w * 16) / RM_SCREEN_W;
+    uint32_t sy16 = ((uint32_t)g_disp_h * 16) / RM_SCREEN_H;
+    uint16_t out_w = (uint16_t)((RM_SCREEN_W * sx16) / 16);
+    uint16_t out_h = (uint16_t)((RM_SCREEN_H * sy16) / 16);
+    g_ui_dx = (g_disp_w - out_w) / 2;
+    g_ui_dy = (g_disp_h - out_h) / 2;
+    g_ui_dw = g_disp_w - 2 * g_ui_dx;
+    g_ui_dh = g_disp_h - 2 * g_ui_dy;
+  }
   lv_init();
   lv_tick_set_cb(tick_ms);
   lv_display_t *d = lv_display_create(RM_SCREEN_W, RM_SCREEN_H);
@@ -283,19 +305,25 @@ static void present_now(const uint16_t *frame, const rm_video_format_t *fmt, con
     if (refit) g_s.clear = 2;  // both framebuffers
     if (g_s.clear) {  // the borders: the bezel, or black
       if (g_s.has_bezel)
-        hal_blit_rgb565(g_s.screen, RM_SCREEN_W, RM_SCREEN_H, 0, 0, RM_SCREEN_W, RM_SCREEN_H, fb, 0, 0, RM_SCREEN_W,
-                        RM_SCREEN_H);
+        hal_blit_rgb565(g_s.screen, RM_SCREEN_W, RM_SCREEN_H, 0, 0, RM_SCREEN_W, RM_SCREEN_H, fb, 0, 0, g_disp_w,
+                        g_disp_h);
       else
-        hal_blit_fill(fb, 0, 0, RM_SCREEN_W, RM_SCREEN_H, 0);
+        hal_blit_fill(fb, 0, 0, g_disp_w, g_disp_h, 0);
       g_s.clear--;
     }
-    hal_blit_rgb565(frame, fmt->w, fmt->h, r->src_x, r->src_y, r->src_w, r->src_h, fb, r->dst_x, r->dst_y, r->dst_w,
-                    r->dst_h);
+    uint16_t dst_x = r->dst_x, dst_y = r->dst_y, dst_w = r->dst_w, dst_h = r->dst_h;
+    if (g_panel_scaled) {
+      dst_x = (uint16_t)((uint32_t)dst_x * g_disp_w / RM_SCREEN_W);
+      dst_y = (uint16_t)((uint32_t)dst_y * g_disp_h / RM_SCREEN_H);
+      dst_w = (uint16_t)((uint32_t)dst_w * g_disp_w / RM_SCREEN_W);
+      dst_h = (uint16_t)((uint32_t)dst_h * g_disp_h / RM_SCREEN_H);
+    }
+    hal_blit_rgb565(frame, fmt->w, fmt->h, r->src_x, r->src_y, r->src_w, r->src_h, fb, dst_x, dst_y, dst_w, dst_h);
     rm_fps_shown();
     if (rm_settings_get("game.show_fps")) {  // "Show frame rate": over the picture's top-left corner
       uint16_t w, h;
       if (const uint16_t *img = rm_fps_image(millis(), &w, &h))
-        hal_blit_rgb565(img, w, h, 0, 0, w, h, fb, r->dst_x + RM_FPS_MARGIN, r->dst_y + RM_FPS_MARGIN, w, h);
+        hal_blit_rgb565(img, w, h, 0, 0, w, h, fb, dst_x + RM_FPS_MARGIN, dst_y + RM_FPS_MARGIN, w, h);
     }
     // The switch completes at the panel's next frame, while the game emulates
     // the next one; the next present (or the launcher) waits for it first.

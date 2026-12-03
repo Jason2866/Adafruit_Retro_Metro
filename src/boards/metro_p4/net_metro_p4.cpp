@@ -15,8 +15,10 @@
 // A command:  E0, cmd, nparams, (len, bytes)..., EE, padded to 4 bytes.
 // Its reply:  E0, cmd | 0x80, nparams, (len, bytes)..., EE.
 
+#include "boards/board_config.h"
+#ifdef RM_BOARD_METRO_P4
+
 #include "hal/rm_hal_net.h"
-#include "boards/metro_p4/board_config_metro_p4.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -500,6 +502,8 @@ int hal_net_listen(uint16_t port) {
   return sock;
 }
 
+#endif  // RM_BOARD_METRO_P4
+
 int hal_net_accept(int server) {
   if (!s_ok || server < 0) return -1;
   uint8_t s = (uint8_t)server, accept = 1, r[64];
@@ -609,3 +613,5 @@ int hal_net_open(const char *host, uint16_t port, bool tls) {
   }
   return sock;
 }
+
+#endif  // RM_BOARD_METRO_P4

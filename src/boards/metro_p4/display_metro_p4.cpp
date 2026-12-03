@@ -24,8 +24,10 @@
 //      [LT8912B: its timing and HDMI output programmed in between]
 //   6. Backlight on (Pi display; HDMI has none)
 
+#include "boards/board_config.h"
+#ifdef RM_BOARD_METRO_P4
+
 #include "hal/rm_hal_display.h"
-#include "boards/metro_p4/board_config_metro_p4.h"
 #include "boards/metro_p4/pi_display2/pi_display2.h"
 
 #include <Adafruit_LT8912B.h>
@@ -310,3 +312,5 @@ void hal_display_test_pattern(bool on) {
   if (!s_panel) return;
   esp_lcd_dpi_panel_set_pattern(s_panel, on ? MIPI_DSI_PATTERN_BAR_HORIZONTAL : MIPI_DSI_PATTERN_NONE);
 }
+
+#endif  // RM_BOARD_METRO_P4
