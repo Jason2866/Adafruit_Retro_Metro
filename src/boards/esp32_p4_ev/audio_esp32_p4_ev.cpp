@@ -174,9 +174,6 @@ bool hal_audio_init(uint32_t sample_rate) {
 }
 
 const char *hal_audio_last_error(void) { return s_err; }
-bool hal_audio_has_outputs(void) { return false; }
-void hal_audio_set_outputs(bool, bool) {}
-
 void hal_audio_get_stats(hal_audio_stats_t *out) {
   out->running = s_rate != 0;
   out->sample_rate = s_rate;

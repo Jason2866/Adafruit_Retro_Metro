@@ -39,7 +39,6 @@
 
 #include <stdio.h>
 
-#include "driver/gpio.h"
 #include "driver/i2s_std.h"
 #include "esp_err.h"
 #include "esp_timer.h"
@@ -145,13 +144,6 @@ bool hal_audio_init(uint32_t sample_rate) {
 }
 
 const char *hal_audio_last_error(void) { return s_err; }
-
-bool hal_audio_has_outputs(void) { return false; }
-
-void hal_audio_set_outputs(bool speaker, bool hdmi) {
-  (void)speaker;
-  (void)hdmi;
-}
 
 void hal_audio_get_stats(hal_audio_stats_t *out) {
   out->running = s_rate != 0;

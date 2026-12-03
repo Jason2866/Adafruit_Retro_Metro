@@ -14,7 +14,6 @@
 #include "hal/rm_hal_display.h"
 
 #include <Arduino.h>
-#include <Wire.h>
 
 #include "esp_cache.h"
 #include "esp_idf_version.h"
@@ -39,7 +38,6 @@ uint16_t *s_back = nullptr;
 SemaphoreHandle_t s_refreshed = nullptr;
 
 uint16_t s_w = 0, s_h = 0;
-uint8_t s_bpp = 2;
 bool s_switching = false;
 char s_err[128] = "not initialised";
 
@@ -97,8 +95,6 @@ bool ek79007_init(esp_lcd_panel_io_handle_t io) {
 bool hal_display_init(void) {
   if (s_panel) return true;
 
-  Wire.begin(EV_P4_I2C_SDA, EV_P4_I2C_SCL, 100000);
-
   // 1. Power the MIPI D-PHY from on-chip LDO_VO3 (2.5 V).
   esp_ldo_channel_config_t ldo_cfg = {};
   ldo_cfg.chan_id = EV_P4_DSI_PHY_LDO_CHAN;
@@ -137,7 +133,6 @@ bool hal_display_init(void) {
   dpi_cfg.dpi_clk_src = MIPI_DSI_DPI_CLK_SRC_DEFAULT;
   dpi_cfg.dpi_clock_freq_mhz = EK79007_DPI_CLOCK_MHZ;
   dpi_cfg.flags.disable_lp = false;
-  s_bpp = 2;
   dpi_cfg.in_color_format = LCD_COLOR_FMT_RGB565;
   dpi_cfg.out_color_format = LCD_COLOR_FMT_RGB565;
   dpi_cfg.num_fbs = 2;
@@ -169,9 +164,9 @@ bool hal_display_init(void) {
   if (err != ESP_OK || !fb0 || !fb1) return fail("framebuffers", err);
   s_fb = (uint16_t *)fb0;
   s_back = (uint16_t *)fb1;
-  memset(s_back, 0, (size_t)s_w * s_h * s_bpp);
-  esp_cache_msync(s_back, (size_t)s_w * s_h * s_bpp, ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_UNALIGNED);
-  memset(s_fb, 0, (size_t)s_w * s_h * s_bpp);
+  memset(s_back, 0, (size_t)s_w * s_h * 2);
+  esp_cache_msync(s_back, (size_t)s_w * s_h * 2, ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_UNALIGNED);
+  memset(s_fb, 0, (size_t)s_w * s_h * 2);
   hal_display_flush();
 
   s_refreshed = xSemaphoreCreateBinary();
@@ -190,8 +185,6 @@ bool hal_display_init(void) {
 const char *hal_display_last_error(void) { return s_err; }
 const char *hal_display_name(void) { return "EV-Board 7\" 1024x600 (EK79007)"; }
 bool hal_display_rotated(void) { return false; }
-uint8_t hal_display_bytes_per_pixel(void) { return s_bpp; }
-bool hal_display_hdmi_audio_enable(void) { return false; }
 uint16_t hal_display_width(void) { return s_w; }
 uint16_t hal_display_height(void) { return s_h; }
 uint16_t *hal_display_framebuffer(void) { return s_fb; }
@@ -199,19 +192,12 @@ uint16_t *hal_display_framebuffer(void) { return s_fb; }
 void hal_display_flush_rows(uint16_t y0, uint16_t y1) {
   if (!s_fb || y0 >= y1) return;
   if (y1 > s_h) y1 = s_h;
-  esp_cache_msync((uint8_t *)s_fb + (size_t)y0 * s_w * s_bpp, (size_t)(y1 - y0) * s_w * s_bpp,
+  esp_cache_msync((uint8_t *)s_fb + (size_t)y0 * s_w * 2, (size_t)(y1 - y0) * s_w * 2,
                   ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_UNALIGNED);
 }
 
 void hal_display_flush(void) { hal_display_flush_rows(0, s_h); }
 uint16_t *hal_display_back_buffer(void) { return s_back; }
-
-void hal_display_flush_back_rows(uint16_t y0, uint16_t y1) {
-  if (!s_back || y0 >= y1) return;
-  if (y1 > s_h) y1 = s_h;
-  esp_cache_msync((uint8_t *)s_back + (size_t)y0 * s_w * s_bpp, (size_t)(y1 - y0) * s_w * s_bpp,
-                  ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_UNALIGNED);
-}
 
 void hal_display_swap_begin(void) {
   if (!s_panel) return;

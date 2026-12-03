@@ -26,7 +26,6 @@ const char *const HOTKEY[] = {"Select + Start", "Hold Select", nullptr};
 const char *const THEMES_BUILTIN[] = {"Retro Metro", nullptr};  // + /themes, at runtime
 const char *const SAVER[] = {"Off", "1 min", "5 min", "10 min", nullptr};
 const char *const SAVER_STYLE[] = {"Slideshow", "Dim", "Black", nullptr};
-const char *const SOUND_OUT[] = {"Speaker and HDMI", "Speaker only", "HDMI only", nullptr};
 // Colors for original Game Boy games (src/machines/gb/rm_gb.cpp maps these,
 // in this order, to gnuboy's palettes). "Game Boy Color" is what a real GBC
 // does: a palette chosen by title for Nintendo carts, dark green otherwise.
@@ -77,7 +76,6 @@ const rm_setting_def_t RM_SETTINGS[] = {
   // Sound
   {"sound.volume", RM_SET_RANGE, 70, 0, 100, 5, nullptr, "%"},
   {"sound.ui", RM_SET_BOOL, 1, 0, 1, 1, nullptr, nullptr},
-  {"sound.output", RM_SET_CHOICE, 0, 0, 0, 0, SOUND_OUT, nullptr},  // HDMI adapter only
   // Network
   {"net.wifi", RM_SET_BOOL, 0, 0, 1, 1, nullptr, nullptr},
   {"net.web", RM_SET_BOOL, 0, 0, 1, 1, nullptr, nullptr},

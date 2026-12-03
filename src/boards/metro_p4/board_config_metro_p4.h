@@ -37,7 +37,6 @@
 // ---- DSI connector -------------------------------------------------------
 // The 22-pin DSI connector carries two data lanes.
 #define METRO_P4_DSI_RESET     20
-#define METRO_P4_DSI_BACKLIGHT 19
 #define METRO_P4_DSI_LANES     2
 
 // Power for the MIPI D-PHY: the P4's on-chip LDO_VO3 at 2.5 V, as in

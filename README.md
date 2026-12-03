@@ -15,16 +15,16 @@ Games come from a microSD card laid out like RetroPie's, with box art, screensho
 
 Supported boards:
 - **Espressif ESP32-P4-Function-EV-Board** (default profile `esp32_p4_ev` / `esp32_p4_ev_fast`):
-  - Bundled 7" 1024x600 MIPI-DSI display (EK79007, scaled from 1280x720 via PPA), or an LT8912B DSI-to-HDMI adapter on I2C GPIO 7/8
+  - Bundled 7" 1024x600 MIPI-DSI display (EK79007, scaled from 1280x720 via PPA)
   - Onboard ES8311 audio codec + NS4150B speaker amplifier (MCLK 13, BCLK 12, LRC 10, DOUT 9, PA_CTRL 53)
   - Onboard microSD slot (4-bit SDMMC slot 0, power on GPIO 45)
   - Onboard ESP32-C6-MINI-1 Wi-Fi via ESP-Hosted (SDIO)
   - USB 2.0 High-Speed OTG port for USB gamepads
 - **Adafruit Metro ESP32-P4 Hydra** (`metro_p4` / `metro_p4_fast`):
-  - Raspberry Pi Touch Display 2 on the DSI connector, or an HDMI monitor through the LT8912B DSI-to-HDMI adapter (found at start, no setting)
+  - Raspberry Pi Touch Display 2 on the DSI connector
   - A microSD card (FAT32)
   - USB gamepads: DualShock 4, Xbox-style (XInput, including 8BitDo's 2.4 GHz receivers in X mode), Retro-Bit and many generic USB pads
-  - Sound: a MAX98357 I2S amplifier and speaker on D2/D3/D4, or the HDMI monitor's speakers
+  - Sound: a MAX98357 I2S amplifier and speaker on D2/D3/D4
 
 ## Installing
 
@@ -55,7 +55,7 @@ The release is for the Metro ESP32-P4 Hydra boards so far, whose chips are older
 
 1. Set up the Arduino IDE for the Metro: [Arduino IDE Setup](https://learn.adafruit.com/adafruit-metro-esp32-p4-hydra/arduino-ide-setup) in the board's guide. You need **esp32 by Espressif 4.0.0 or later** from the Boards Manager, which includes the Metro.
 2. Install this library: download it from GitHub (Code > Download ZIP) and add it with Sketch > Include Library > Add .ZIP Library, or `git clone` it into your Arduino `libraries/` folder.
-3. From the Library Manager, install **lvgl 9.6.0** and **Adafruit LT8912B** (1.1.0 or later).
+3. From the Library Manager, install **lvgl 9.6.0**.
 4. Open `File > Examples > Retro Metro > RetroMetro` and choose these settings:
    - **Board:** Adafruit Metro ESP32-P4
    - **Partition Scheme:** Default (6.25MB APP/3.43MB SPIFFS). The firmware is about 4.7 MB, too big for the board's default TinyUF2 scheme (4 MB). This replaces the TinyUF2 bootloader (see the guide to put it back).

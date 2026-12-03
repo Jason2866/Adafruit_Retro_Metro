@@ -639,12 +639,8 @@ static bool on_info(const char *id, char *out, size_t cap, void *) {
   return false;
 }
 
-// "Sound output" (only on boards with more than one output): 0 both, 1 speaker only, 2 aux only.
-static void apply_sound_output(int value) { hal_audio_set_outputs(value != 2, value != 1); }
-
 static void on_setting(const char *key, int value, void *) {
   if (!strcmp(key, "system.brightness")) hal_display_set_backlight((uint8_t)value);
-  if (!strcmp(key, "sound.output")) apply_sound_output(value);
   // The arcade rotation, changed in the in-game menu (the game is ours), can
   // call for another bezel (upright or on its side); it shows when it resumes.
   if (g_s.on && !strncmp(key, "game.arcade_rotation", 20)) choose_bezel();
@@ -730,10 +726,6 @@ void setup() {
   rm_audio_ring_init(RM_AUDIO_RING_TARGET_DEFAULT);
   if (!hal_audio_init(RM_GAME_SAMPLE_RATE)) Serial.printf("audio: %s (playing silently)\n", hal_audio_last_error());
   else Serial.printf("audio: %s\n", hal_audio_last_error());
-  // Extra outputs (if the board has more than one).
-  if (hal_audio_has_outputs()) apply_sound_output(rm_settings_get("sound.output"));
-  else launcher_set_unavailable("sound.output", "Only one audio output");
-
   if (!hal_gamepad_init(log_line)) Serial.printf("gamepads: %s\n", hal_gamepad_last_error());
 
   // Wi-Fi: the C6 running AirLift firmware does the networking (DEVNOTES

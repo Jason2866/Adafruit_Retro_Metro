@@ -42,7 +42,7 @@
 #define DPI_CLOCK_MHZ 80.0f
 
 // Per-lane bit rate: 1000 Mbps, as Adafruit's CircuitPython driver uses.
-// 80 MHz x 16 bpp / 2 lanes = 640 Mbps per lane (5"); x 24 bpp = 960 (7").
+// 80 MHz x 16 bpp / 2 lanes = 640 Mbps per lane.
 #define DSI_LANE_MBPS 1000.0f
 
 static esp_ldo_channel_handle_t s_phy_ldo = NULL;
@@ -61,7 +61,6 @@ static bool IRAM_ATTR on_refresh_done(esp_lcd_panel_handle_t, esp_lcd_dpi_panel_
 }
 static uint16_t s_w = 0, s_h = 0;
 static pd2_model_t s_model = PD2_NONE;
-static uint8_t s_bpp = 2;  // framebuffer bytes a pixel: 2 (RGB565)
 static char s_err[128] = "not initialised";
 
 static bool fail(const char *what, esp_err_t err) {
@@ -122,17 +121,13 @@ bool hal_display_init(void) {
     return fail("ILI9881C init over DBI failed (panel did not ACK commands)", ESP_OK);
   }
 
-  // 5. Video. On a Pi display the framebuffer is RGB565 and so is the wire,
-  // the 7" included (DEVNOTES #64; CircuitPython's 24-bit 7" used a 24-bit
-  // framebuffer, which costs 1.9 MB here). The ILI9881C takes the format
-  // from each DSI packet's data type, so no COLMOD command is needed.
-  //
+  // 5. Video. The framebuffer and wire are RGB565. The ILI9881C takes the
+  // format from each DSI packet's data type, so no COLMOD command is needed.
   esp_lcd_dpi_panel_config_t dpi_cfg = {};
   dpi_cfg.virtual_channel = 0;
   dpi_cfg.dpi_clk_src = MIPI_DSI_DPI_CLK_SRC_DEFAULT;
   dpi_cfg.dpi_clock_freq_mhz = DPI_CLOCK_MHZ;
   dpi_cfg.flags.disable_lp = false;
-  s_bpp = 2;
   dpi_cfg.in_color_format = LCD_COLOR_FMT_RGB565;
   dpi_cfg.out_color_format = LCD_COLOR_FMT_RGB565;
   dpi_cfg.num_fbs = 2;  // double buffered: hal_display_back_buffer(), hal_display_swap()
@@ -163,9 +158,9 @@ bool hal_display_init(void) {
   s_back = (uint16_t *)fb1;
   s_w = t->h_active;
   s_h = t->v_active;
-  memset(s_back, 0, (size_t)s_w * s_h * s_bpp);
-  esp_cache_msync(s_back, (size_t)s_w * s_h * s_bpp, ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_UNALIGNED);
-  memset(s_fb, 0, (size_t)s_w * s_h * s_bpp);
+  memset(s_back, 0, (size_t)s_w * s_h * 2);
+  esp_cache_msync(s_back, (size_t)s_w * s_h * 2, ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_UNALIGNED);
+  memset(s_fb, 0, (size_t)s_w * s_h * 2);
   hal_display_flush();
   s_refreshed = xSemaphoreCreateBinary();
   if (!s_refreshed) return fail("semaphore", ESP_ERR_NO_MEM);
@@ -183,8 +178,6 @@ bool hal_display_init(void) {
 const char *hal_display_last_error(void) { return s_err; }
 const char *hal_display_name(void) { return pd2_model_name(s_model); }
 bool hal_display_rotated(void) { return true; }
-uint8_t hal_display_bytes_per_pixel(void) { return s_bpp; }
-bool hal_display_hdmi_audio_enable(void) { return false; }
 uint16_t hal_display_width(void) { return s_w; }
 uint16_t hal_display_height(void) { return s_h; }
 uint16_t *hal_display_framebuffer(void) { return s_fb; }
@@ -195,20 +188,13 @@ void hal_display_flush_rows(uint16_t y0, uint16_t y1) {
   // Write the CPU cache back to PSRAM so the DPI DMA reads what we drew.
   // Rounded out to whole cache lines; UNALIGNED tells the driver that is
   // fine for a framebuffer that nobody else shares.
-  esp_cache_msync((uint8_t *)s_fb + (size_t)y0 * s_w * s_bpp, (size_t)(y1 - y0) * s_w * s_bpp,
+  esp_cache_msync((uint8_t *)s_fb + (size_t)y0 * s_w * 2, (size_t)(y1 - y0) * s_w * 2,
                   ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_UNALIGNED);
 }
 
 void hal_display_flush(void) { hal_display_flush_rows(0, s_h); }
 
 uint16_t *hal_display_back_buffer(void) { return s_back; }
-
-void hal_display_flush_back_rows(uint16_t y0, uint16_t y1) {
-  if (!s_back || y0 >= y1) return;
-  if (y1 > s_h) y1 = s_h;
-  esp_cache_msync((uint8_t *)s_back + (size_t)y0 * s_w * s_bpp, (size_t)(y1 - y0) * s_w * s_bpp,
-                  ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_UNALIGNED);
-}
 
 static bool s_switching = false;  // a switch asked for; the old front may still be scanned out
 

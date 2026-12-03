@@ -89,15 +89,14 @@ bool hal_blit_rgb565(const uint16_t *src, uint16_t src_w, uint16_t src_h, uint16
   op.in.block_offset_x = sx;
   op.in.block_offset_y = sy;
   op.in.srm_cm = PPA_SRM_COLOR_MODE_RGB565;
-  const uint8_t bpp = hal_display_bytes_per_pixel();
   op.out.buffer = dst;
-  op.out.buffer_size = (uint32_t)hal_display_width() * hal_display_height() * bpp;
+  op.out.buffer_size = (uint32_t)hal_display_width() * hal_display_height() * 2;
   op.out.pic_w = hal_display_width();
   op.out.pic_h = hal_display_height();
   op.out.block_offset_x = nx;
   op.out.block_offset_y = ny;
-  op.out.srm_cm = bpp == 3 ? PPA_SRM_COLOR_MODE_RGB888 : PPA_SRM_COLOR_MODE_RGB565;  // widened on HDMI
-  // = 90 clockwise on the Pi display (see the top of this file); none on HDMI.
+  op.out.srm_cm = PPA_SRM_COLOR_MODE_RGB565;
+  // = 90 clockwise on the Pi display (see the top of this file).
   op.rotation_angle = hal_display_rotated() ? PPA_SRM_ROTATION_ANGLE_270 : PPA_SRM_ROTATION_ANGLE_0;
   op.scale_x = (float)dw / sw;  // along the input's x (native y when turned)
   op.scale_y = (float)dh / sh;
@@ -114,14 +113,13 @@ bool hal_blit_fill(uint16_t *dst, uint16_t x, uint16_t y, uint16_t w, uint16_t h
   uint32_t nx, ny, nw, nh;
   native_block(x, y, w, h, &nx, &ny, &nw, &nh);
   ppa_fill_oper_config_t op = {};
-  const uint8_t bpp = hal_display_bytes_per_pixel();
   op.out.buffer = dst;
-  op.out.buffer_size = (uint32_t)hal_display_width() * hal_display_height() * bpp;
+  op.out.buffer_size = (uint32_t)hal_display_width() * hal_display_height() * 2;
   op.out.pic_w = hal_display_width();
   op.out.pic_h = hal_display_height();
   op.out.block_offset_x = nx;
   op.out.block_offset_y = ny;
-  op.out.fill_cm = bpp == 3 ? PPA_FILL_COLOR_MODE_RGB888 : PPA_FILL_COLOR_MODE_RGB565;
+  op.out.fill_cm = PPA_FILL_COLOR_MODE_RGB565;
   op.fill_block_w = nw;
   op.fill_block_h = nh;
   // RGB565 -> the fill's ARGB8888 color word.

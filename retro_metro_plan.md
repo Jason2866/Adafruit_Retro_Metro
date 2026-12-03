@@ -13,7 +13,6 @@ A retro gaming machine on the [Adafruit Metro ESP32-P4 Hydra](https://www.adafru
 |---|---|
 | Metro ESP32-P4 Hydra | P4 v1 silicon (not P4X), 360 MHz, 16 MB PSRAM, 16 MB flash, ESP32-C6 for Wi-Fi |
 | [Pi Touch Display 2](https://www.adafruit.com/product/6408), 5" or 7" ([7"](https://www.adafruit.com/product/6079)) | DSI connector, 2 lanes, 720x1280 portrait. Touch and backlight on I2C (see DEVNOTES #3). |
-| or HDMI via [LT8912B DSI-to-DVI](https://www.adafruit.com/product/6539) | DSI connector. Plan for 720p or lower: 1080p60 needs 4 lanes and the Metro has 2. GPIO19 becomes HPD_N. |
 | USB gamepads | USB-A high-speed host port, directly or through a hub |
 | [MAX98357 stereo I2S amp](https://www.adafruit.com/product/6513) | BCLK D2, LRC D3, DIN D4 (our choice; the P4 routes I2S to any GPIO) |
 | GPIO buttons/joysticks via [WingShield ScrewShield](https://www.adafruit.com/product/196) | D5-D12 plus A0-A2 as digital buttons, A3-A5 kept for an analog stick. D13 (LED) is the last resort. A seesaw/MCP23017 on STEMMA QT can add more players. |
@@ -49,7 +48,6 @@ The pin map is in `src/boards/metro_p4/board_config_metro_p4.h`. The board itsel
 - [ ] Gamepads through a hub, 2+ players; XInput (Xbox 360-style) pads
 - [ ] Make sure serial logging can never block the game loop (`Serial.setTxTimeoutMs(0)`; DEVNOTES #12)
 - [ ] Clean up the unplug teardown errors; set the DS4 light bar to the player color
-- [ ] `hdmi_selftest`: LT8912B at 720p
 - [ ] `gpio_input_selftest`: ScrewShield buttons and analog stick
 
 ### Phase 2: First system end to end

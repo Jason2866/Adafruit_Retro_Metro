@@ -189,7 +189,6 @@ const std::vector<Menu> &menu_templates() {
   m[M_SOUND] = {"Sound settings", {
     {MI::SET, "", "Volume", "sound.volume", 0, nullptr},
     {MI::SET, "", "Menu sounds", "sound.ui", 0, nullptr},
-    {MI::SET, "", "Sound output", "sound.output", 0, nullptr},
     {MI::ACTION, "", "Play a test tone", "sound.test", 0,
      "There's no sound output on this system."},
   }};
@@ -641,7 +640,7 @@ void set_art(lv_obj_t *img, const char *path, ArtVariant v = ArtVariant::NONE) {
 // current system's, so one buffer does.
 // Not prepared: set_art() (the picture itself, where the host can show it).
 // With no city in the theme, the pixels go in the city's block when there
-// is one (see FlatPano): two big blocks didn't fit on HDMI (DEVNOTES #68).
+// is one (see FlatPano): two big blocks didn't fit in PSRAM (DEVNOTES #68).
 struct BgPic {
   std::string path;    // the cached .bin in px
   uint16_t *px = nullptr;
@@ -1084,8 +1083,8 @@ void show_games();
 
 void mascot_tick(lv_timer_t *) {
   if (!ui || !ui->mascot || ui->view != View::SYSTEMS) return;
-  // Under a menu or a message she's covered: no redraws behind it (on HDMI
-  // they flashed a dark rectangle over the menu now and then, DEVNOTES #69).
+  // Under a menu or a message she's covered: no redraws behind it (a dark
+  // rectangle flashed over the menu on one display, DEVNOTES #69).
   if ((!ui->menu.empty() || ui->modal) && ui->mascot_state != Ui::Mascot::JUMP) return;
   uint32_t now = lv_tick_get();
   ui->mascot_frame++;

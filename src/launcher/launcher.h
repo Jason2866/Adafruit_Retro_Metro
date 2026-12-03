@@ -77,13 +77,11 @@ void launcher_set_flat_panorama(bool on);
 // a 1280x720 one, fails on progressive ones, and LVGL retries a failed
 // picture on every frame: Carbon's ran the launcher at 0.4 fps. On by default.
 void launcher_set_jpeg(bool on);
-// The splash's sound plays this long after its first frame is drawn: for a
-// display that shows a picture late (an HDMI monitor locking on after a
-// reset takes about a second). 0 by default; before launcher_splash().
+// The splash's sound plays this long after its first frame is drawn. 0 by
+// default; set before launcher_splash().
 void launcher_set_splash_sound_delay(uint32_t ms);
-// A setting this device can't use right now ("sound.output" without a
-// second sound output): its row shows grayed out, with `why` in place of its
-// value, and can't be changed. NULL `why` makes it usable again.
+// A setting this device can't use right now: its row shows grayed out, with
+// `why` in place of its value, and can't be changed. NULL `why` makes it usable again.
 void launcher_set_unavailable(const char *setting_id, const char *why);
 // While a game runs: the flat panorama's block, lent to the game (NULL and
 // *size 0 if there's none); launcher_restore_memory() reads the pictures

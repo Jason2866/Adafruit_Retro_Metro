@@ -29,13 +29,6 @@ extern "C" {
 bool hal_audio_init(uint32_t sample_rate);
 const char *hal_audio_last_error(void);
 
-// Which outputs play, for a board with more than one (the Metro: the amp,
-// and HDMI when the adapter is the display). Any time after init; one that's
-// off gets silence with its clocks still running, so nothing pops. Both on
-// at first. False if the board has only the one output.
-bool hal_audio_has_outputs(void);
-void hal_audio_set_outputs(bool speaker, bool hdmi);
-
 typedef struct {
   bool running;
   uint32_t sample_rate;   // as asked for

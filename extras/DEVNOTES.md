@@ -949,7 +949,7 @@ A second Metro ESP32-P4 (chip rev v0.1), with the 5" Pi Touch Display 2. Rules a
   - **Slow launcher navigation.** Every LVGL refresh draws in software into PSRAM, then the PPA turns the whole 1280x720 canvas; to measure.
   - **Splash stutter** while box art converts: decodes compete for PSRAM.
   - **Internal RAM after a game:** it settled at 111 KB rather than 175 KB. Check that it doesn't keep falling game after game.
-  - **Not yet tried:** sound (no amp yet), other systems, the 7" display and the LT8912B.
+  - **Not yet tried:** sound (no amp yet), other systems and the 7" display.
 
 ## #55 Launcher speed on the board, and the box art cache's names (2026-11-19)
 
@@ -1101,41 +1101,10 @@ A second Metro ESP32-P4 (chip rev v0.1), with the 5" Pi Touch Display 2. Rules a
   - **Measured:** 48-118 ms a frame; game lists fast; changing systems "a bit slow compared to DoLA, but not terrible" (a 1.8 MB read per move). Half-size backgrounds, scaled up when drawn, would quarter the read.
 - **`lv_obj_has_flag()` is deprecated** in this LVGL and logs a warning: the menu's `m_hidden()` uses `lv_obj_is_hidden()`.
 
-## #63 HDMI through the LT8912B (2026-11-20)
-
-The LT8912B DSI-to-DVI adapter (#6539) on the Metro's DSI connector with a 22-pin 0.5 mm A-B flex cable (#6035), to an HDMI monitor. The adapter is powered from the cable.
-
-- **Adafruit's library:** "Adafruit LT8912B" (Library Manager; from Espressif's esp_lcd_lt8912b, Apache-2.0) programs the bridge. Retro_Metro uses only its bridge class and now `depends` on it (`library.properties`).
-- **Adafruit's `p4_colorbars` example stopped** at its I2C-conflict check, for two reasons:
-  - **DDC switch ON:** the monitor's EDID was read (preferred mode 1080p, more than two lanes carry), but its I2C traffic shares the bus with the bridge.
-  - **Reset doesn't reach the bridge:** with GPIO20 (`PIN_DSI_RESET`) held low, 0x48-0x4B still answer (`hdmi_selftest`). The bridge works unreset. Check the Metro's DSI connector pinout against the adapter's pin 17 (HOST_RST) sometime.
-  - **HPD_N on GPIO19 works:** it reads low with a monitor connected.
-- **`examples/SelfTest/hdmi_selftest`:** reports the reset line, HPD_N and EDID, then shows color bars at 1280x720 60 Hz (CEA-861, VIC 4: 74.25 MHz x 24 bits = 1782 Mb/s, under two lanes at 960). Clean bars on the first try.
-- **What the bridge needs, found with a test sketch changing one thing at a time:**
-  - **RGB888 framebuffers.** RGB565 framebuffers widened to RGB888 by the DSI bridge (as the 7" panel uses) gave a gray screen with a diagonal line, then solid blue.
-  - **`disable_lp` and the DPI clock from `PLL_F160M`,** as Adafruit's driver has them. Without them, RGB888 bars came out as repeating diagonal bands (the line timing off).
-  - **Double buffering and `use_dma2d` are fine.**
-- **Retro_Metro on HDMI:**
-  - `hal_display_init()` looks for the Pi display's MCU (0x45), else the LT8912B (0x48), and brings up 1280x720 RGB888 with the settings above.
-  - `hal_display_rotated()` (false on HDMI: the blits copy straight across, no rotation) and `hal_display_bytes_per_pixel()` (3: the PPA scales RGB565 pictures into RGB888).
-  - The backlight does nothing on HDMI (GPIO19 is HPD_N there: never driven).
-- **Memory: Desk of Ladyada's city didn't fit at first.** Two RGB888 framebuffers are 5.5 MB, 1.9 MB more than the panel's. With LVGL's 1.8 MB RGB565 canvas on top, the city's 4.2 MB block missed by 12 KB, the layer fallback failed to decode too, and the failing decodes caused blue flashes (the bridge shows blue when its input breaks).
-  - **Fix:** on HDMI, LVGL draws straight into the framebuffers in RGB888 (its two buffers are the display's two; it copies each refresh's changes into the other itself). The flush writes the changed rows back from the cache (`hal_display_flush_back_rows()`) and swaps. At each refresh's start the sketch checks LVGL's active buffer is the display's back buffer, and swaps once to line them up after a game (games swap too). The picture cache is 2 MB on HDMI.
-  - **Result:** the city, the mascot and the lists all fast; no flashes in the launcher.
-- **Blue (or black) flashes in games** (Balloon Fight, Super Mario World; not BurgerTime). The display reads 2.8 MB 60 times a second (166 MB/s from PSRAM); a game's full-screen blit and the emulator's own PSRAM traffic starved it now and then.
-  - **PPA bursts, on HDMI only:** 128 bytes (default) flashed; 32: none in Balloon Fight, still some in Super Mario World; 16: very rare black flashes in Super Mario World (then 8 with background presenting, below).
-  - **The cost:** a present takes longer, on the game task (Balloon Fight 9.6 -> 13.4 ms at 32; Super Mario World 12.8 -> 15.6 ms at 16), so fewer frames are shown (Super Mario World ~25 -> 17-20; still 60 emulated).
-- **Presenting in the background** (the sketch's presenter task, core 0): the game copies its frame into a staging buffer (512x480x2, from the arena if it fits, else the heap; freed when the game stops) and hands it over; the presenter blits and swaps while the game emulates the next frame. A frame that comes while one is still being presented is skipped; the game never waits. The UI waits for the presenter to be idle before the in-game menu's still, at game stop and at each LVGL refresh.
-  - **Super Mario World:** ~27 shown (from 17-20), no flashes.
-  - **Balloon Fight flashed again:** the blits now overlap the emulator's own PSRAM traffic instead of taking turns with it, and its presenter was busy ~100% of the time. 8-byte PPA bursts on HDMI: no flashes in either game.
-  - **Final, on HDMI:** Balloon Fight 30 shown (a steady every other frame, ~25 ms a present), Super Mario World 24-25 (~27 ms); both 60 emulated. "All smooth."
-  - **Back on the 5" Pi display, same firmware:** launcher, games and the in-game menu all fine ("looks terrific"). Super Mario World 29-33 shown (from ~22-30 before background presenting), Balloon Fight ~58; both 60 emulated.
-  - **Not wanted:** 720p at 50 Hz (less to read, but 60 Hz games judder).
-
 ## #64 The 7" Pi Touch Display 2 (2026-11-20)
 
 - **First run on the 7": solid blue,** though the board found it (`Pi Touch Display 2 (7")`) and the launcher ran. The launcher's swap waited the full 50 ms timeout every frame (`swap wait 49.5 ms`): no frame-done signal, the video stream not running.
-- **Why:** the 7" was sent RGB888 on the wire from an RGB565 framebuffer, widened by the DSI bridge, the same conversion that showed gray, then blue, with the LT8912B (#63). DEVNOTES #6's "the 7" works at 24-bit" was CircuitPython with a 24-bit framebuffer, which costs 1.9 MB here (and the 7" is turned, so LVGL can't draw into the framebuffers as on HDMI).
+- **Why:** the 7" was sent RGB888 on the wire from an RGB565 framebuffer, widened by the DSI bridge. DEVNOTES #6's "the 7" works at 24-bit" was CircuitPython with a 24-bit framebuffer, which costs 1.9 MB here (and the 7" is turned, so LVGL can't draw into the framebuffers).
 - **Fix:** the 7" gets RGB565 on the wire, as the 5" (the same ILI9881C, which takes the format from each packet; 80 MHz x 16 bits over two lanes is 640 Mb/s a lane). No memory change.
 - **Checked:** swap wait 0.0 ms, the launcher at 12 fps as on the 5"; "looks and plays great".
 
@@ -1148,15 +1117,6 @@ The LT8912B DSI-to-DVI adapter (#6539) on the Metro's DSI connector with a 22-pi
 - **Checked:** the same game, 4.5 minutes on the webcam: no flashes (peak brightness 90, against 112-149 at each flash before).
 - **Lesson:** heap-walking calls (`heap_caps_get_largest_free_block`, `heap_caps_check_integrity`, `heap_caps_print_heap_info`) disable interrupts long enough to starve the display; keep them out of anything periodic.
 
-## #66 Sound over HDMI (2026-11-23)
-
-- **Wiring:** Metro A0 -> the LT8912B adapter's BCK, A1 -> LRC, A2 -> DIN. The MAX98357 stays on D2/D3/D4.
-- **Library:** `Adafruit_LT8912B::enableAudio(true)` (selects HDMI mode, turns on the bridge's I2S input) is on GitHub main (Mikey Sklar's PR #4), not yet in a release: 1.0.0 doesn't have it. Install the library from GitHub until the next release.
-- **Format:** the bridge takes only 48 kHz stereo in 32-bit slots. The games make 32 kHz mono, so on HDMI the audio task resamples each 256-sample block to 384 frames (linear interpolation, an exact rational step, so no drift against the ring) and sends 32-bit slots.
-- **One I2S controller, two pin sets:** the driver puts BCLK/WS/DOUT on D2-D4; the GPIO matrix also connects the same three output signals to A0-A2 (`i2s_periph_signal[port]`, `esp_rom_gpio_connect_out_signal()`), so the amp and the monitor play the same samples from the same clocks.
-- **The amp went silent at 48 kHz / 32-bit** while the monitor played. Not the second pin set (silent without it too) and not the wiring (32 kHz / 16-bit played). Clocked from the **audio PLL** (`I2S_CLK_SRC_APLL`) instead of the default (the 40 MHz crystal through a fractional divider, which jitters), both play. Other displays keep the old format and clock.
-- **Checked:** the test tone and games on the monitor and the amp together.
-
 ## #67 SNES: Super Mario Kart and Kirby Super Star at full speed (2026-11-23)
 
 - **Measured, not guessed:** a sampling profiler (a 4 kHz timer interrupt on core 1 recording the interrupted PC into a PSRAM ring, dumped sorted as counts per 16-byte block when the in-game menu opened, mapped to functions with `riscv32-esp-elf-addr2line`). Temporary; not committed. The earlier per-section cycle counts (DSP-1, HDMA...) had pointed nowhere.
@@ -1167,16 +1127,12 @@ The LT8912B DSI-to-DVI adapter (#6539) on the Metro's DSI connector with a 22-pi
   - **Fix:** the whole table (35 games) restored in `S9xSA1Init` (`snes_sa1.c`).
   - **Result:** 12 -> 59 frames/s emulated, 4 -> 14-23 shown.
 
-## #68 Favorites; theme switching ran out of memory on HDMI (2026-11-23)
+## #68 Favorites; theme switching ran out of memory (2026-11-23)
 
 - **Favorites:** SELECT in a game list (and the in-game menu) has a Favorite row, ♡/♥. Changes go to `/retro_metro/favorites.txt` (`+nes/Foo.nes` / `-nes/Foo.nes`), applied over gamelist.xml's `<favorite>` after each scan; gamelist.xml is never written. The Favorites category is the last system (always there, so marking one never moves the systems): copies of the favorite entries, each resolving to its own system (`rm_catalog_resolve`) to play, and for the per-system rows (`game_sys()` in the launcher). Lists show ♥; Favorites shows each game's system instead.
 - **The heart:** Montserrat has none, nor LVGL's symbols: two glyphs (U+2665, U+2661) cut from DejaVu Sans with pyftsubset (1.8 KB, `src/launcher/fonts/rm_hearts_ttf.c`, Bitstream Vera license), the launcher font's fallback before the symbols.
 - **Desk of Ladyada:** a FAVORITES logo in its lettering (`make_dola_theme.py`, `favorites/logo.png`).
 - **A crash switching themes:** the Favorite row asked `selected()`, which read `ui->stack.back()` with the stack empty after a rebuild. `selected()` is now nothing outside a game list.
-- **Then the screen flashed, stuck,** after switching themes on HDMI; logos had been going missing too (PC Engine, Atari 2600, Arcade, earlier the same day). The serial log: PSRAM ~350 KB free in Desk of Ladyada once LVGL's picture cache (2 MB) filled, PNG decodes failing every frame (LVGL evicts at the cache's limit, not when malloc fails); after a theme switch 5.1 MB free but no 4.2 MB block for the flattened city, so the layers were drawn live at 0.6 s a frame.
-  - The city's block was freed for a theme without a city, and Carbon's background picture kept its own 1.8 MB block for good: coming back, the city's block didn't fit.
-  - **Fix:** the city's block is kept through theme changes; a theme without a city keeps its background picture in it (`BgPic` borrows the block; while a game borrows it, the picture is read back afterwards). No block: no city (the theme's color), never the live layers on the board. The picture cache is 1.5 MB on HDMI.
-  - **Result:** ~2.4 MB of PSRAM free in the launcher (was ~350 KB), theme switches, games and back, the city and Carbon's backgrounds return.
 
 ## #69 A dark rectangle flickering over the main menu in Desk of Ladyada (2026-11-23)
 
@@ -1330,7 +1286,7 @@ The LT8912B DSI-to-DVI adapter (#6539) on the Metro's DSI connector with a 22-pi
   - **Shut down** (the Quit menu and its copy on START). The Metro has no power switch software can turn off. Restart stays.
   - **Updates** (START), with its "Check for updates" placeholder. **Version** moved to System settings.
 - **Old settings files:** `game.smooth`, `game.smooth@<system>` and `input.stick_dpad` are ignored like any unknown key.
-- **Brightness:** it's the Pi Touch Display 2's backlight, and does nothing on HDMI (GPIO19 is the LT8912B's HPD_N there, so it's never driven). On HDMI the row is greyed out now: "Set it on the monitor".
+- **Brightness:** controls the Pi Touch Display 2's backlight.
 - **Tests:** `settings_test`'s override checks used `game.smooth`; they use `game.overscan` and `game.aspect` now. 267 checks pass.
 
 ## #83 Full speed again: release firmware on 3.3.11, build profiles (2026-12-02)
@@ -1362,12 +1318,10 @@ The LT8912B DSI-to-DVI adapter (#6539) on the Metro's DSI connector with a 22-pi
   - `metro_p4`: esp32 4.0.0. `arduino-cli compile --profile metro_p4 examples/RetroMetro` downloads everything and builds; nothing else to install.
   - `metro_p4_fast`: esp32 3.3.11. arduino-cli installs a profile's core in its own folder (`<data>/internal/esp32_esp32_3.3.11_<hash>`), apart from the Arduino IDE's, so the first compile stops at "board not found"; `install.sh` finds that folder and adds the board.
   - A profile has no field for compiler options; `build_opt.h` already carries them.
-  - **Adafruit LT8912B is pinned at 1.1.0:** the Library Manager's 1.0.0 has no `enableAudio()`.
   - Both checked from an empty arduino-cli data folder.
 - **Release firmware:** `extras/tools/release_bin.sh` builds `metro_p4_fast` and writes `build/release/RetroMetro-<library version>.bin`: arduino-cli's merged image (bootloader at 0x2000, partition table, `boot_app0`, the app), trimmed of its 0xFF padding from 16 MB to 4.7 MB. It goes at offset 0.
   - **Adafruit WebSerial ESPTool flashes it.** Its bundle knows the P4 and loads a different stub below revision 3.00. Tried on this board: hold BOOT, tap RESET, Connect, no Erase, the file at offset 0, Program, press RESET. The console started. The guide's factory reset page already uses the tool this way for the TinyUF2 bootloader.
   - **Not a UF2:** the Metro ships with TinyUF2 (METROP4BOOT), whose partition table gives the app 4,096 KB (`tinyuf2-partitions-16MB-ota4MB`). The firmware is 4.67 MB on either core.
-  - Checked: the release .bin (LT8912B 1.1.0) starts with HDMI picture and sound and reaches the launcher.
 - **Open:**
   - **The chip revision of production boards.** This board reports v0.1 and builds use "Before v3.00" (`esp32p4_es`). If boards ship with v3 silicon, the release needs a second .bin (ChipVariant `postv3` in `boards.local.txt`), or a flasher page that picks one.
   - GitHub Releases and a build Action for the .bin.
