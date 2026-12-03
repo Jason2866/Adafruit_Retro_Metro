@@ -79,6 +79,13 @@ arduino-cli upload --profile esp32_p4_ev -p <port> examples/RetroMetro
 
 For the full-speed `esp32 3.3.11` build on the EV-Board, use `--profile esp32_p4_ev_fast` (no extra `board_support` install needed). For the Metro ESP32-P4 Hydra, use `--profile metro_p4` or `--profile metro_p4_fast`.
 
+With **pioarduino** (PlatformIO):
+
+```sh
+pio run -e esp32_p4_ev
+pio run -e esp32_p4_ev -t upload
+```
+
 ### Build it the fast way
 
 The `metro_p4_fast` profile builds on esp32 3.3.11, which runs the emulators at full speed. 3.3.11 is older than the Metro's board definition, so this repository carries it in [`extras/board_support/`](extras/board_support). arduino-cli keeps a profile's core in a folder of its own, so this leaves an Arduino IDE install of 4.0.0 alone.
