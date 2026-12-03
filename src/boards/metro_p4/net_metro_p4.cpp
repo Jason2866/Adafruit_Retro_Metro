@@ -502,8 +502,6 @@ int hal_net_listen(uint16_t port) {
   return sock;
 }
 
-#endif  // RM_BOARD_METRO_P4
-
 int hal_net_accept(int server) {
   if (!s_ok || server < 0) return -1;
   uint8_t s = (uint8_t)server, accept = 1, r[64];
