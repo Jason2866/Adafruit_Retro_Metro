@@ -3,11 +3,16 @@
 # SPDX-License-Identifier: MIT
 
 build/
+examples/RetroMetro/RetroMetro.ino.cpp
 *.bin
 *.elf
 *.map
 .DS_Store
 .vscode/
+.pio
+.cache/*
+.clangd
+compile_commands.json
 .claude/settings.local.json
 
 # Local reference files (datasheets, backups), not part of the library
