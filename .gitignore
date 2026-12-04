@@ -7,13 +7,18 @@ examples/RetroMetro/RetroMetro.ino.cpp
 *.bin
 *.elf
 *.map
+managed_components/*
+.dummy/*
 .DS_Store
 .vscode/
 .pio
 .cache/*
 .clangd
+dependencies.lock
 compile_commands.json
 .claude/settings.local.json
+sdkconfig*
+CMakeLists.txt
 
 # Local reference files (datasheets, backups), not part of the library
 reference/

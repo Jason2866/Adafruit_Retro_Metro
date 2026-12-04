@@ -5,7 +5,7 @@ SPDX-License-Identifier: MIT
 
 # Retro_Metro
 
-A multi-system retro game console with an EmulationStation-style launcher, for the Espressif ESP32-P4-Function-EV-Board and Adafruit Metro ESP32-P4 Hydra, in Arduino.
+A multi-system retro game console with an EmulationStation-style launcher, for the Espressif ESP32-P4-Function-EV-Board, in Arduino.
 
 Games come from a microSD card laid out like RetroPie's, with box art, screenshots and game details, which the console can also scrape over Wi-Fi. USB gamepads plug into the USB-A port. The launcher has themes, favorites, sorting, folders, save states, bezels around the game, and a web page for copying files to the card from a computer.
 
@@ -20,33 +20,10 @@ Supported boards:
   - Onboard microSD slot (4-bit SDMMC slot 0, power on GPIO 45)
   - Onboard ESP32-C6-MINI-1 Wi-Fi via ESP-Hosted (SDIO)
   - USB 2.0 High-Speed OTG port for USB gamepads
-- **Adafruit Metro ESP32-P4 Hydra** (supported by the release firmware from Adafruit):
-  - Raspberry Pi Touch Display 2 on the DSI connector
-  - A microSD card (FAT32)
-  - USB gamepads: DualShock 4, Xbox-style (XInput, including 8BitDo's 2.4 GHz receivers in X mode), Retro-Bit and many generic USB pads
-  - Sound: a MAX98357 I2S amplifier and speaker on D2/D3/D4
 
 ## Installing
 
-Two ways, from simplest:
-
-| Method | You need |
-|---|---|
-| [Flash the release](#flash-the-release) | Chrome or Firefox |
 | [Build with pioarduino](#build-it) | pioarduino |
-
-### Flash the release
-
-1. Download `RetroMetro-<version>.bin` from the [Releases](https://github.com/adafruit/Adafruit_Retro_Metro/releases) page.
-2. Plug the Metro into your computer by its USB-C port, with a data cable.
-3. Put it in its ROM bootloader: hold **BOOT**, press and release **RESET**, then let go of BOOT. No drive appears; that's normal.
-4. Open [Adafruit WebSerial ESPTool](https://adafruit.github.io/Adafruit_WebSerial_ESPTool/) in Chrome or Firefox, click **Connect** and pick the Metro's port.
-5. Choose the `.bin` file, leave its offset at **0**, and click **Program**. You don't need to Erase first.
-6. When it's done, press **RESET**. Then set up [the SD card](#the-sd-card).
-
-This replaces the TinyUF2 bootloader the Metro ships with (the firmware is too big for it). The guide's [Factory Reset](https://learn.adafruit.com/adafruit-metro-esp32-p4-hydra/factory-reset) page puts it back.
-
-The release is for the Metro ESP32-P4 Hydra boards so far, whose chips are older than revision 3.00.
 
 ### Build it
 
@@ -55,12 +32,6 @@ The pioarduino configuration targets the Espressif ESP32-P4-Function-EV-Board by
 ```sh
 pio run -e esp32_p4_ev
 pio run -e esp32_p4_ev -t upload
-```
-
-The alternate `esp32_p4` environment selects the generic Espressif P4 board:
-
-```sh
-pio run -e esp32_p4
 ```
 
 ## The SD card
