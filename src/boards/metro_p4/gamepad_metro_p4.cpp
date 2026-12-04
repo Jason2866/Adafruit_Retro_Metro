@@ -175,8 +175,9 @@ static void ctrl_done_cb(usb_transfer_t *x) {
   portENTER_CRITICAL(&s_lock);
   p->st.supported = (kind != USB_PAD_UNSUPPORTED);
   p->st.kind = kind == USB_PAD_DUALSHOCK4 ? "DualShock 4"
-             : kind == USB_PAD_GENERIC   ? "generic HID"
-                                         : "unsupported";
+             : kind == USB_PAD_DUALSENSE  ? "DualSense"
+             : kind == USB_PAD_GENERIC    ? "generic HID"
+                                          : "unsupported";
   portEXIT_CRITICAL(&s_lock);
   logf_("[usb] slot %d: report descriptor %u bytes -> %s (%s)", (int)(p - s_pads), len,
         p->st.kind, p->layout.name ? p->layout.name : "-");

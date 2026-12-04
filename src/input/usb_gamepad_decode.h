@@ -67,6 +67,7 @@ typedef enum {
     USB_PAD_UNSUPPORTED = 0,
     USB_PAD_GENERIC,        // descriptor-parsed, with a button table
     USB_PAD_DUALSHOCK4,     // fixed layout
+    USB_PAD_DUALSENSE,      // PS5 DualSense fixed layout
     USB_PAD_XINPUT,         // Xbox 360 wired: not HID at all (usb_pad_layout_xinput())
 } usb_pad_kind_t;
 

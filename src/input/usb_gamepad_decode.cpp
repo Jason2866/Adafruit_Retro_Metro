@@ -57,6 +57,8 @@ const known_t kKnown[] = {
     { 0x0F0D, 0x00C1, USB_PAD_GENERIC,    "Retro-bit Genesis 8-button", MAP(kRetrobitGenesisMap) },
     { 0x054C, 0x05C4, USB_PAD_DUALSHOCK4, "DualShock 4",             nullptr, 0 },
     { 0x054C, 0x09CC, USB_PAD_DUALSHOCK4, "DualShock 4 (v2)",        nullptr, 0 },
+    { 0x054C, 0x0CE6, USB_PAD_DUALSENSE,  "DualSense (PS5)",         nullptr, 0 },
+    { 0x054C, 0x0DF2, USB_PAD_DUALSENSE,  "DualSense Edge (PS5)",    nullptr, 0 },
 };
 
 // --- descriptor parsing ------------------------------------------------------
@@ -215,8 +217,8 @@ usb_pad_kind_t usb_pad_layout_init(usb_pad_layout_t *L, uint16_t vid, uint16_t p
     const known_t *known = nullptr;
     for (const known_t &k : kKnown) if (k.vid == vid && k.pid == pid) known = &k;
 
-    if (known && known->kind == USB_PAD_DUALSHOCK4) {
-        L->kind = USB_PAD_DUALSHOCK4;
+    if (known && (known->kind == USB_PAD_DUALSHOCK4 || known->kind == USB_PAD_DUALSENSE)) {
+        L->kind = known->kind;
         L->name = known->name;
         L->report_id = 0x01;
         return L->kind;
@@ -246,25 +248,27 @@ bool usb_pad_decode(const usb_pad_layout_t *L, const uint8_t *r, uint16_t len, u
     if (L->report_id && r[0] != L->report_id) return false;
 
     uint32_t b = 0;
-    if (L->kind == USB_PAD_DUALSHOCK4) {
-        // Report 0x01 over USB: 1-4 sticks LX LY RX RY, 5 hat (low nibble)
-        // and Square/Cross/Circle/Triangle (high), 6 L1 R1 L2 R2 Share
-        // Options L3 R3, 7 PS and touchpad (bits 0-1), 8-9 L2/R2 analog.
-        if (len < 8) return false;
-        b |= hat_dirs(r[5] & 0x0F, 0, 7);
+    if (L->kind == USB_PAD_DUALSHOCK4 || L->kind == USB_PAD_DUALSENSE) {
+        // Report 0x01 over USB:
+        //   1-2: left stick LX LY
+        //   DS4 (btn_off=5): 5 hat+face, 6 L1..R3, 7 PS+touch
+        //   DualSense (btn_off=8): 5-6 L2/R2 analog, 7 seq, 8 hat+face, 9 L1..R3, 10 PS+touch
+        const uint8_t off = (L->kind == USB_PAD_DUALSENSE) ? 8 : 5;
+        if (len < (uint16_t)(off + 3)) return false;
+        b |= hat_dirs(r[off] & 0x0F, 0, 7);
         b |= axis_dirs(r[1], 0, 255, USB_PAD_LEFT, USB_PAD_RIGHT);
         b |= axis_dirs(r[2], 0, 255, USB_PAD_UP, USB_PAD_DOWN);
-        if (r[5] & 0x10) b |= USB_PAD_WEST;   // Square
-        if (r[5] & 0x20) b |= USB_PAD_SOUTH;  // Cross
-        if (r[5] & 0x40) b |= USB_PAD_EAST;   // Circle
-        if (r[5] & 0x80) b |= USB_PAD_NORTH;  // Triangle
+        if (r[off] & 0x10) b |= USB_PAD_WEST;   // Square
+        if (r[off] & 0x20) b |= USB_PAD_SOUTH;  // Cross
+        if (r[off] & 0x40) b |= USB_PAD_EAST;   // Circle
+        if (r[off] & 0x80) b |= USB_PAD_NORTH;  // Triangle
         static const uint32_t k6[8] = {
             USB_PAD_L1, USB_PAD_R1, USB_PAD_L2, USB_PAD_R2,
             USB_PAD_SELECT, USB_PAD_START, USB_PAD_L3, USB_PAD_R3,
         };
-        for (int i = 0; i < 8; i++) if (r[6] & (1u << i)) b |= k6[i];
-        if (r[7] & 0x01) b |= USB_PAD_HOME;
-        if (r[7] & 0x02) b |= USB_PAD_TOUCH;
+        for (int i = 0; i < 8; i++) if (r[off + 1] & (1u << i)) b |= k6[i];
+        if (r[off + 2] & 0x01) b |= USB_PAD_HOME;
+        if (r[off + 2] & 0x02) b |= USB_PAD_TOUCH;
         *out = b;
         return true;
     }
