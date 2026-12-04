@@ -257,7 +257,7 @@ static uint32_t touch_held(uint32_t now) {
       s.dragged = true;
       s.anchor_x = lx;
       s.anchor_y = ly;
-      if (adx >= ady) return dx > 0 ? LAUNCHER_RIGHT : LAUNCHER_LEFT;
+      if (adx >= ady) return dx > 0 ? LAUNCHER_LEFT : LAUNCHER_RIGHT;
       return dy > 0 ? LAUNCHER_UP : LAUNCHER_DOWN;
     }
     if (!s.dragged && !s.long_fired && (now - s.down_ms >= 650)) {
