@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026 John Park for Adafruit Industries
 SPDX-License-Identifier: MIT
 -->
 
-# Retro_Metro
+# Retro_Metro fork for the Espressif ESP32-P4-Function-EV-Board
 
 A multi-system retro game console with an EmulationStation-style launcher, for the Espressif ESP32-P4-Function-EV-Board, in Arduino.
 
@@ -13,7 +13,7 @@ Games come from a microSD card laid out like RetroPie's, with box art, screensho
 
 ## Hardware
 
-Supported boards:
+Supported board:
 - **Espressif ESP32-P4-Function-EV-Board** (pioarduino environment `esp32_p4_ev`):
   - Bundled 7" 1024x600 MIPI-DSI display (EK79007, scaled from 1280x720 via PPA) with GT911 capacitive touchscreen
   - Onboard ES8311 audio codec + NS4150B speaker amplifier (MCLK 13, BCLK 12, LRC 10, DOUT 9, PA_CTRL 53)
@@ -34,7 +34,7 @@ Supported boards:
 
 ## Installing
 
-| [Build with pioarduino](#build-it) | pioarduino |
+[Install pioarduino](https://github.com/pioarduino/platform-espressif32)
 
 ### Build it
 
