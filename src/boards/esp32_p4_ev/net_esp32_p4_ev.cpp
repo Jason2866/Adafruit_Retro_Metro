@@ -35,6 +35,7 @@ struct SockSlot {
 
 SockSlot s_socks[MAX_SOCKS];
 WiFiServer *s_servers[MAX_SERVERS] = {nullptr, nullptr};
+bool s_wifi_started = false;
 bool s_ok = false;
 bool s_joining = false;
 bool s_ntp_started = false;
@@ -61,10 +62,12 @@ int alloc_sock() {
 bool hal_net_init(void) {
   s_ok = false;
   s_joining = false;
-  if (!WiFi.mode(WIFI_STA)) {
-    return fail("ESP-Hosted Wi-Fi init failed (C6 not responding?)");
+  if (!s_wifi_started) {
+    if (!WiFi.mode(WIFI_STA)) {
+      return fail("ESP-Hosted Wi-Fi init failed (C6 not responding?)");
+    }
+    s_wifi_started = true;
   }
-  WiFi.disconnect(false);
   s_ok = true;
   snprintf(s_err, sizeof(s_err), "ok");
   return true;
@@ -83,8 +86,8 @@ void hal_net_off(void) {
       s_servers[i] = nullptr;
     }
   }
-  WiFi.disconnect(true);
-  WiFi.mode(WIFI_OFF);
+  // Keep WIFI_STA active: toggling WIFI_OFF -> WIFI_STA can wedge ESP-Hosted RPC.
+  if (s_wifi_started) WiFi.disconnect(false);
   s_ok = false;
   s_joining = false;
   snprintf(s_err, sizeof(s_err), "off");
@@ -94,8 +97,9 @@ const char *hal_net_firmware(void) { return s_ok ? "esp-hosted" : ""; }
 
 int hal_net_scan(hal_net_ap_t *out, int max) {
   if (!s_ok || !out || max <= 0) return -1;
-  int n = WiFi.scanNetworks(false, false);
+  int n = WiFi.scanNetworks(false, false, false, 150);
   if (n < 0) {
+    WiFi.scanDelete();
     fail("Wi-Fi scan failed");
     return -1;
   }
