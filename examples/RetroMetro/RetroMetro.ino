@@ -195,6 +195,8 @@ static void screen_begin() {
       },
       LV_EVENT_REFR_START, nullptr);
   hal_display_set_backlight((uint8_t)rm_settings_get("system.brightness"));
+  hal_touch_init();
+  Serial.printf("touch: %s\n", hal_touch_last_error());
 }
 
 // ---- Input: every USB pad, by position, through the Button layout ----------------
@@ -207,6 +209,75 @@ static uint32_t pads_held() {
     if (hal_gamepad_get(i, &s) && s.supported) m |= rm_controls_from_pad(s.buttons, layout);
   }
   return m;
+}
+
+// Translates capacitive touch gestures into LAUNCHER_* button pulses.
+static uint32_t touch_held(uint32_t now) {
+  static struct {
+    bool down = false, dragged = false, long_fired = false, two_finger = false;
+    int16_t start_x = 0, start_y = 0, anchor_x = 0, anchor_y = 0;
+    uint32_t down_ms = 0, last_poll_ms = 0;
+  } s;
+
+  if (now - s.last_poll_ms < 20) return 0;
+  s.last_poll_ms = now;
+
+  uint16_t xs[2], ys[2];
+  int n = hal_touch_read(xs, ys, 2);
+  if (n < 0) return 0;
+
+  if (n > 0) {
+    int16_t lx, ly;
+    if (hal_display_rotated()) {
+      lx = (int16_t)ys[0];
+      ly = (int16_t)(RM_SCREEN_H - 1 - xs[0]);
+    } else {
+      lx = (int16_t)((uint32_t)xs[0] * RM_SCREEN_W / hal_display_width());
+      ly = (int16_t)((uint32_t)ys[0] * RM_SCREEN_H / hal_display_height());
+    }
+
+    if (!s.down) {
+      s.down = true;
+      s.dragged = false;
+      s.long_fired = false;
+      s.two_finger = (n >= 2);
+      s.start_x = s.anchor_x = lx;
+      s.start_y = s.anchor_y = ly;
+      s.down_ms = now;
+      return 0;
+    }
+    if (n >= 2) s.two_finger = true;
+
+    int16_t dx = lx - s.anchor_x;
+    int16_t dy = ly - s.anchor_y;
+    int16_t adx = dx < 0 ? -dx : dx;
+    int16_t ady = dy < 0 ? -dy : dy;
+    int16_t thresh = s.dragged ? 56 : 36;
+    if (adx >= thresh || ady >= thresh) {
+      s.dragged = true;
+      s.anchor_x = lx;
+      s.anchor_y = ly;
+      if (adx >= ady) return dx > 0 ? LAUNCHER_RIGHT : LAUNCHER_LEFT;
+      return dy > 0 ? LAUNCHER_UP : LAUNCHER_DOWN;
+    }
+    if (!s.dragged && !s.long_fired && (now - s.down_ms >= 650)) {
+      s.long_fired = true;
+      return LAUNCHER_SELECT;
+    }
+    return 0;
+  }
+
+  if (!s.down) return 0;
+  s.down = false;
+  if (s.dragged || s.long_fired) return 0;
+
+  if (rm_game_runner_playing()) {
+    if (s.two_finger || (s.start_x > 1020 && s.start_y < 120)) return LAUNCHER_HOME;
+    return 0;
+  }
+  if (s.two_finger || (s.start_x < 260 && s.start_y > 600)) return LAUNCHER_B;
+  if (s.start_x > 1020 && s.start_y < 120) return LAUNCHER_START;
+  return LAUNCHER_A;
 }
 
 // ---- Game session ------------------------------------------------------------------
@@ -792,7 +863,8 @@ static void log_memory() {
 
 void loop() {
   log_memory();
-  drive(pads_held(), millis());
+  uint32_t now = millis();
+  drive(pads_held() | touch_held(now), now);
   if (rm_game_runner_playing()) {
     delay(4);  // the game task has the screen; LVGL sleeps
     return;

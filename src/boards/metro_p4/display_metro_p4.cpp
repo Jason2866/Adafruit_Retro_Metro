@@ -22,6 +22,7 @@
 #ifdef RM_BOARD_METRO_P4
 
 #include "hal/rm_hal_display.h"
+#include "hal/rm_hal_touch.h"
 #include "boards/metro_p4/pi_display2/pi_display2.h"
 
 #include <Arduino.h>
@@ -231,6 +232,24 @@ void hal_display_set_backlight(uint8_t percent) {
 void hal_display_test_pattern(bool on) {
   if (!s_panel) return;
   esp_lcd_dpi_panel_set_pattern(s_panel, on ? MIPI_DSI_PATTERN_BAR_HORIZONTAL : MIPI_DSI_PATTERN_NONE);
+}
+
+static bool s_touch_ok = false;
+
+bool hal_touch_init(void) {
+  if (s_hdmi) return false;
+  s_touch_ok = pd2_touch_begin();
+  return s_touch_ok;
+}
+
+const char *hal_touch_last_error(void) {
+  if (s_hdmi) return "no touch on HDMI";
+  return s_touch_ok ? "ok: GT911 at 0x5D" : "GT911 did not answer at 0x5D";
+}
+
+int hal_touch_read(uint16_t *xs, uint16_t *ys, int max_points) {
+  if (!s_touch_ok || !xs || !ys || max_points <= 0) return 0;
+  return pd2_touch_read(xs, ys, max_points);
 }
 
 #endif  // RM_BOARD_METRO_P4

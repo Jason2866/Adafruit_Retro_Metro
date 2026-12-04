@@ -14,5 +14,6 @@
 #include "boards/board_config.h"
 #include "hal/rm_hal_display.h"
 #include "hal/rm_hal_storage.h"
+#include "hal/rm_hal_touch.h"
 
 #endif  // RETRO_METRO_H
