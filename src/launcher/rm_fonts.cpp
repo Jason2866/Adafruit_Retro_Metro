@@ -49,7 +49,10 @@ const lv_font_t *rm_font(int size) {
 #if LV_USE_TINY_TTF
   if (!s->ttf) {
     s->ttf = lv_tiny_ttf_create_data_ex(rm_montserrat_medium_ttf, rm_montserrat_medium_ttf_len, size,
-                                        LV_FONT_KERNING_NORMAL, GLYPH_CACHE);
+                                        // TinyTTF's kerning cache uses an rb-tree too; we've seen load
+                                        // access faults in tiny_ttf_kerning_cache_compare_cb on ESP32-P4.
+                                        // Disable kerning to avoid that cache/path.
+                                        LV_FONT_KERNING_NONE, GLYPH_CACHE);
     // Glyphs Montserrat lacks: the hearts (favorites), then the LV_SYMBOL_*
     // icons in the built-in font.
     s->hearts = lv_tiny_ttf_create_data_ex(rm_hearts_ttf, rm_hearts_ttf_len, size, LV_FONT_KERNING_NONE, 4);
