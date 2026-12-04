@@ -15,11 +15,22 @@ Games come from a microSD card laid out like RetroPie's, with box art, screensho
 
 Supported boards:
 - **Espressif ESP32-P4-Function-EV-Board** (pioarduino environment `esp32_p4_ev`):
-  - Bundled 7" 1024x600 MIPI-DSI display (EK79007, scaled from 1280x720 via PPA)
+  - Bundled 7" 1024x600 MIPI-DSI display (EK79007, scaled from 1280x720 via PPA) with GT911 capacitive touchscreen
   - Onboard ES8311 audio codec + NS4150B speaker amplifier (MCLK 13, BCLK 12, LRC 10, DOUT 9, PA_CTRL 53)
   - Onboard microSD slot (4-bit SDMMC slot 0, power on GPIO 45)
   - Onboard ESP32-C6-MINI-1 Wi-Fi via ESP-Hosted (SDIO)
-  - USB 2.0 High-Speed OTG port for USB gamepads
+  - USB 2.0 High-Speed OTG port for USB gamepads (PS5 DualSense / DualSense Edge, DualShock 4, Xbox / XInput, and generic USB HID pads)
+
+## Controls
+
+- **USB Gamepads:** PS5 DualSense / DualSense Edge, DualShock 4, Xbox-style (XInput, including 8BitDo 2.4 GHz receivers in X mode), Retro-Bit, and generic USB HID gamepads.
+- **Touchscreen (GT911):**
+  - **Swipe Left / Right / Up / Down:** Navigate systems, game lists, and menus (natural vertical scrolling)
+  - **Tap:** Open / Launch / Select (`A`)
+  - **Tap bottom-left** or **2-finger tap:** Back (`B`)
+  - **Tap top-right:** Main menu (`START`)
+  - **Long press (> 650 ms):** Options / Favorites (`SELECT`)
+  - **In-game (tap top-right or 2-finger tap):** Open in-game menu (`HOME`)
 
 ## Installing
 
