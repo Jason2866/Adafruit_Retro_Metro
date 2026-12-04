@@ -47,6 +47,9 @@ bool gt_write8(uint8_t addr, uint16_t reg, uint8_t val) {
 bool hal_touch_init(void) {
   if (s_addr) return true;
   Wire.begin(EV_P4_I2C_SDA, EV_P4_I2C_SCL, 100000);
+  // If the I2C bus or the GT911 wedges, a long/blocking transaction can trip
+  // the interrupt WDT. Keep I2C transactions bounded.
+  Wire.setTimeOut(20);
   static const uint8_t addrs[] = {0x5D, 0x14};
   for (uint8_t addr : addrs) {
     uint8_t id[4] = {};

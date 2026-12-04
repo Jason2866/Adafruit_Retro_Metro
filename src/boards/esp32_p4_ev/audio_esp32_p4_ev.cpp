@@ -54,6 +54,9 @@ bool es8311_write(uint8_t reg, uint8_t val) {
 // Configure ES8311 as I2S slave DAC fed by MCLK = 256 * sample_rate.
 bool es8311_init_dac(void) {
   Wire.begin(EV_P4_I2C_SDA, EV_P4_I2C_SCL, 100000);
+  // Keep I2C transactions bounded so a wedged I2C device can't stall a core
+  // long enough to trip the interrupt WDT.
+  Wire.setTimeOut(20);
 
   if (!es8311_write(0x00, 0x1F)) return false;  // soft reset
   vTaskDelay(pdMS_TO_TICKS(20));
