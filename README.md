@@ -110,7 +110,7 @@ You put AirLift on the C6 once, in three steps: load a programmer onto the P4 th
 
 | File | From | For |
 |---|---|---|
-| `NINA_ADAFRUIT-metro_p4_c6-<version>.bin` | [nina-fw Releases](https://github.com/adafruit/nina-fw/releases) (the first release with it is the one after 3.3.0) | the C6 |
+| `NINA_ADAFRUIT-metro_p4_c6-<version>.bin` | [nina-fw Releases](https://github.com/adafruit/nina-fw/releases) (3.4.0 or later) | the C6 |
 | `C6_Programmer_MetroP4.UF2` | the board guide's [Update ESP32-C6 Wireless Coprocessor](https://learn.adafruit.com/adafruit-metro-esp32-p4-hydra/update-esp32-c6-wireless-coprocessor) page | the P4, new Metro |
 | `C6Programmer_MetroP4.bin` | this project's [Releases](https://github.com/adafruit/Adafruit_Retro_Metro/releases) | the P4, Retro Metro already on it |
 | `RetroMetro-<version>.bin` | this project's [Releases](https://github.com/adafruit/Adafruit_Retro_Metro/releases) | the P4 |
