@@ -542,6 +542,10 @@ static bool game_start_now(const rm_system_t *sys, const rm_entry_t *entry, char
   lv_image_set_src(g_s.img, &g_s.dsc);
   const rm_machine_t *m = rm_game_machine();
   Serial.printf("game: %s (%s, %s)\n", path, m->name, m->info());
+  printf("free heap: internal %u KB (min %u KB), PSRAM %u KB\n",
+         (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+         (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
+         (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
   g_s.on = true;
   rm_game_runner_begin();  // the game task has it from here
   return true;
