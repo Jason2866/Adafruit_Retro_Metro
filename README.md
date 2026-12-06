@@ -14,7 +14,7 @@ Games come from a microSD card laid out like RetroPie's, with box art, screensho
 ## Hardware
 
 Supported board:
-- **Espressif ESP32-P4-Function-EV-Board** (pioarduino environment `esp32_p4_ev`):
+- **Espressif ESP32-P4-Function-EV-Board**:
   - Bundled 7" 1024x600 MIPI-DSI display (EK79007, scaled from 1280x720 via PPA) with GT911 capacitive touchscreen
   - Onboard ES8311 audio codec + NS4150B speaker amplifier (MCLK 13, BCLK 12, LRC 10, DOUT 9, PA_CTRL 53)
   - Onboard microSD slot (4-bit SDMMC slot 0, power on GPIO 45)
@@ -41,8 +41,8 @@ Supported board:
 The pioarduino configuration targets the Espressif ESP32-P4-Function-EV-Board by default. Build and upload with:
 
 ```sh
-pio run -e esp32_p4_ev
-pio run -e esp32_p4_ev -t upload
+pio run -e idf_esp32_p4_ev_core3
+pio run -e idf_esp32_p4_ev_core3 -t upload
 ```
 
 ## The SD card
