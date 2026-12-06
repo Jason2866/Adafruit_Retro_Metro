@@ -38,6 +38,9 @@
 
 #include <SD_MMC.h>
 #include <esp_heap_caps.h>
+#if __has_include("freertos/idf_additions.h")
+#include "freertos/idf_additions.h"
+#endif
 #include <sys/stat.h>
 #include <sys/time.h>
 
@@ -76,7 +79,11 @@ static const char *ART = "A:";               // LVGL's stdio driver: "A:/sdcard/
 
 static const uint32_t SCAN_STACK = 16384;  // the catalog_selftest prints what the scan really uses
 static const uint32_t GAME_STACK = 32768;
+#ifdef RM_BOARD_ESP32_P4_EV
+static const uint32_t NET_STACK = 16384;  // mbedTLS runs on the P4 (ESP-Hosted)
+#else
 static const uint32_t NET_STACK = 8192;   // the Wi-Fi manager (src/net/rm_net.cpp)
+#endif
 
 // The launcher's button bits are the cores' (rm_machine.h).
 static_assert(LAUNCHER_A == RM_BTN_A && LAUNCHER_START == RM_BTN_START && LAUNCHER_HOME == RM_BTN_MENU,
@@ -86,6 +93,7 @@ static void log_line(const char *line) { Serial.println(line); }
 
 // Halts with a message on the serial log (and the screen, if it's up).
 static void fatal(const char *what, const char *why) {
+  printf("FAILED: %s: %s\n", what, why);
   Serial.printf("FAILED: %s: %s\n", what, why);
   for (;;) delay(1000);
 }
@@ -773,15 +781,6 @@ void setup() {
   Serial.setTxTimeoutMs(0);  // never block on an unread port (DEVNOTES #12)
   Serial.printf("\nRetro_Metro %s\n", RETRO_METRO_VERSION);
 
-  // Internal RAM is for the drivers that need it (the SD card's and USB's
-  // DMA buffers, file locks, task stacks), which ask for it by capability.
-  // Arduino's malloc puts only blocks over 4 KB in PSRAM; LVGL makes
-  // thousands of small ones (objects, styles, list nodes, the TrueType
-  // glyph cache), and opening a game list used up internal RAM: the SD
-  // driver starved and fopen() aborted. Even a 64-byte limit left them
-  // there. So every malloc() prefers PSRAM, falling back to internal.
-  heap_caps_malloc_extmem_enable(0);
-
   if (!hal_storage_mount(true)) fatal("SD card", hal_storage_last_error());
   rm_theme_scan(CARD, log_line);
   rm_settings_set_choices("ui.theme", rm_theme_choices());
@@ -799,6 +798,12 @@ void setup() {
   else Serial.printf("audio: %s\n", hal_audio_last_error());
   if (!hal_gamepad_init(log_line)) Serial.printf("gamepads: %s\n", hal_gamepad_last_error());
 
+#ifdef RM_BOARD_ESP32_P4_EV
+  // Init ESP-Hosted SDIO after SD_MMC/Display/Audio/USB, but BEFORE game_task (32 KB)
+  // and splash_and_scan() fragment internal DMA RAM.
+  if (!hal_net_init()) Serial.printf("wifi pre-init: %s\n", hal_net_last_error());
+#endif
+
   // Wi-Fi: the C6 running AirLift firmware does the networking (DEVNOTES
   // #70); its manager works on a task of its own so the menus never wait.
   rm_net_begin(CARD);
@@ -815,14 +820,29 @@ void setup() {
     struct timeval tv = {(time_t)when, 0};
     settimeofday(&tv, nullptr);
   });
-  if (xTaskCreatePinnedToCore([](void *) { rm_net_run(); }, "rm_net", NET_STACK, nullptr, 1, nullptr, 0) == pdPASS)
+#if defined(RM_BOARD_ESP32_P4_EV) && defined(CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY)
+  BaseType_t net_ok = xTaskCreatePinnedToCoreWithCaps([](void *) { rm_net_run(); }, "rm_net", NET_STACK, nullptr, 1,
+                                                      nullptr, 0, MALLOC_CAP_SPIRAM);
+#else
+  BaseType_t net_ok = xTaskCreatePinnedToCore([](void *) { rm_net_run(); }, "rm_net", NET_STACK, nullptr, 1, nullptr, 0);
+#endif
+  if (net_ok == pdPASS)
     rm_net_enable(rm_settings_get("net.wifi") != 0);
   else Serial.println("wifi: couldn't start its task");
+#if defined(RM_BOARD_ESP32_P4_EV) && defined(CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY)
+  if (xTaskCreatePinnedToCoreWithCaps(game_task, "rm_game", GAME_STACK, nullptr, 3, nullptr, 1, MALLOC_CAP_SPIRAM) != pdPASS)
+#else
   if (xTaskCreatePinnedToCore(game_task, "rm_game", GAME_STACK, nullptr, 3, nullptr, 1) != pdPASS)
+#endif
     fatal("game", "couldn't start the game task");
   g_psem = xSemaphoreCreateBinary();
   if (!g_psem || xTaskCreatePinnedToCore(presenter_task, "rm_present", 4096, nullptr, 4, nullptr, 0) != pdPASS)
     g_psem = nullptr;  // presents stay on the game task
+
+  // Put small LVGL / catalog / std::string allocations in PSRAM from here on,
+  // after IDF drivers (display, PPA/DMA2D, audio, USB) have allocated their
+  // internal control structs and spinlocks.
+  heap_caps_malloc_extmem_enable(0);
 
   splash_and_scan();
   launcher_create(ART, &g_platform);
