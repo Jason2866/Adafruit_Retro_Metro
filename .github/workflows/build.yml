@@ -33,8 +33,7 @@ jobs:
         run: |
           mkdir -p firmware
           find .pio/build -name "firmware.factory.bin" | while read f; do
-            env_name=$(echo "$f" | cut -d'/' -f4)
-            cp "$f" "firmware/${env_name}"
+            cp "$f" "firmware/firmware.factory.bin"
           done
 
       - name: Upload firmware artifacts
@@ -68,6 +67,8 @@ jobs:
             ## Flash it
 
             `firmware.factory.bin` holds the bootloader, partition table and firmware in one file. Write it at offset `0x0`:
+
+            **Flash with the webflasher:** Download [firmware.factory.bin](${{ github.server_url }}/${{ github.repository }}/releases/download/${{ github.ref_name }}/firmware.factory.bin) from this release. Open the [ESP32Tool webflasher](https://jason2866.github.io/esp32tool/), select the downloaded file, leave the offset at `0x0`, connect to the board and click **Program**.
 
             **Flash with esptool:**
             ```
