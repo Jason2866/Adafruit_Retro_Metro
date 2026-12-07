@@ -75,7 +75,7 @@ Artwork around the game, in Batocera's "decorations" layout, in `/bezels` on the
 ```
 src/Retro_Metro.h              umbrella header; every sketch includes it first
 src/hal/                       board-agnostic contracts (display, storage, input, audio, network)
-src/boards/metro_p4/           the Metro ESP32-P4's implementation
+src/boards/esp32_p4_ev/        the ESP32-P4-Function-EV-Board implementation
 src/machines/<system>/         each system; core/ holds its vendored emulator (see its VENDORED.md)
 src/cpu/                       CPU cores for the arcade machines
 src/launcher/                  the launcher (LVGL)
@@ -95,6 +95,5 @@ The library's own code is MIT. Licensing is per file, recorded with [REUSE](http
 - **The emulators keep their own licenses.** NES (nofrendo), Game Boy (gnuboy), PC Engine (PCE-GO) and Atari 2600 (Stella): GPL-2.0-only. Master System / Game Gear (SMS Plus): GPL-2.0-or-later, with an MIT Z80. Genesis (GwENESIS): GPL-3.0-or-later, with the Musashi 68000 and Marat Fayzullin's Z80 under **non-commercial** terms. SNES (snes9x): the **non-commercial** Snes9x license. Each core's `VENDORED.md` says where it came from and what was changed. Because of the non-commercial parts, don't sell anything with this firmware on it.
 - `src/boards/metro_p4/pi_display2/pi_display2_init_tables.h` is GPL-2.0-only: panel register values from the Raspberry Pi Linux driver.
 - The launcher's fonts are OFL-1.1 and Bitstream-Vera.
-- The board files in `extras/board_support/` (the variant and `boards.local.txt`) are LGPL-2.1-or-later, like arduino-esp32 they belong to.
 
 Games, BIOS files, scraped art, converted themes and bezel art are not included and keep their own terms.
