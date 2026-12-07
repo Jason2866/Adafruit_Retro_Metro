@@ -1,9 +1,8 @@
 name: Build
 
 on:
+  workflow_dispatch:      # Start a workflow
   push:
-    branches:
-      - esp_p4_board
     tags:
       - 'v*'
 
