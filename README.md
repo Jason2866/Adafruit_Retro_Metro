@@ -41,8 +41,8 @@ Supported board:
 The pioarduino configuration targets the Espressif ESP32-P4-Function-EV-Board by default. Build and upload with:
 
 ```sh
-pio run -e idf_esp32_p4_ev_core3
-pio run -e idf_esp32_p4_ev_core3 -t upload
+pio run -e idf5_esp32_p4_ev
+pio run -e idf5_esp32_p4_ev -t upload
 ```
 
 ## The SD card
