@@ -65,3 +65,16 @@ jobs:
         with:
           files: firmware/*
           generate_release_notes: true
+          body: |
+            ## Flash it
+
+            `firmware.factory.bin` holds the bootloader, partition table and firmware in one file. Write it at offset `0x0`:
+
+            **Flash with esptool:**
+            ```
+            esptool --chip esp32p4 write-flash 0x0 firmware.factory.bin
+            ```
+
+            Then set up the SD card as described in [SD_CARD_LAYOUT.md](extras/SD_CARD_LAYOUT.md).
+
+            The [README](README.md) also has the steps for building it yourself.
