@@ -34,7 +34,7 @@ jobs:
           mkdir -p firmware
           find .pio/build -name "firmware.factory.bin" | while read f; do
             env_name=$(echo "$f" | cut -d'/' -f4)
-            cp "$f" "firmware/${env_name}_firmware.factory.bin"
+            cp "$f" "firmware/${env_name}"
           done
 
       - name: Upload firmware artifacts
