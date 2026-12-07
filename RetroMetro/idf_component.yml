@@ -1,6 +1,8 @@
 dependencies:
   # Required IDF version
-  idf: ">=5.3"
+  idf: ">=5.5"
+  lvgl/lvgl:
+    version: "^9.6.0"
   espressif/usb:
     version: "^1.6.1"
     require: public
