@@ -690,13 +690,21 @@ void set_background(lv_obj_t *img, const char *path) {
   lv_obj_set_hidden(img, false);
 }
 
+// The picture a game shows as its cover: its box art, or without any its
+// screenshot (homebrew rarely has box art, but often has a screenshot).
+const char *cover_of(const rm_entry_t *e) {
+  if (e->thumbnail && *e->thumbnail) return e->thumbnail;
+  if (e->image && *e->image) return e->image;
+  return "";
+}
+
 // First `max` games with a cover, depth first.
 void find_covers(const rm_system_t *s, uint32_t first, uint32_t count, std::vector<const rm_entry_t *> *out,
                  size_t max) {
   for (uint32_t i = first; i < first + count && out->size() < max; i++) {
     const rm_entry_t *e = &s->entries[i];
     if (e->is_folder) find_covers(s, e->first_child, e->child_count, out, max);
-    else if (file_exists(e->thumbnail)) out->push_back(e);
+    else if (file_exists(cover_of(e))) out->push_back(e);
   }
 }
 
@@ -1021,7 +1029,7 @@ void build_systems_view(lv_obj_t *scr) {
         lv_obj_set_pos(img, (CARD_W - CARD_COVER_W) / 2 + dx[k], 150 + dy[k]);
         lv_obj_set_style_shadow_width(img, 24, 0);
         lv_obj_set_style_shadow_opa(img, LV_OPA_60, 0);
-        set_art(img, covers[k]->thumbnail, ArtVariant::THUMB);
+        set_art(img, cover_of(covers[k]), ArtVariant::THUMB);
       }
     }
     lv_obj_t *cnt = text(c, rm_font(20), COL_TEXT, 0, CARD_H - 58);
@@ -1280,7 +1288,7 @@ void show_art_now() {
   if (ui->view != View::GAMES) return;
   const rm_entry_t *e = selected();
   if (!e) return;
-  set_art(ui->cover, e->is_folder ? "" : e->thumbnail, ArtVariant::COVER);
+  set_art(ui->cover, e->is_folder ? "" : cover_of(e), ArtVariant::COVER);
   if (!e->is_folder) cover_stand_in(lv_obj_is_hidden(ui->cover));  // its picture wasn't there after all
   set_art(ui->logo, e->is_folder ? "" : e->marquee, ArtVariant::MARQUEE);
   // With a logo shown, the title moves below it; without, it takes its place.
@@ -1414,7 +1422,7 @@ void update_games_view() {
   } else {
     lv_obj_set_style_text_font(ui->cover_ph_label, rm_font(28), 0);
     lv_label_set_text(ui->cover_ph_label, s->info->short_name);
-    cover_stand_in(!(e->thumbnail && *e->thumbnail));
+    cover_stand_in(!*cover_of(e));
     int year = rm_release_year(e->release);
     std::string l1;
     if (year) l1 += std::to_string(year);
@@ -2943,7 +2951,7 @@ void launcher_art_begin(const char *card_root) {
     for (uint32_t k = 0; k < s->entry_count; k++) {
       const rm_entry_t *e = &s->entries[k];
       if (e->is_folder) continue;
-      if (e->thumbnail && *e->thumbnail) g_art_jobs.push_back({e->thumbnail, {ArtVariant::COVER, ArtVariant::THUMB}, 2});
+      if (*cover_of(e)) g_art_jobs.push_back({cover_of(e), {ArtVariant::COVER, ArtVariant::THUMB}, 2});
       if (e->marquee && *e->marquee) g_art_jobs.push_back({e->marquee, {ArtVariant::MARQUEE}, 1});
     }
   }
