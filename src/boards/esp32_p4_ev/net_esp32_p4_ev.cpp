@@ -196,8 +196,19 @@ bool hal_net_ssid(char *out, size_t cap) {
 }
 
 int hal_net_rssi(void) {
-  if (!s_ok || WiFi.status() != WL_CONNECTED) return 0;
-  return WiFi.RSSI();
+  static int s_last_rssi = 0;
+  static uint32_t s_last_ms = 0;
+  if (!s_ok || WiFi.status() != WL_CONNECTED) {
+    s_last_rssi = 0;
+    s_last_ms = 0;
+    return 0;
+  }
+  uint32_t now = millis();
+  if (!s_last_ms || now - s_last_ms >= 15000) {
+    s_last_rssi = WiFi.RSSI();
+    s_last_ms = now;
+  }
+  return s_last_rssi;
 }
 
 int64_t hal_net_time(void) {

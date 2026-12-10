@@ -5,6 +5,11 @@
 #include "video/rm_fps_overlay.h"
 
 #include <stdio.h>
+#include <stdlib.h>
+
+#ifdef ESP_PLATFORM
+#include <esp_heap_caps.h>
+#endif
 #include <string.h>
 
 namespace {
@@ -36,7 +41,7 @@ const int W = CHARS * CELL + 2 * PAD - SCALE;  // no gap after the last letter
 const int H = 7 * SCALE + 2 * PAD;
 const uint16_t INK = 0xFFFF, PAPER = 0x0000;
 
-uint16_t g_img[W * H];
+uint16_t *g_img = nullptr;
 volatile uint32_t g_emulated, g_shown;  // in the current second
 uint32_t g_window_start, g_last_call;
 bool g_have;  // g_img holds a full second's label
@@ -48,6 +53,14 @@ const Glyph *find(char c) {
 }
 
 void render(const char *text) {
+  if (!g_img) {
+#ifdef ESP_PLATFORM
+    g_img = (uint16_t *)heap_caps_aligned_calloc(128, 1, sizeof(uint16_t) * W * H, MALLOC_CAP_SPIRAM);
+#else
+    g_img = (uint16_t *)calloc(W * H, sizeof(uint16_t));
+#endif
+    if (!g_img) return;
+  }
   for (int i = 0; i < W * H; i++) g_img[i] = PAPER;
   int x0 = PAD;
   for (const char *p = text; *p && x0 + 5 * SCALE <= W; p++, x0 += CELL) {
@@ -88,7 +101,7 @@ const uint16_t *rm_fps_image(uint32_t now, uint16_t *w, uint16_t *h) {
     g_window_start = now;
     g_emulated = g_shown = 0;
   }
-  if (!g_have) return nullptr;
+  if (!g_have || !g_img) return nullptr;
   *w = W;
   *h = H;
   return g_img;
