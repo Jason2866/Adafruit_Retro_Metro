@@ -12,6 +12,7 @@
 #include "machines/pce/rm_pce.h"
 #include "machines/a2600/rm_a2600.h"
 #include "machines/arcade/rm_arcade.h"
+#include "machines/gba/rm_gba.h"
 #include "machines/md/rm_md.h"
 #include "machines/snes/rm_snes.h"
 #include "machines/sms/rm_sms.h"
@@ -214,6 +215,7 @@ const rm_machine_t *rm_machine_for(const char *id) {
   if (!strcmp(id, "megadrive")) return &MD_M;
   if (!strcmp(id, "snes")) return &SNES_M;
   if (!strcmp(id, "atari2600")) return &A2600_M;
+  if (!strcmp(id, "gba")) return rm_gba_machine();
   if (!strcmp(id, "arcade")) return rm_arcade_machine();
   return nullptr;
 }

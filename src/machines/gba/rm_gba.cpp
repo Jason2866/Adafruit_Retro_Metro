@@ -1,0 +1,344 @@
+// SPDX-FileCopyrightText: 2026 John Park for Adafruit Industries
+//
+// SPDX-License-Identifier: MIT
+
+// Game Boy Advance in Retro_Metro: wraps mGBA (src/machines/gba/core/) with
+// demand-paged ROM streaming from the SD card (rom_cache.c) for .gba files
+// and rm_rom_load() fallback for .zip archives.
+
+#include "machines/gba/rm_gba.h"
+
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <time.h>
+
+#ifdef ESP_PLATFORM
+#include <esp_heap_caps.h>
+#endif
+
+#include "rom/rm_rom_loader.h"
+#include "rom_cache.h"
+
+extern "C" {
+#include <mgba/core/core.h>
+#include <mgba/core/interface.h>
+#include <mgba/gba/core.h>
+#include <mgba-util/audio-buffer.h>
+#include <mgba-util/vfs.h>
+}
+
+namespace {
+
+const uint16_t GBA_W = 240;
+const uint16_t GBA_H = 160;
+const double GBA_FPS = 16777216.0 / 280896.0;  // ~59.7275 Hz
+const size_t GBA_CACHE_BYTES = 8u * 1024u * 1024u;
+const size_t GBA_CACHE_FALLBACK_BYTES = 4u * 1024u * 1024u;
+
+struct mCore *s_core = nullptr;
+uint16_t *s_fb = nullptr;
+struct VFile *s_save_vf = nullptr;
+rm_rom_t s_zip_rom{};
+bool s_has_zip_rom = false;
+bool s_has_bios = false;
+char s_info[64] = "";
+
+// Audio state (stereo mGBA output -> mono sample_rate)
+uint32_t s_in_rate = 32768;
+uint32_t s_out_rate = 32000;
+uint32_t s_acc = 0;
+int16_t s_prev_mono = 0;
+int16_t s_audio_buf[RM_MACHINE_AUDIO_MAX];
+uint32_t s_audio_len = 0;
+
+struct mAVStream s_av{};
+struct mRTCSource s_rtc{};
+
+void rtc_sample(struct mRTCSource *) {}
+time_t rtc_unix_time(struct mRTCSource *) { return time(nullptr); }
+
+void audio_rate_changed(struct mAVStream *, unsigned rate) {
+  if (rate > 0) s_in_rate = rate;
+}
+
+void audio_post_buffer(struct mAVStream *, struct mAudioBuffer *buf) {
+  if (!buf) return;
+  int16_t tmp[512 * 2];
+  while (mAudioBufferAvailable(buf) > 0) {
+    size_t n = mAudioBufferRead(buf, tmp, 512);
+    if (n == 0) break;
+    for (size_t i = 0; i < n; i++) {
+      int16_t cur = (int16_t)(((int32_t)tmp[2 * i] + (int32_t)tmp[2 * i + 1]) >> 1);
+      if (s_in_rate == s_out_rate) {
+        if (s_audio_len < RM_MACHINE_AUDIO_MAX) s_audio_buf[s_audio_len++] = cur;
+      } else {
+        while (s_acc < s_in_rate) {
+          int32_t v = s_prev_mono + (int32_t)((int64_t)(cur - s_prev_mono) * s_acc / s_in_rate);
+          if (s_audio_len < RM_MACHINE_AUDIO_MAX) s_audio_buf[s_audio_len++] = (int16_t)v;
+          s_acc += s_out_rate;
+        }
+        s_acc -= s_in_rate;
+      }
+      s_prev_mono = cur;
+    }
+  }
+}
+
+bool ends_with_ci(const char *s, const char *suf) {
+  size_t ls = strlen(s), lf = strlen(suf);
+  return ls >= lf && strcasecmp(s + ls - lf, suf) == 0;
+}
+
+void cleanup_resources() {
+  if (s_core) {
+    s_core->deinit(s_core);
+    s_core = nullptr;
+  }
+  s_save_vf = nullptr;  // owned and closed by core->deinit()
+  rom_cache_deinit();
+  if (s_has_zip_rom) {
+    rm_rom_unload(&s_zip_rom);
+    s_has_zip_rom = false;
+  }
+  if (s_fb) {
+    free(s_fb);
+    s_fb = nullptr;
+  }
+  s_has_bios = false;
+  s_audio_len = 0;
+}
+
+bool gba_start_file(const char *path, uint32_t sample_rate, const char *save_path, char *err, size_t cap) {
+  cleanup_resources();
+  s_out_rate = sample_rate ? sample_rate : 32000;
+  s_in_rate = 32768;
+  s_acc = 0;
+  s_prev_mono = 0;
+
+#ifdef ESP_PLATFORM
+  s_fb = (uint16_t *)heap_caps_aligned_calloc(128, 1, (size_t)GBA_W * GBA_H * 2, MALLOC_CAP_SPIRAM);
+#else
+  s_fb = (uint16_t *)calloc((size_t)GBA_W * GBA_H, 2);
+#endif
+  if (!s_fb) {
+    snprintf(err, cap, "out of memory for GBA framebuffer");
+    return false;
+  }
+
+  struct VFile *rom_vf = nullptr;
+  bool streamed = false;
+  if (ends_with_ci(path, ".zip")) {
+    if (rm_rom_load(path, ".gba", &s_zip_rom, err, cap) != RM_ROM_OK) {
+      cleanup_resources();
+      return false;
+    }
+    s_has_zip_rom = true;
+    rom_vf = VFileFromMemory(s_zip_rom.data, s_zip_rom.size);
+  } else {
+    if (!rom_cache_init(path, GBA_CACHE_BYTES) && !rom_cache_init(path, GBA_CACHE_FALLBACK_BYTES)) {
+      snprintf(err, cap, "failed to open GBA ROM for streaming: %s", path);
+      cleanup_resources();
+      return false;
+    }
+    streamed = true;
+    rom_vf = VFileFromMemory((void *)rom_cache_buffer_base(), rom_cache_padded_size());
+  }
+  if (!rom_vf) {
+    snprintf(err, cap, "VFileFromMemory failed");
+    cleanup_resources();
+    return false;
+  }
+
+  s_core = GBACoreCreate();
+  if (!s_core) {
+    rom_vf->close(rom_vf);
+    snprintf(err, cap, "GBACoreCreate failed");
+    cleanup_resources();
+    return false;
+  }
+  mCoreConfigSetDefaultValue(&s_core->config, "idleOptimization", "detect");
+  if (!s_core->init(s_core)) {
+    rom_vf->close(rom_vf);
+    snprintf(err, cap, "mGBA core init failed");
+    cleanup_resources();
+    return false;
+  }
+
+  s_core->opts.mute = false;
+  s_core->opts.volume = 0x100;
+  s_core->opts.frameskip = 0;
+  s_core->reloadConfigOption(s_core, nullptr, nullptr);
+  s_core->setVideoBuffer(s_core, s_fb, GBA_W);
+
+  s_av = {};
+  s_av.audioRateChanged = audio_rate_changed;
+  s_av.postAudioBuffer = audio_post_buffer;
+  s_core->setAudioBufferSize(s_core, 512);
+  s_core->setAVStream(s_core, &s_av);
+  if (s_core->audioSampleRate) {
+    unsigned r = s_core->audioSampleRate(s_core);
+    if (r > 0) s_in_rate = r;
+  }
+
+  // Optional real GBA BIOS on SD card; falls back to built-in HLE BIOS.
+  struct VFile *bios_vf = VFileOpen("/sdcard/gba_bios.bin", O_RDONLY);
+  if (!bios_vf) bios_vf = VFileOpen("/sdcard/bios/gba_bios.bin", O_RDONLY);
+  if (bios_vf) {
+    if (s_core->loadBIOS && s_core->loadBIOS(s_core, bios_vf, 0)) {
+      s_has_bios = true;
+    } else {
+      bios_vf->close(bios_vf);
+    }
+  }
+
+  if (!s_core->loadROM(s_core, rom_vf)) {
+    rom_vf->close(rom_vf);
+    snprintf(err, cap, "mGBA rejected ROM");
+    cleanup_resources();
+    return false;
+  }
+
+  if (save_path && *save_path) {
+    s_save_vf = VFileOpen(save_path, O_RDWR | O_CREAT);
+    if (s_save_vf && s_core->loadSave) {
+      if (!s_core->loadSave(s_core, s_save_vf)) {
+        s_save_vf->close(s_save_vf);
+        s_save_vf = nullptr;
+      }
+    }
+  }
+
+  s_rtc = {};
+  s_rtc.sample = rtc_sample;
+  s_rtc.unixTime = rtc_unix_time;
+  mCoreSetRTC(s_core, &s_rtc);
+
+  s_core->reset(s_core);
+  snprintf(s_info, sizeof(s_info), "mGBA (%s, %s)", streamed ? "SD-streamed" : "zip-RAM",
+           s_has_bios ? "real BIOS" : "HLE BIOS");
+  return true;
+}
+
+void gba_stop(void) { cleanup_resources(); }
+
+void gba_set_buttons(uint32_t b) {
+  if (!s_core) return;
+  uint32_t keys = 0;
+  if (b & RM_BTN_A) keys |= 1u << 0;
+  if (b & RM_BTN_B) keys |= 1u << 1;
+  if (b & RM_BTN_SELECT) keys |= 1u << 2;
+  if (b & RM_BTN_START) keys |= 1u << 3;
+  if (b & RM_BTN_RIGHT) keys |= 1u << 4;
+  if (b & RM_BTN_LEFT) keys |= 1u << 5;
+  if (b & RM_BTN_UP) keys |= 1u << 6;
+  if (b & RM_BTN_DOWN) keys |= 1u << 7;
+  if (b & RM_BTN_R) keys |= 1u << 8;
+  if (b & RM_BTN_L) keys |= 1u << 9;
+  s_core->setKeys(s_core, keys);
+}
+
+void gba_run_frame(void) {
+  if (!s_core) return;
+  s_audio_len = 0;
+  s_core->runFrame(s_core);
+}
+
+const uint16_t *gba_frame(void) { return s_fb; }
+
+uint32_t gba_audio(int16_t *out, uint32_t cap) {
+  uint32_t n = s_audio_len < cap ? s_audio_len : cap;
+  if (n && out) memcpy(out, s_audio_buf, n * sizeof(int16_t));
+  return n;
+}
+
+bool gba_has_battery(void) { return s_save_vf != nullptr; }
+
+bool gba_save(void) {
+  if (!s_save_vf) return false;
+  return s_save_vf->sync(s_save_vf) == 0;
+}
+
+bool gba_state_save(const char *path) {
+  if (!s_core || !path) return false;
+  size_t sz = s_core->stateSize(s_core);
+#ifdef ESP_PLATFORM
+  void *buf = heap_caps_malloc(sz, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+  if (!buf) buf = malloc(sz);
+#else
+  void *buf = malloc(sz);
+#endif
+  if (!buf) return false;
+  bool ok = s_core->saveState(s_core, buf);
+  if (ok) {
+    FILE *fp = fopen(path, "wb");
+    ok = fp && fwrite(buf, 1, sz, fp) == sz;
+    if (fp) fclose(fp);
+  }
+  free(buf);
+  return ok;
+}
+
+bool gba_state_load(const char *path) {
+  if (!s_core || !path) return false;
+  FILE *fp = fopen(path, "rb");
+  if (!fp) return false;
+  size_t sz = s_core->stateSize(s_core);
+#ifdef ESP_PLATFORM
+  void *buf = heap_caps_malloc(sz, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+  if (!buf) buf = malloc(sz);
+#else
+  void *buf = malloc(sz);
+#endif
+  bool ok = false;
+  if (buf) {
+    ok = fread(buf, 1, sz, fp) == sz && s_core->loadState(s_core, buf);
+    free(buf);
+  }
+  fclose(fp);
+  return ok;
+}
+
+void gba_reset(void) {
+  if (s_core) s_core->reset(s_core);
+}
+
+const char *gba_info(void) { return s_info; }
+
+void gba_skip_video(bool skip) {
+  if (!s_core) return;
+  int want = skip ? 1 : 0;
+  if (s_core->opts.frameskip != want) {
+    s_core->opts.frameskip = want;
+    s_core->reloadConfigOption(s_core, nullptr, nullptr);
+  }
+}
+
+const rm_machine_t GBA_M = {
+    "Game Boy Advance",
+    GBA_W,
+    GBA_H,
+    GBA_FPS,
+    nullptr,  // start (in-memory ROM) unused; uses start_file for SD streaming
+    gba_stop,
+    gba_set_buttons,
+    gba_run_frame,
+    gba_frame,
+    gba_audio,
+    gba_has_battery,
+    gba_save,
+    gba_state_save,
+    gba_state_load,
+    gba_reset,
+    gba_info,
+    [](const char *) {},
+    nullptr,         // video_format
+    gba_start_file,  // start_file
+    gba_skip_video,
+};
+
+}  // namespace
+
+const rm_machine_t *rm_gba_machine(void) { return &GBA_M; }
