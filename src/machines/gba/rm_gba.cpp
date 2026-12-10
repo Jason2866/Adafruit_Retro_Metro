@@ -52,7 +52,7 @@ uint32_t s_in_rate = 32768;
 uint32_t s_out_rate = 32000;
 uint32_t s_acc = 0;
 int16_t s_prev_mono = 0;
-int16_t s_audio_buf[RM_MACHINE_AUDIO_MAX];
+int16_t *s_audio_buf = nullptr;
 uint32_t s_audio_len = 0;
 
 struct mAVStream s_av{};
@@ -66,7 +66,7 @@ void audio_rate_changed(struct mAVStream *, unsigned rate) {
 }
 
 void audio_post_buffer(struct mAVStream *, struct mAudioBuffer *buf) {
-  if (!buf) return;
+  if (!buf || !s_audio_buf) return;
   int16_t tmp[512 * 2];
   while (mAudioBufferAvailable(buf) > 0) {
     size_t n = mAudioBufferRead(buf, tmp, 512);
@@ -108,6 +108,10 @@ void cleanup_resources() {
     free(s_fb);
     s_fb = nullptr;
   }
+  if (s_audio_buf) {
+    free(s_audio_buf);
+    s_audio_buf = nullptr;
+  }
   s_has_bios = false;
   s_audio_len = 0;
 }
@@ -121,11 +125,14 @@ bool gba_start_file(const char *path, uint32_t sample_rate, const char *save_pat
 
 #ifdef ESP_PLATFORM
   s_fb = (uint16_t *)heap_caps_aligned_calloc(128, 1, (size_t)GBA_W * GBA_H * 2, MALLOC_CAP_SPIRAM);
+  s_audio_buf = (int16_t *)heap_caps_malloc(sizeof(int16_t) * RM_MACHINE_AUDIO_MAX, MALLOC_CAP_SPIRAM);
 #else
   s_fb = (uint16_t *)calloc((size_t)GBA_W * GBA_H, 2);
+  s_audio_buf = (int16_t *)malloc(sizeof(int16_t) * RM_MACHINE_AUDIO_MAX);
 #endif
-  if (!s_fb) {
-    snprintf(err, cap, "out of memory for GBA framebuffer");
+  if (!s_fb || !s_audio_buf) {
+    snprintf(err, cap, "out of memory for GBA buffers");
+    cleanup_resources();
     return false;
   }
 
@@ -258,6 +265,7 @@ void gba_run_frame(void) {
 const uint16_t *gba_frame(void) { return s_fb; }
 
 uint32_t gba_audio(int16_t *out, uint32_t cap) {
+  if (!s_audio_buf) return 0;
   uint32_t n = s_audio_len < cap ? s_audio_len : cap;
   if (n && out) memcpy(out, s_audio_buf, n * sizeof(int16_t));
   return n;
