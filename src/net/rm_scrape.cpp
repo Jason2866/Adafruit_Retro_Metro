@@ -80,6 +80,9 @@ struct Meta {
   bool known = false;      // the CRC was in the database
   int rank = 0;            // No-Intro (its file named as it is) over TOSEC, then the most details
   std::string name;        // No-Intro name ("Super Mario Bros. (World)")
+  std::string art_name;    // the thumbnails' name for it, when not name: No-Intro's file
+                           // name, for games it tags past their name ("Foo (World)
+                           // (Aftermarket) (Unl)", as homebrew's thumbnails go)
   std::string developer, publisher, genre;
   int year = 0, month = 0, users = 0;
 };
@@ -432,7 +435,13 @@ void match_database(const std::string &path) {
     // entries; TOSEC doesn't.
     // Among equals, the one with the most details (No-Intro lists the game
     // twice too, with its header and without, and only one has them all).
-    m.rank = (stem(rom_name) == m.name ? 100 : 0) + !m.developer.empty() + !m.publisher.empty() +
+    // No-Intro's file is its name, or for homebrew its name and more tags
+    // ("Foo (World) (v1.2) (Aftermarket) (Unl).unh").
+    std::string file = stem(rom_name);
+    bool no_intro = file == m.name || (file.size() > m.name.size() && file.compare(0, m.name.size(), m.name) == 0 &&
+                                       file.compare(m.name.size(), 2, " (") == 0);
+    if (no_intro && file != m.name) m.art_name = file;
+    m.rank = (no_intro ? 100 : 0) + !m.developer.empty() + !m.publisher.empty() +
              !m.genre.empty() + (m.year > 0) + (m.users > 0);
     auto take = [&](size_t gi) {
       if (!g_games[gi].meta.known || m.rank > g_games[gi].meta.rank) g_games[gi].meta = m;
@@ -662,28 +671,43 @@ bool load_boxarts(const char *system) {
     printf("scrape: %s: %s\n", url.c_str(), err);
     return false;
   }
-  std::string text;
+  // A piece at a time: NES's list is 5 MB, and reading it whole (a string
+  // doubling to 8 MB) ran the board out of memory.
+  static const char KEY[] = "\"path\":\"";
+  const size_t KEY_LEN = sizeof(KEY) - 1;
   if (FILE *f = fopen(path.c_str(), "rb")) {
-    char buf[2048];
-    size_t n;
-    while ((n = fread(buf, 1, sizeof(buf), f)) > 0) text.append(buf, n);
+    std::string text;
+    char buf[4096];
+    bool more = true;
+    while (more) {
+      size_t n = fread(buf, 1, sizeof(buf), f);
+      more = n > 0;
+      text.append(buf, n);
+      size_t keep = std::string::npos;  // where the part still to read starts
+      for (size_t p = text.find(KEY); p != std::string::npos; p = text.find(KEY, p)) {
+        size_t at = p;
+        p += KEY_LEN;
+        std::string name;
+        bool ok = true, closed = false;
+        for (; p < text.size(); p++) {
+          if (text[p] == '"') { closed = true; break; }
+          if (text[p] != '\\') { name += text[p]; continue; }
+          if (++p >= text.size()) break;
+          if (text[p] == 'u') ok = false;  // rare; such a name is skipped
+          else name += text[p];           // \" \\ \/
+        }
+        if (!closed && more) { keep = at; break; }  // cut off: finish it with the next piece
+        keep = p;
+        if (ok && name.size() > 4 && strcasecmp(name.c_str() + name.size() - 4, ".png") == 0)
+          g_boxarts.push_back(name.substr(0, name.size() - 4));
+      }
+      // No name left unfinished: keep just enough to catch a key cut in two.
+      if (keep == std::string::npos) keep = text.size() > KEY_LEN ? text.size() - KEY_LEN : 0;
+      text.erase(0, keep);
+    }
     fclose(f);
   }
   remove(path.c_str());
-  static const char KEY[] = "\"path\":\"";
-  for (size_t p = text.find(KEY); p != std::string::npos; p = text.find(KEY, p)) {
-    p += sizeof(KEY) - 1;
-    std::string name;
-    bool ok = true;
-    for (; p < text.size() && text[p] != '"'; p++) {
-      if (text[p] != '\\') { name += text[p]; continue; }
-      if (++p >= text.size()) break;
-      if (text[p] == 'u') ok = false;  // rare; such a name is skipped
-      else name += text[p];           // \" \\ \/
-    }
-    if (ok && name.size() > 4 && strcasecmp(name.c_str() + name.size() - 4, ".png") == 0)
-      g_boxarts.push_back(name.substr(0, name.size() - 4));
-  }
   printf("scrape: %u box art names for %s\n", (unsigned)g_boxarts.size(), system);
   return !g_boxarts.empty();
 }
@@ -894,13 +918,15 @@ bool rm_scrape_step(void) {
       Game &g = g_games[g_i];
       std::string name = g.meta.known ? g.meta.name : stem(g.rel);
       status(display_name(name).c_str());
+      // By the file's name first: dropping its tags one at a time comes to name.
+      std::string look = g.meta.art_name.empty() ? name : g.meta.art_name;
       std::string base = g_media + "/covers/" + stem(g.rel);
       if (!g_redo && have_art(base)) g.art = true;
-      else g.art = download_named(thumbs, "Named_Boxarts", name, base + ".png", err, sizeof(err));
+      else g.art = download_named(thumbs, "Named_Boxarts", look, base + ".png", err, sizeof(err));
       // MAME's list is too long to fetch; arcade names come straight from the set.
       if (!g.art && !g_arcade && strncmp(err, "HTTP 404", 8) == 0 && load_boxarts(thumbs)) {
-        std::string alt = closest_boxart({name, stem(g.rel)});
-        if (!alt.empty() && alt != name && download_art(thumb_url(thumbs, "Named_Boxarts", alt), base + ".png", err, sizeof(err))) {
+        std::string alt = closest_boxart({look, name, stem(g.rel)});
+        if (!alt.empty() && alt != look && alt != name && download_art(thumb_url(thumbs, "Named_Boxarts", alt), base + ".png", err, sizeof(err))) {
           g.art = true;
           g.thumb = alt;
         }
@@ -910,7 +936,10 @@ bool rm_scrape_step(void) {
     }
     case SHOT: {
       Game &g = g_games[g_i];
-      std::string name = !g.thumb.empty() ? g.thumb : g.meta.known ? g.meta.name : stem(g.rel);
+      std::string name = !g.thumb.empty()               ? g.thumb
+                         : !g.meta.art_name.empty()      ? g.meta.art_name
+                         : g.meta.known                  ? g.meta.name
+                                                         : stem(g.rel);
       std::string base = g_media + "/screenshots/" + stem(g.rel);
       if (!g_redo && have_art(base)) {
         g.shot = true;
