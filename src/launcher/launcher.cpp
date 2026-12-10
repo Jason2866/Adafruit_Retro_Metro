@@ -1091,8 +1091,8 @@ void show_games();
 
 void mascot_tick(lv_timer_t *) {
   if (!ui || !ui->mascot || ui->view != View::SYSTEMS) return;
-  // Under a menu or a message she's covered: no redraws behind it (on HDMI
-  // they flashed a dark rectangle over the menu now and then, DEVNOTES #69).
+  // Under a menu or a message she's covered: no redraws behind it (a dark
+  // rectangle flashed over the menu on one display, DEVNOTES #69).
   if ((!ui->menu.empty() || ui->modal) && ui->mascot_state != Ui::Mascot::JUMP) return;
   uint32_t now = lv_tick_get();
   ui->mascot_frame++;
