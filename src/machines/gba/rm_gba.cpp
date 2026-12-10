@@ -37,6 +37,7 @@ const uint16_t GBA_H = 160;
 const double GBA_FPS = 16777216.0 / 280896.0;  // ~59.7275 Hz
 const size_t GBA_CACHE_BYTES = 8u * 1024u * 1024u;
 const size_t GBA_CACHE_FALLBACK_BYTES = 4u * 1024u * 1024u;
+const size_t GBA_MAX_ROM_BYTES = 32u * 1024u * 1024u;
 
 struct mCore *s_core = nullptr;
 uint16_t *s_fb = nullptr;
@@ -100,7 +101,7 @@ void cleanup_resources() {
   s_save_vf = nullptr;  // owned and closed by core->deinit()
   rom_cache_deinit();
   if (s_has_zip_rom) {
-    rm_rom_unload(&s_zip_rom);
+    rm_rom_free(&s_zip_rom);
     s_has_zip_rom = false;
   }
   if (s_fb) {
@@ -131,7 +132,15 @@ bool gba_start_file(const char *path, uint32_t sample_rate, const char *save_pat
   struct VFile *rom_vf = nullptr;
   bool streamed = false;
   if (ends_with_ci(path, ".zip")) {
-    if (rm_rom_load(path, ".gba", &s_zip_rom, err, cap) != RM_ROM_OK) {
+    const rm_system_info_t *gba_system = rm_system_by_id("gba");
+    if (!gba_system) {
+      snprintf(err, cap, "GBA system definition unavailable");
+      cleanup_resources();
+      return false;
+    }
+    rm_rom_status_t status = rm_rom_load(path, gba_system, GBA_MAX_ROM_BYTES, &s_zip_rom);
+    if (status != RM_ROM_OK) {
+      snprintf(err, cap, "failed to load GBA archive: %s", rm_rom_status_str(status));
       cleanup_resources();
       return false;
     }
@@ -257,8 +266,16 @@ uint32_t gba_audio(int16_t *out, uint32_t cap) {
 bool gba_has_battery(void) { return s_save_vf != nullptr; }
 
 bool gba_save(void) {
-  if (!s_save_vf) return false;
-  return s_save_vf->sync(s_save_vf) == 0;
+  if (!s_save_vf || !s_core || !s_core->savedataClone) return false;
+  void *save_data = nullptr;
+  size_t save_size = s_core->savedataClone(s_core, &save_data);
+  if (!save_data || !save_size) {
+    free(save_data);
+    return false;
+  }
+  bool ok = s_save_vf->sync(s_save_vf, save_data, save_size);
+  free(save_data);
+  return ok;
 }
 
 bool gba_state_save(const char *path) {

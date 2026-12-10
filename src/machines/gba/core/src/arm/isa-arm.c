@@ -11,7 +11,9 @@
 
 #ifdef MGBA_STANDALONE
 #include <esp_attr.h>
-#define MGBA_HOT IRAM_ATTR
+// Keep the large ARM opcode handlers in flash so they don't crowd out the
+// ESP-IDF runtime's IRAM on targets with a small internal instruction RAM.
+#define MGBA_HOT
 #define MGBA_HOT_DATA DRAM_ATTR
 #else
 #define MGBA_HOT
