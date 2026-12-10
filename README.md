@@ -9,7 +9,7 @@ A multi-system retro game console with an EmulationStation-style launcher, for t
 
 Games come from a microSD card laid out like RetroPie's, with box art, screenshots and game details, which the console can also scrape over Wi-Fi. USB gamepads plug into the USB-A port. The launcher has themes, favorites, sorting, folders, save states, bezels around the game, and a web page for copying files to the card from a computer.
 
-**Systems:** NES, Super Nintendo, Game Boy, Game Boy Color, Sega Genesis / Mega Drive, Master System, Game Gear, PC Engine / TurboGrafx-16, Atari 2600, and six arcade games (Pac-Man, Ms. Pac-Man, Galaga, Donkey Kong, BurgerTime, Space Invaders) from MAME ROM sets.
+**Systems:** NES, Super Nintendo, Game Boy, Game Boy Color, Game Boy Advance, Sega Genesis / Mega Drive, Master System, Game Gear, PC Engine / TurboGrafx-16, Atari 2600, and six arcade games (Pac-Man, Ms. Pac-Man, Galaga, Donkey Kong, BurgerTime, Space Invaders) from MAME ROM sets.
 
 ## Hardware
 
@@ -47,7 +47,7 @@ pio run -e idf5_esp32_p4_ev -t upload
 
 ## The SD card
 
-See [`extras/SD_CARD_LAYOUT.md`](extras/SD_CARD_LAYOUT.md): one folder per system under `/roms` (`nes`, `snes`, `gb`, `megadrive`, `arcade`, ...) with RetroPie's names and `gamelist.xml`, so RetroPie and Skyscraper folders copy straight over. The console keeps its settings, saves and a cache in `/retro_metro`.
+See [`extras/SD_CARD_LAYOUT.md`](extras/SD_CARD_LAYOUT.md): one folder per system under `/roms` (`nes`, `snes`, `gb`, `gba`, `megadrive`, `arcade`, ...) with RetroPie's names and `gamelist.xml`, so RetroPie and Skyscraper folders copy straight over. Game Boy Advance games go in `/roms/gba` as `.gba` files or ZIPs containing one ROM. An optional real BIOS can go at `/bios/gba_bios.bin`; without it, GBA games use the built-in HLE BIOS. The console keeps its settings, saves and a cache in `/retro_metro`.
 
 After adding games, art, themes or bezels, **prepare the card on a computer**. It converts pictures in seconds that the board would convert slowly, or not at all:
 
@@ -92,7 +92,7 @@ retro_metro_plan.md            the plan: what's done and what's next
 
 The library's own code is MIT. Licensing is per file, recorded with [REUSE](https://reuse.software) in [`REUSE.toml`](REUSE.toml) and file headers, with the license texts in [`LICENSES/`](LICENSES). The exceptions:
 
-- **The emulators keep their own licenses.** NES (nofrendo), Game Boy (gnuboy), PC Engine (PCE-GO) and Atari 2600 (Stella): GPL-2.0-only. Master System / Game Gear (SMS Plus): GPL-2.0-or-later, with an MIT Z80. Genesis (GwENESIS): GPL-3.0-or-later, with the Musashi 68000 and Marat Fayzullin's Z80 under **non-commercial** terms. SNES (snes9x): the **non-commercial** Snes9x license. Each core's `VENDORED.md` says where it came from and what was changed. Because of the non-commercial parts, don't sell anything with this firmware on it.
+- **The emulators keep their own licenses.** NES (nofrendo), Game Boy (gnuboy), PC Engine (PCE-GO) and Atari 2600 (Stella): GPL-2.0-only. Game Boy Advance (mGBA): MPL-2.0 (see [`src/machines/gba/core/LICENSE`](src/machines/gba/core/LICENSE)). Master System / Game Gear (SMS Plus): GPL-2.0-or-later, with an MIT Z80. Genesis (GwENESIS): GPL-3.0-or-later, with the Musashi 68000 and Marat Fayzullin's Z80 under **non-commercial** terms. SNES (snes9x): the **non-commercial** Snes9x license. Each core's `VENDORED.md` says where it came from and what was changed. Because of the non-commercial parts, don't sell anything with this firmware on it.
 - `src/boards/metro_p4/pi_display2/pi_display2_init_tables.h` is GPL-2.0-only: panel register values from the Raspberry Pi Linux driver.
 - The launcher's fonts are OFL-1.1 and Bitstream-Vera.
 
