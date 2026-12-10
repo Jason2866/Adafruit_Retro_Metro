@@ -1421,7 +1421,7 @@ void update_games_view() {
     for (int i = 0; i < 5; i++) lv_obj_set_hidden(ui->rating[i], true);
   } else {
     lv_obj_set_style_text_font(ui->cover_ph_label, rm_font(28), 0);
-    lv_label_set_text(ui->cover_ph_label, s->info->short_name);
+    lv_label_set_text(ui->cover_ph_label, e->name);  // no picture at all: the game's name
     cover_stand_in(!*cover_of(e));
     int year = rm_release_year(e->release);
     std::string l1;
