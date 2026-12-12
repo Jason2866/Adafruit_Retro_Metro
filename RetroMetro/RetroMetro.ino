@@ -21,8 +21,9 @@
 // This is the composition root: it does what the computer preview
 // (extras/tools/launcher_host/main.cpp) does, on the board's HALs.
 //
-//   core 0  USB host tasks, the I2S audio task, the card scan at boot
-//   core 1  the Arduino loop (LVGL, input, the launcher) and the game task
+//   core 0  USB host tasks, the card scan at boot, Wi-Fi/ESP-Hosted
+//   core 1  the Arduino loop (LVGL, input, the launcher), the game task
+//           and the I2S audio task
 //
 // THE SCREEN. LVGL draws the launcher landscape, 1280x720, into one canvas
 // in PSRAM (direct mode: only what changed is redrawn). When a refresh is

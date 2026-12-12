@@ -741,7 +741,7 @@ Each system can override Aspect ratio, Smooth pixels and Crop overscan.
 - **What:** `src/hal/rm_hal_audio.h` (contract) and `src/boards/metro_p4/audio_metro_p4.cpp` (Metro P4). `hal_audio_init(rate)` starts the I2S output on the MAX98357 (BCLK D2, LRC D3, DIN D4) and a task that plays the audio ring forever. `hal_audio_get_stats()` reports blocks written, write errors and the longest pull.
 - **Transport:** ESP-IDF's `i2s_std` driver from arduino-esp32's prebuilt libraries (no sdkconfig changes), not the core's `ESP_I2S` wrapper. That gives direct control of the DMA sizes and `auto_clear`. Philips format, 16-bit, stereo, master, no MCLK (the MAX98357 makes its own from BCLK).
 - **The task (`rm_audio`):**
-  - Pinned to core 0, priority 6. That is above the USB host tasks (5, also on core 0) and away from the game loop, which goes on core 1.
+  - Pinned to core 1, priority 6, with the game loop: the ring pull stays on the core that produces the samples.
   - Each pass pulls 256 mono samples from the ring, copies each into both stereo slots, and writes the block with `i2s_channel_write()`.
   - The write blocks until a DMA buffer is free, and that is the pacing; there is no timer.
   - The ring gives silence when it's empty or paused, so the clocks never stop. The MAX98357 mutes without clocks and pops when they return.
@@ -776,7 +776,7 @@ Both are board-agnostic modules. The preview runs them on real threads (`std::th
   - **Buttons** cross as one relaxed atomic.
   - **The game thread is the audio ring's producer** while it owns the game; `rm_game_resume` and `rm_game_pause` run on it.
   - **Preview:** a game thread for the life of the program. Frames cross through a back buffer under a mutex, which the UI copies into the LVGL image when there is a new one. Headless (`--script`) runs tick inline on the simulated clock, so scripts stay deterministic. The NES run, in-game menu, resume and quit match before and after.
-  - **On the board:** a task on core 1 (USB host and audio are on core 0). It presents straight to the display through the PPA, and LVGL is idle while a game plays.
+  - **On the board:** a task on core 1 (USB host is on core 0, audio shares core 1 with the game). It presents straight to the display through the PPA, and LVGL is idle while a game plays.
   - **`extras/tools/game_runner_test`** (ThreadSanitizer) runs three threads as on the board: a real NES game on the game thread with the real clock, the "UI" thread, and an audio thread pulling the ring.
     - The game plays 1 s (59-60 frames).
     - Then 25 hand-overs: hotkey; the UI owns the game, paused with no frames; every fifth hand-over saves a state from the UI thread; then resume and frames again.

@@ -23,7 +23,7 @@
 #include "freertos/task.h"
 
 #ifndef RM_AUDIO_TASK_CORE
-#define RM_AUDIO_TASK_CORE 0
+#define RM_AUDIO_TASK_CORE 1
 #endif
 #ifndef RM_AUDIO_TASK_PRIORITY
 #define RM_AUDIO_TASK_PRIORITY 6

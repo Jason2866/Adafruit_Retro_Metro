@@ -16,11 +16,56 @@
 #include <WiFiClient.h>
 #include <WiFiClientSecure.h>
 #include <WiFiServer.h>
+#include <esp_heap_caps.h>
+#include <freertos/task.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
+#include "esp_hosted_os_abstraction.h"
+
 namespace {
+
+// The game owns core 1 alone (emulator + audio + presentation input), but
+// ESP-Hosted creates all of its tasks (sdio_*, rpc_*, rpc_supp_cb, ...) with
+// tskNO_AFFINITY, and IDF FreeRTOS has no API to pin a task after creation.
+// g_hosted_osi_funcs is a plain global table, though: swapping its
+// _h_thread_create before WiFi.mode() makes every hosted task land on core 0.
+// Same allocation pattern as the port's hosted_thread_create (handle via
+// malloc, StaticTask_t internal, stack PSRAM when configured), so
+// hosted_thread_cancel() keeps working unchanged.
+void *hosted_thread_create_core0(const char *tname, uint32_t tprio, uint32_t tstack_size,
+                                 void (*start_routine)(void const *), void *sr_arg) {
+  if (!start_routine) return nullptr;
+  TaskHandle_t *thread_handle = (TaskHandle_t *)malloc(sizeof(TaskHandle_t));
+  if (!thread_handle) return nullptr;
+#if CONFIG_ESP_HOSTED_DFLT_TASK_FROM_SPIRAM
+  StaticTask_t *task_buffer = (StaticTask_t *)heap_caps_calloc(1, sizeof(StaticTask_t), MALLOC_CAP_INTERNAL);
+  StackType_t *thread_stack = (StackType_t *)heap_caps_malloc(tstack_size, MALLOC_CAP_SPIRAM);
+  if (!task_buffer || !thread_stack) {
+    heap_caps_free(task_buffer);
+    heap_caps_free(thread_stack);
+    free(thread_handle);
+    return nullptr;
+  }
+  *thread_handle = xTaskCreateStaticPinnedToCore((void (*)(void *))start_routine, tname, tstack_size, sr_arg,
+                                               tprio, thread_stack, task_buffer, 0);
+  if (!*thread_handle) {
+    heap_caps_free(thread_stack);
+    heap_caps_free(task_buffer);
+    free(thread_handle);
+    return nullptr;
+  }
+#else
+  if (xTaskCreatePinnedToCore((void (*)(void *))start_routine, tname, tstack_size, sr_arg, tprio,
+                              thread_handle, 0) != pdPASS) {
+    free(thread_handle);
+    return nullptr;
+  }
+#endif
+  return thread_handle;
+}
 
 const int MAX_SOCKS = 8;
 const int MAX_SERVERS = 2;
@@ -63,6 +108,7 @@ bool hal_net_init(void) {
   s_ok = false;
   s_joining = false;
   if (!s_wifi_started) {
+    g_hosted_osi_funcs._h_thread_create = hosted_thread_create_core0;
     if (!WiFi.mode(WIFI_STA)) {
       return fail("ESP-Hosted Wi-Fi init failed (C6 not responding?)");
     }

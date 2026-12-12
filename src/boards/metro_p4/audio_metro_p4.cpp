@@ -9,7 +9,8 @@
 // this file is the transport only: ESP-IDF's I2S standard-mode driver (the
 // prebuilt one in arduino-esp32, no sdkconfig changes) and one task.
 //
-// THE TASK. Pinned to core 0, away from the game loop on core 1. It pulls a
+// THE TASK. Pinned to core 1 with the game loop: the emulator's audio goes
+// ring -> I2S on the same core that produces it. It pulls a
 // block of mono samples from the ring, copies each into both stereo slots,
 // and writes the block with i2s_channel_write(), which blocks until a DMA
 // buffer is free: that is the pacing, no timer. The ring hands out silence
@@ -45,11 +46,11 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
-// Above the USB host tasks (5, also on core 0): a pull is a few
-// microseconds every 8 ms, and a late one is audible where a late USB
-// report is not.
+// With the game on core 1: the ring pull is a few microseconds every
+// 8 ms, and staying on the producing core keeps the audio path short. A
+// late pull is audible where a late USB report is not.
 #ifndef RM_AUDIO_TASK_CORE
-#define RM_AUDIO_TASK_CORE 0
+#define RM_AUDIO_TASK_CORE 1
 #endif
 #ifndef RM_AUDIO_TASK_PRIORITY
 #define RM_AUDIO_TASK_PRIORITY 6

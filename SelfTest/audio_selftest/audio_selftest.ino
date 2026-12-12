@@ -12,7 +12,7 @@
 //   BCLK -> D2   LRC -> D3   DIN -> D4   Vin -> 5V   GND -> GND
 //
 // This sketch stands in for a game: every 1/60 s it pushes one frame of
-// samples (533 or 534 at 32 kHz) into the ring, and the I2S task on core 0
+// samples (533 or 534 at 32 kHz) into the ring, and the I2S task on core 1
 // pulls them out. It plays, over and over:
 //   1. 440 Hz (A4) sine, 3 s
 //   2. a sweep from 100 Hz to 4 kHz, 3 s
