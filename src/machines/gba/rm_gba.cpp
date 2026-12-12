@@ -37,6 +37,9 @@ const uint16_t GBA_H = 160;
 const double GBA_FPS = 16777216.0 / 280896.0;  // ~59.7275 Hz
 const size_t GBA_CACHE_BYTES = 8u * 1024u * 1024u;
 const size_t GBA_CACHE_FALLBACK_BYTES = 4u * 1024u * 1024u;
+// Kept free next to the page cache for what mGBA allocates after it (the
+// core, EWRAM, audio and save buffers) plus per-frame state saves.
+const size_t GBA_CACHE_RESERVE_BYTES = 2u * 1024u * 1024u;
 const size_t GBA_MAX_ROM_BYTES = 32u * 1024u * 1024u;
 
 struct mCore *s_core = nullptr;
@@ -154,7 +157,25 @@ bool gba_start_file(const char *path, uint32_t sample_rate, const char *save_pat
     s_has_zip_rom = true;
     rom_vf = VFileFromMemory(s_zip_rom.data, s_zip_rom.size);
   } else {
-    if (!rom_cache_init(path, GBA_CACHE_BYTES) && !rom_cache_init(path, GBA_CACHE_FALLBACK_BYTES)) {
+    // Demand-paged ROM streaming. The cache is sized to the PSRAM actually
+    // free: every extra resident 64 KiB page avoids a synchronous SD read in
+    // the middle of a frame. rom_cache_init caps the slot count at
+    // rom_pages + 1, so asking for more than the ROM needs costs only what
+    // the ROM can use; the fixed sizes are fallbacks for a fragmented heap
+    // where the adaptive request doesn't fit.
+    size_t sizes[3];
+    size_t n = 0;
+#ifdef ESP_PLATFORM
+    size_t largest = heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM);
+    if (largest > GBA_CACHE_RESERVE_BYTES) {
+      sizes[n++] = largest - GBA_CACHE_RESERVE_BYTES;
+    }
+#endif
+    sizes[n++] = GBA_CACHE_BYTES;
+    sizes[n++] = GBA_CACHE_FALLBACK_BYTES;
+    bool opened = false;
+    for (size_t i = 0; i < n && !opened; ++i) opened = rom_cache_init(path, sizes[i]);
+    if (!opened) {
       snprintf(err, cap, "failed to open GBA ROM for streaming: %s", path);
       cleanup_resources();
       return false;
