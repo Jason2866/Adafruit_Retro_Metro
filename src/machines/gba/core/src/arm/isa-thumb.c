@@ -17,6 +17,10 @@
 #define MGBA_HOT_DATA
 #endif
 
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC optimize ("O3")
+#endif
+
 // Instruction definitions
 // Beware pre-processor insanity
 

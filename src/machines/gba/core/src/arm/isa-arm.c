@@ -20,6 +20,10 @@
 #define MGBA_HOT_DATA
 #endif
 
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC optimize ("O3")
+#endif
+
 #define PSR_USER_MASK   0xF0000000
 #define PSR_PRIV_MASK   0x000000CF
 #define PSR_STATE_MASK  0x00000020

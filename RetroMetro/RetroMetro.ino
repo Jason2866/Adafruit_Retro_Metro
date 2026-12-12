@@ -63,6 +63,7 @@
 #include "launcher/launcher.h"
 #include "launcher/rm_fonts.h"
 #include "machines/rm_machine.h"
+#include "machines/gba/rm_gba.h"  // gba_perf_stats() for the game log
 #include "rom/rm_rom_loader.h"
 #include "settings/rm_settings.h"
 #include "theme/rm_theme.h"
@@ -78,7 +79,15 @@ static const char *CARD = HAL_STORAGE_ROOT;  // "/sdcard"
 static const char *ART = "A:";               // LVGL's stdio driver: "A:/sdcard/..."
 
 static const uint32_t SCAN_STACK = 16384;  // the catalog_selftest prints what the scan really uses
+#ifdef RM_BOARD_ESP32_P4_EV
+// The game task's stack lives in internal RAM: only ~42 KB are free while a
+// game runs, and the interpreter's call chain is deep enough that PSRAM
+// stack traffic was measurably costly. 24 KB is still well above what the
+// emulator cores need (esp-mgba runs the same core on a 16 KB stack).
+static const uint32_t GAME_STACK = 24576;
+#else
 static const uint32_t GAME_STACK = 32768;
+#endif
 #ifdef RM_BOARD_ESP32_P4_EV
 static const uint32_t NET_STACK = 16384;  // mbedTLS runs on the P4 (ESP-Hosted)
 #else
@@ -833,11 +842,11 @@ void setup() {
   if (net_ok == pdPASS)
     rm_net_enable(rm_settings_get("net.wifi") != 0);
   else Serial.println("wifi: couldn't start its task");
-#if defined(RM_BOARD_ESP32_P4_EV) && defined(CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY)
-  if (xTaskCreatePinnedToCoreWithCaps(game_task, "rm_game", GAME_STACK, nullptr, 3, nullptr, 1, MALLOC_CAP_SPIRAM) != pdPASS)
-#else
-  if (xTaskCreatePinnedToCore(game_task, "rm_game", GAME_STACK, nullptr, 3, nullptr, 1) != pdPASS)
-#endif
+  // No MALLOC_CAP_SPIRAM: the game task's stack must stay in internal RAM
+  // (see GAME_STACK above); only ~42 KB are free there while gaming.
+  // Prio 5 on core 1: the emulator must never queue behind the Arduino
+  // loopTask or driver work while a game is running.
+  if (xTaskCreatePinnedToCore(game_task, "rm_game", GAME_STACK, nullptr, 5, nullptr, 1) != pdPASS)
     fatal("game", "couldn't start the game task");
   g_psem = xSemaphoreCreateBinary();
   if (!g_psem || xTaskCreatePinnedToCore(presenter_task, "rm_present", 4096, nullptr, 4, nullptr, 0) != pdPASS)
@@ -865,19 +874,28 @@ static void log_memory() {
   // PSRAM heap) that held off the display's frame interrupt: the 7" flashed
   // white for ~100 ms right after these lines (DEVNOTES #65). Free sizes are
   // counters, instant. The largest block is logged at a game start.
-  Serial.printf("mem: internal %u KB free (lowest %u KB), PSRAM %u KB free\n",
-                (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
-                (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
-                (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
+  // printf, not Serial: Serial is the USB Serial/JTAG port while printf is
+  // the UART the serial monitor is actually on.
+  printf("mem: internal %u KB free (lowest %u KB), PSRAM %u KB free\n",
+         (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+         (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
+         (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
   if (uint32_t n = g_gt_frames) {
     uint32_t e = g_gt_emulated;
-    Serial.printf("game: %.1f frames/s emulated, %.1f shown; per frame shown: %.1f ms presenting\n", e / 10.0,
-                  n / 10.0, g_gt_present_us / 1000.0 / n);
+    printf("game: %.1f frames/s emulated, %.1f shown; per frame shown: %.1f ms presenting\n", e / 10.0,
+           n / 10.0, g_gt_present_us / 1000.0 / n);
     g_gt_frames = g_gt_present_us = g_gt_emulated = 0;
+  }
+  if (rm_game_active() && !strcmp(rm_game_system(), "gba")) {
+    uint64_t f, us, rus, ch, cm;
+    uint32_t mx;
+    gba_perf_stats(&f, &us, &rus, &mx, &ch, &cm);
+    if (f) printf("gba: %.2f ms/frame avg (max %.2f, render %.2f), rom cache %lu hit / %lu miss\n",
+                  us / 1000.0 / f, mx / 1000.0, rus / 1000.0 / f, (unsigned long)ch, (unsigned long)cm);
   }
   if (g_ft.frames) {
     uint32_t n = g_ft.frames;
-    Serial.printf("launcher: %.1f fps; per frame: draw %.1f ms, blit %.1f ms, swap wait %.1f ms, redrawn %u%% of the screen\n",
+    printf("launcher: %.1f fps; per frame: draw %.1f ms, blit %.1f ms, swap wait %.1f ms, redrawn %u%% of the screen\n",
                   n / 10.0, g_ft.draw_us / 1000.0 / n, g_ft.blit_us / 1000.0 / n, g_ft.swap_us / 1000.0 / n,
                   (unsigned)(g_ft.pixels * 100 / n / ((uint64_t)RM_SCREEN_W * RM_SCREEN_H)));
     g_ft.frames = g_ft.draw_us = g_ft.blit_us = g_ft.swap_us = 0;

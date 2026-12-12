@@ -17,6 +17,7 @@
 
 #ifdef ESP_PLATFORM
 #include <esp_heap_caps.h>
+#include <esp_timer.h>
 #endif
 
 #include "rom/rm_rom_loader.h"
@@ -29,6 +30,10 @@ extern "C" {
 #include <mgba-util/audio-buffer.h>
 #include <mgba-util/vfs.h>
 }
+
+#ifdef ESP_PLATFORM
+extern "C" uint64_t g_gba_scanline_us;  // video-software.c: us spent drawing scanlines
+#endif
 
 namespace {
 
@@ -60,6 +65,15 @@ uint32_t s_audio_len = 0;
 
 struct mAVStream s_av{};
 struct mRTCSource s_rtc{};
+
+// Perf counters for the board's periodic log: per-runFrame cost and the ROM
+// cache's hit/miss delta since the last read.
+uint64_t s_perf_frames = 0;
+uint64_t s_perf_us_total = 0;
+uint64_t s_perf_render_us = 0;
+uint32_t s_perf_us_max = 0;
+uint64_t s_cache_hits_seen = 0;
+uint64_t s_cache_misses_seen = 0;
 
 void rtc_sample(struct mRTCSource *) {}
 time_t rtc_unix_time(struct mRTCSource *) { return time(nullptr); }
@@ -117,6 +131,10 @@ void cleanup_resources() {
   }
   s_has_bios = false;
   s_audio_len = 0;
+  s_perf_frames = 0;
+  s_perf_us_total = 0;
+  s_perf_render_us = 0;
+  s_perf_us_max = 0;
 }
 
 bool gba_start_file(const char *path, uint32_t sample_rate, const char *save_path, char *err, size_t cap) {
@@ -280,7 +298,18 @@ void gba_set_buttons(uint32_t b) {
 void gba_run_frame(void) {
   if (!s_core) return;
   s_audio_len = 0;
+#ifdef ESP_PLATFORM
+  int64_t t0 = esp_timer_get_time();
+  uint64_t r0 = g_gba_scanline_us;
+#endif
   s_core->runFrame(s_core);
+#ifdef ESP_PLATFORM
+  uint32_t us = (uint32_t)(esp_timer_get_time() - t0);
+  s_perf_render_us += g_gba_scanline_us - r0;
+  s_perf_frames++;
+  s_perf_us_total += us;
+  if (us > s_perf_us_max) s_perf_us_max = us;
+#endif
 }
 
 const uint16_t *gba_frame(void) { return s_fb; }
@@ -386,5 +415,23 @@ const rm_machine_t GBA_M = {
 };
 
 }  // namespace
+
+void gba_perf_stats(uint64_t *frames, uint64_t *us_total, uint64_t *render_us_total, uint32_t *us_max,
+                    uint64_t *cache_hits, uint64_t *cache_misses) {
+  if (frames) *frames = s_perf_frames;
+  if (us_total) *us_total = s_perf_us_total;
+  if (render_us_total) *render_us_total = s_perf_render_us;
+  if (us_max) *us_max = s_perf_us_max;
+  uint64_t h = 0, m = 0;
+  rom_cache_stats(&h, &m);
+  if (cache_hits) *cache_hits = h >= s_cache_hits_seen ? h - s_cache_hits_seen : 0;
+  if (cache_misses) *cache_misses = m >= s_cache_misses_seen ? m - s_cache_misses_seen : 0;
+  s_cache_hits_seen = h;
+  s_cache_misses_seen = m;
+  s_perf_frames = 0;
+  s_perf_us_total = 0;
+  s_perf_render_us = 0;
+  s_perf_us_max = 0;
+}
 
 const rm_machine_t *rm_gba_machine(void) { return &GBA_M; }

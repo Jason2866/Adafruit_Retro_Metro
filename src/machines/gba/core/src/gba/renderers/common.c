@@ -7,6 +7,10 @@
 
 #include <mgba/gba/interface.h>
 
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC optimize ("O3")
+#endif
+
 int GBAVideoRendererCleanOAM(struct GBAObj* oam, struct GBAVideoRendererSprite* sprites, int offsetY) {
 	int i;
 	int oamMax = 0;

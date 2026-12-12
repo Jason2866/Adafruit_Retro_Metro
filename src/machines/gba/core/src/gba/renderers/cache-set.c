@@ -10,6 +10,10 @@
 #include <mgba/internal/gba/io.h>
 #include <mgba/internal/gba/video.h>
 
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC optimize ("O3")
+#endif
+
 void GBAVideoCacheInit(struct mCacheSet* cache) {
 	mCacheSetInit(cache, 4, 2, 4);
 	mTileCacheSystemInfo sysconfig = 0;

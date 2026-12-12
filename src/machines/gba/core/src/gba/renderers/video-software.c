@@ -19,6 +19,20 @@
 #define MGBA_HOT
 #endif
 
+#ifdef ESP_PLATFORM
+#include <esp_timer.h>
+#include <stdint.h>
+// Total microseconds spent actually drawing scanlines (the dirty path of
+// GBAVideoSoftwareRendererDrawScanline). Read delta-wise by rm_gba's perf
+// stats; a plain global so the hot path pays no call.
+uint64_t g_gba_scanline_us = 0;
+#define RENDER_TIME_START() int64_t _rt0 = esp_timer_get_time()
+#define RENDER_TIME_ADD() g_gba_scanline_us += (uint64_t)(esp_timer_get_time() - _rt0)
+#else
+#define RENDER_TIME_START()
+#define RENDER_TIME_ADD()
+#endif
+
 #define DIRTY_SCANLINE(R, Y) R->scanlineDirty[Y >> 5] |= (1U << (Y & 0x1F))
 #define CLEAN_SCANLINE(R, Y) R->scanlineDirty[Y >> 5] &= ~(1U << (Y & 0x1F))
 #define SOFTWARE_MAGIC 0x6E727773
@@ -617,12 +631,14 @@ MGBA_HOT static void GBAVideoSoftwareRendererDrawScanline(struct GBAVideoRendere
 
 	CLEAN_SCANLINE(softwareRenderer, y);
 
+	RENDER_TIME_START();
 	mColor* row = &softwareRenderer->outputBuffer[softwareRenderer->outputBufferStride * y];
 	if (GBARegisterDISPCNTIsForcedBlank(softwareRenderer->dispcnt)) {
 		int x;
 		for (x = 0; x < GBA_VIDEO_HORIZONTAL_PIXELS; ++x) {
 			row[x] = M_COLOR_WHITE;
 		}
+		RENDER_TIME_ADD();
 		return;
 	}
 
@@ -736,6 +752,7 @@ MGBA_HOT static void GBAVideoSoftwareRendererDrawScanline(struct GBAVideoRendere
 		memcpy(row, softwareRenderer->row, GBA_VIDEO_HORIZONTAL_PIXELS * sizeof(*row));
 #endif
 	}
+	RENDER_TIME_ADD();
 }
 
 MGBA_HOT static void GBAVideoSoftwareRendererFinishFrame(struct GBAVideoRenderer* renderer) {
