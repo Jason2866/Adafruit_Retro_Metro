@@ -4,7 +4,8 @@ dependencies:
   lvgl/lvgl:
     version: "^9.6.0"
   espressif/usb:
-    version: "^1.6.1"
+    git: https://github.com/espressif/esp-usb.git
+    path: host/usb
     require: public
     rules:
       - if: idf_version >= 6.0

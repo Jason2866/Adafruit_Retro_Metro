@@ -79,15 +79,10 @@ static const char *CARD = HAL_STORAGE_ROOT;  // "/sdcard"
 static const char *ART = "A:";               // LVGL's stdio driver: "A:/sdcard/..."
 
 static const uint32_t SCAN_STACK = 16384;  // the catalog_selftest prints what the scan really uses
-#ifdef RM_BOARD_ESP32_P4_EV
-// The game task's stack lives in internal RAM: only ~42 KB are free while a
-// game runs, and the interpreter's call chain is deep enough that PSRAM
-// stack traffic was measurably costly. 24 KB is still well above what the
-// emulator cores need (esp-mgba runs the same core on a 16 KB stack).
-static const uint32_t GAME_STACK = 24576;
-#else
+// The game task's stack lives in internal RAM on every board: the
+// interpreter's call chain is deep enough that PSRAM stack traffic was
+// measurably costly. Keep 32 KB — a 24 KB experiment crashed the MD core.
 static const uint32_t GAME_STACK = 32768;
-#endif
 #ifdef RM_BOARD_ESP32_P4_EV
 static const uint32_t NET_STACK = 16384;  // mbedTLS runs on the P4 (ESP-Hosted)
 #else
@@ -441,7 +436,20 @@ static const rm_game_platform_t g_game_platform = {
 };
 
 static void game_task(void *) {
-  for (;;) vTaskDelay(rm_game_runner_step() ? 1 : pdMS_TO_TICKS(5));
+  // Debug: heap floor while a game runs — if min-free approaches zero the
+  // "weird crashes" are allocation failures, not emulator bugs.
+  static int heap_log_count;
+  for (;;) {
+    if (++heap_log_count >= 1200) {  // ~every 6 s at the 200 Hz tick
+      heap_log_count = 0;
+      Serial.printf("heap game: internal free %u KB (min %u KB), PSRAM free %u KB (min %u KB)\n",
+                    (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+                    (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
+                    (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024),
+                    (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM) / 1024));
+    }
+    vTaskDelay(rm_game_runner_step() ? 1 : pdMS_TO_TICKS(5));
+  }
 }
 
 // The bezel for the game in g_s (src/video/rm_bezel), and the game fitted
@@ -756,7 +764,12 @@ static void splash_and_scan() {
   launcher_set_splash_sound_delay(0);
   launcher_splash(ART);
   rm_catalog_job_reset();
+#if defined(CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY)
+  if (xTaskCreatePinnedToCoreWithCaps(scan_task, "rm_scan", SCAN_STACK, nullptr, 2, nullptr, 0,
+                                      MALLOC_CAP_SPIRAM) != pdPASS)
+#else
   if (xTaskCreatePinnedToCore(scan_task, "rm_scan", SCAN_STACK, nullptr, 2, nullptr, 0) != pdPASS)
+#endif
     fatal("scan", "couldn't start the scan task");
   uint32_t t0 = millis();
   size_t n = 0;
@@ -849,6 +862,9 @@ void setup() {
   if (xTaskCreatePinnedToCore(game_task, "rm_game", GAME_STACK, nullptr, 5, nullptr, 1) != pdPASS)
     fatal("game", "couldn't start the game task");
   g_psem = xSemaphoreCreateBinary();
+  // Internal stack on purpose: the PPA blit path hands queue buffers that
+  // live on this stack to the display driver — PSRAM stack memory broke
+  // that (interrupt watchdog in ppa_do_scale_rotate_mirror).
   if (!g_psem || xTaskCreatePinnedToCore(presenter_task, "rm_present", 4096, nullptr, 4, nullptr, 0) != pdPASS)
     g_psem = nullptr;  // presents stay on the game task
 

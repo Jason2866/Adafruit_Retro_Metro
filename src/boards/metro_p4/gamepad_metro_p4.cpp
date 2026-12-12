@@ -114,6 +114,7 @@ static void client_event_cb(const usb_host_client_event_msg_t *msg, void *arg) {
 
 static void in_done_cb(usb_transfer_t *x) {
   pad_t *p = (pad_t *)x->context;
+  if (x != p->xfer_in) return;  // stale callback on a leaked/reused transfer
   p->in_busy = false;
   if (x->status == USB_TRANSFER_STATUS_COMPLETED) {
     uint32_t buttons = 0;
@@ -139,7 +140,11 @@ static void in_done_cb(usb_transfer_t *x) {
 
 static void start_in(pad_t *p);
 
-static void out_done_cb(usb_transfer_t *x) { ((pad_t *)x->context)->out_busy = false; }
+static void out_done_cb(usb_transfer_t *x) {
+  pad_t *p = (pad_t *)x->context;
+  if (x != p->xfer_out) return;
+  p->out_busy = false;
+}
 
 // XInput: the ring's LED command, 01 03 <pattern>; 06-09 light quadrant 1-4
 // steadily (the controller flashes all four until a host sends one).
@@ -160,6 +165,7 @@ static void xinput_set_led(pad_t *p, int slot) {
 
 static void ctrl_done_cb(usb_transfer_t *x) {
   pad_t *p = (pad_t *)x->context;
+  if (x != p->xfer_ctrl) return;
   p->ctrl_busy = false;
   if (p->closing) return;
   const uint8_t *desc = NULL;
@@ -380,10 +386,11 @@ static void finish_closes(void) {
     esp_err_t c = usb_host_device_close(s_client, p->dev);
     logf_("[usb] slot %d closed: release %s, close %s", i, esp_err_to_name(r),
           esp_err_to_name(c));
-    // Never free a transfer the stack may still own: leak it instead.
-    if (!p->in_busy) usb_host_transfer_free(p->xfer_in);
-    if (!p->ctrl_busy && p->xfer_ctrl) usb_host_transfer_free(p->xfer_ctrl);
-    if (!p->out_busy && p->xfer_out) usb_host_transfer_free(p->xfer_out);
+    // Never free a transfer: the HCD can still hold it in its pending-EP
+    // queue and fire the done callback after device_close/flush returned,
+    // which UAF-crashed in usb_host_transfer_submit (poisoned transfer).
+    // Transfers are small and slots are bounded, so leaking is cheaper
+    // than the crash. Reconnects leak ~1-2 KB per slot.
     portENTER_CRITICAL(&s_lock);
     memset(&p->st, 0, sizeof(p->st));
     portEXIT_CRITICAL(&s_lock);
