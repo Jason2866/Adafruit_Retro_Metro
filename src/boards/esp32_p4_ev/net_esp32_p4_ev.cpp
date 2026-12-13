@@ -28,7 +28,6 @@
 #include "esp_wifi.h"
 #include "lwip/netdb.h"
 #include "lwip/sockets.h"
-#include "nvs_flash.h"
 
 namespace {
 
@@ -124,11 +123,6 @@ bool hal_net_init(void) {
   s_joining = false;
 
   if (!s_netif_ready) {
-    esp_err_t nvs = nvs_flash_init();
-    if (nvs == ESP_ERR_NVS_NO_FREE_PAGES || nvs == ESP_ERR_NVS_NEW_VERSION_FOUND) {
-      nvs_flash_erase();
-      nvs_flash_init();
-    }
     esp_err_t err = esp_netif_init();
     if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
       return fail("esp_netif_init failed");

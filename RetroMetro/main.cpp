@@ -43,6 +43,7 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
 #include <freertos/task.h>
+#include <nvs_flash.h>
 #if __has_include("freertos/idf_additions.h")
 #include "freertos/idf_additions.h"
 #endif
@@ -943,6 +944,14 @@ static void launcher_task(void *) {
 }
 
 extern "C" void app_main(void) {
+  // Initialize NVS on app_main's internal-RAM stack before spawning
+  // rm_launcher with a PSRAM stack (SPI flash / MMU ops forbid PSRAM stacks).
+  esp_err_t nvs = nvs_flash_init();
+  if (nvs == ESP_ERR_NVS_NO_FREE_PAGES || nvs == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+    nvs_flash_erase();
+    nvs_flash_init();
+  }
+
   static const uint32_t LAUNCHER_STACK = 24 * 1024;
 #if defined(CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY)
   BaseType_t ok = xTaskCreatePinnedToCoreWithCaps(launcher_task, "rm_launcher", LAUNCHER_STACK, nullptr, 1, nullptr, 1,
