@@ -109,13 +109,16 @@ void on_wifi_event(void *, esp_event_base_t base, int32_t id, void *data) {
   }
 }
 
-bool sock_fd_connected(int fd) {
-  if (fd < 0) return false;
+// Returns > 0 if bytes are ready to read, 0 if connected with no data, -1 if closed/error.
+int sock_fd_avail(int fd) {
+  if (fd < 0) return -1;
+  int n = 0;
+  if (lwip_ioctl(fd, FIONREAD, &n) == 0 && n > 0) return n;
   uint8_t b = 0;
   int r = lwip_recv(fd, &b, 1, MSG_PEEK | MSG_DONTWAIT);
-  if (r > 0) return true;
-  if (r == 0) return false;
-  return (errno == EAGAIN || errno == EWOULDBLOCK);
+  if (r > 0) return 1;
+  if (r == 0) return -1;
+  return (errno == EAGAIN || errno == EWOULDBLOCK) ? 0 : -1;
 }
 
 }  // namespace
@@ -360,6 +363,9 @@ int hal_net_accept(int server) {
     lwip_close(cfd);
     return -1;
   }
+  struct timeval tv = {.tv_sec = 15, .tv_usec = 0};
+  lwip_setsockopt(cfd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+  lwip_setsockopt(cfd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
   s_socks[sock].tls = false;
   s_socks[sock].fd = cfd;
   return sock;
@@ -374,18 +380,16 @@ int hal_net_available(int sock) {
     if (avail > 0) return (int)avail;
     int fd = -1;
     if (esp_tls_get_conn_sockfd(s.tls_conn, &fd) == ESP_OK && fd >= 0) {
-      int n = 0;
-      if (lwip_ioctl(fd, FIONREAD, &n) == 0 && n > 0) return n;
-      if (!sock_fd_connected(fd)) {
+      int a = sock_fd_avail(fd);
+      if (a < 0) {
         s.eof = true;
         return -1;
       }
+      return a;
     }
     return 0;
   }
-  int n = 0;
-  if (lwip_ioctl(s.fd, FIONREAD, &n) == 0 && n > 0) return n;
-  return sock_fd_connected(s.fd) ? 0 : -1;
+  return sock_fd_avail(s.fd);
 }
 
 bool hal_net_connected(int sock) {
@@ -396,22 +400,34 @@ bool hal_net_connected(int sock) {
     if (esp_tls_get_bytes_avail(s.tls_conn) > 0) return true;
     int fd = -1;
     if (esp_tls_get_conn_sockfd(s.tls_conn, &fd) == ESP_OK && fd >= 0) {
-      return sock_fd_connected(fd);
+      return sock_fd_avail(fd) >= 0;
     }
     return false;
   }
-  return sock_fd_connected(s.fd);
+  return sock_fd_avail(s.fd) >= 0;
 }
 
 int hal_net_read(int sock, void *buf, size_t max) {
   if (!s_ok || sock < 0 || sock >= MAX_SOCKS || !s_socks[sock].used) return -1;
+  if (max == 0) return 0;
   SockSlot &s = s_socks[sock];
   if (s.tls) {
     if (s.eof || !s.tls_conn) return -1;
-    int avail = hal_net_available(sock);
-    if (avail <= 0) return avail;
-    int want = (int)max < avail ? (int)max : avail;
-    int r = esp_tls_conn_read(s.tls_conn, buf, (size_t)want);
+    ssize_t tls_avail = esp_tls_get_bytes_avail(s.tls_conn);
+    size_t want = max;
+    if (tls_avail > 0) {
+      if ((size_t)tls_avail < want) want = (size_t)tls_avail;
+    } else {
+      int fd = -1;
+      if (esp_tls_get_conn_sockfd(s.tls_conn, &fd) != ESP_OK || fd < 0) return 0;
+      int a = sock_fd_avail(fd);
+      if (a < 0) {
+        s.eof = true;
+        return -1;
+      }
+      if (a == 0) return 0;
+    }
+    int r = esp_tls_conn_read(s.tls_conn, buf, want);
     if (r == 0) {
       s.eof = true;
       return -1;
@@ -423,11 +439,10 @@ int hal_net_read(int sock, void *buf, size_t max) {
     }
     return r;
   }
-  int avail = hal_net_available(sock);
-  if (avail <= 0) return avail;
-  int want = (int)max < avail ? (int)max : avail;
-  int r = lwip_recv(s.fd, buf, (size_t)want, 0);
-  return r > 0 ? r : -1;
+  int r = lwip_recv(s.fd, buf, max, MSG_DONTWAIT);
+  if (r > 0) return r;
+  if (r == 0) return -1;
+  return (errno == EAGAIN || errno == EWOULDBLOCK) ? 0 : -1;
 }
 
 int hal_net_write(int sock, const void *buf, size_t n) {
