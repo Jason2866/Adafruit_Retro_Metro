@@ -43,6 +43,20 @@ node.
 **Note:** the diagnostic `LV_LOG_WARN("cache add: duplicate key...`
 line was removed after the fix proved stable — the guard itself remains.
 
+### 1c. TinyTTF cache backend — linked list (`src/font/tiny_ttf/lv_tiny_ttf.c`)
+
+**Problem:** the launcher also saw an ESP32-P4 load fault while blending a
+TinyTTF A8 glyph mask. The crash occurred after glyph lookup, with the mask
+pointer already invalid. The dump alone cannot prove the RB cache caused that
+pointer corruption, but TinyTTF routes its glyph metrics, rendered glyphs, and
+kerning through the same RB cache backend implicated in the earlier faults.
+
+**Mitigation:** use LVGL's existing count-limited LRU linked-list backend for
+all three TinyTTF caches. The cache contents and limits are unchanged; lookup
+is linear rather than logarithmic, but the per-font cache is small enough for
+this UI. This removes RB-tree operations from TinyTTF without disabling its
+glyph bitmap cache or accented-font support.
+
 ---
 
 ## 2. Dead-source cleanup — `src/`
