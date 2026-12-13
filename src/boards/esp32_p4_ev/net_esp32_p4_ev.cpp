@@ -227,7 +227,7 @@ int hal_net_scan(hal_net_ap_t *out, int max) {
     snprintf(out[count].ssid, sizeof(out[count].ssid), "%s", ssid);
     out[count].rssi = rssi;
     out[count].channel = recs[i].primary;
-    out[count].open = (recs[count].authmode == WIFI_AUTH_OPEN);
+    out[count].open = (recs[i].authmode == WIFI_AUTH_OPEN);
     count++;
   }
   free(recs);
