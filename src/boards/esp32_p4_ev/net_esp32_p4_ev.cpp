@@ -21,6 +21,7 @@
 #include <time.h>
 
 #include "esp_event.h"
+#include "esp_crt_bundle.h"
 #include "esp_netif.h"
 #include "esp_netif_sntp.h"
 #include "esp_timer.h"
@@ -501,6 +502,7 @@ int hal_net_open(const char *host, uint16_t port, bool tls) {
     }
     esp_tls_cfg_t cfg = {};
     cfg.timeout_ms = 30000;
+    cfg.crt_bundle_attach = esp_crt_bundle_attach;
     if (esp_tls_conn_new_sync(host, (int)strlen(host), (int)port, &cfg, t) <= 0) {
       esp_tls_conn_destroy(t);
       s_socks[sock].used = false;
