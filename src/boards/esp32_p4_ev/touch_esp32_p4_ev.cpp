@@ -14,6 +14,9 @@
 
 #include <stdio.h>
 
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+
 #define GT911_REG_PRODUCT_ID 0x8140
 #define GT911_REG_STATUS     0x814E
 #define GT911_REG_POINTS     0x814F
@@ -45,22 +48,25 @@ bool hal_touch_init(void) {
   }
 
   static const uint8_t addrs[] = {0x5D, 0x14};
-  for (uint8_t addr : addrs) {
-    i2c_device_config_t dev_cfg = {};
-    dev_cfg.dev_addr_length = I2C_ADDR_BIT_LEN_7;
-    dev_cfg.device_address = addr;
-    dev_cfg.scl_speed_hz = 100000;
-    i2c_master_dev_handle_t dev = nullptr;
-    if (i2c_master_bus_add_device(bus, &dev_cfg, &dev) != ESP_OK) continue;
+  for (int attempt = 0; attempt < 15; attempt++) {
+    for (uint8_t addr : addrs) {
+      i2c_device_config_t dev_cfg = {};
+      dev_cfg.dev_addr_length = I2C_ADDR_BIT_LEN_7;
+      dev_cfg.device_address = addr;
+      dev_cfg.scl_speed_hz = 100000;
+      i2c_master_dev_handle_t dev = nullptr;
+      if (i2c_master_bus_add_device(bus, &dev_cfg, &dev) != ESP_OK) continue;
 
-    uint8_t id[4] = {};
-    if (gt_read(dev, GT911_REG_PRODUCT_ID, id, sizeof(id)) && id[0] == '9') {
-      s_dev = dev;
-      s_addr = addr;
-      snprintf(s_err, sizeof(s_err), "ok: GT911 at 0x%02X", addr);
-      return true;
+      uint8_t id[4] = {};
+      if (gt_read(dev, GT911_REG_PRODUCT_ID, id, sizeof(id)) && id[0] == '9') {
+        s_dev = dev;
+        s_addr = addr;
+        snprintf(s_err, sizeof(s_err), "ok: GT911 at 0x%02X", addr);
+        return true;
+      }
+      i2c_master_bus_rm_device(dev);
     }
-    i2c_master_bus_rm_device(dev);
+    vTaskDelay(pdMS_TO_TICKS(50));
   }
   snprintf(s_err, sizeof(s_err), "GT911 did not answer at 0x5D or 0x14");
   return false;

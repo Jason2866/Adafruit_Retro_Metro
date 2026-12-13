@@ -3,34 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 // Retro_Metro: the console. The launcher on the display, games from the SD
-// card, USB gamepads, sound on a MAX98357.
-//
-// Board: Tools > Board > Adafruit Metro ESP32-P4 (arduino-esp32 4.0.0 or
-// later), Partition Scheme "Default (6.25MB APP/3.43MB SPIFFS)", USB Mode
-// "Hardware CDC and JTAG", PSRAM Enabled. Press RESET after uploading.
-// Libraries: Retro Metro, and lvgl 9.6.0 from the Library Manager. With
-// arduino-cli, sketch.yaml has all of this: --profile metro_p4 (4.0.0), or
-// metro_p4_fast (3.3.11, full speed;
-// see the README). LVGL is configured by this sketch's build_opt.h (no
-// lv_conf.h to copy anywhere). Open Serial Monitor at 115200 for the log.
-//
-// Hardware: Pi Touch Display 2 on the DSI connector, a microSD card laid out
-// as extras/SD_CARD_LAYOUT.md, a USB gamepad on the USB-A port, the
-// MAX98357 on D2/D3/D4.
-//
-// This is the composition root: it does what the computer preview
-// (extras/tools/launcher_host/main.cpp) does, on the board's HALs.
-//
-//   core 0  USB host tasks, the I2S audio task, the card scan at boot
-//   core 1  the launcher task (LVGL, input, the launcher) and the game task
-//
-// THE SCREEN. LVGL draws the launcher landscape, 1280x720, into one canvas
-// in PSRAM (direct mode: only what changed is redrawn). When a refresh is
-// done, the PPA turns the whole canvas onto the panel's back framebuffer,
-// and the buffers swap at the panel's next frame. While a game plays, LVGL
-// is idle and the game task does the same with each game frame, scaled to
-// its place (src/video/rm_video_scale). The in-game menu is LVGL again,
-// over a still of the game.
+// card, USB gamepads and sound output via I2S.
 
 #include <Retro_Metro.h>
 #include <lvgl.h>
@@ -111,10 +84,10 @@ static void fatal(const char *what, const char *why) {
 
 // ---- The screen -----------------------------------------------------------------
 //
-// Pi Touch Display 2: LVGL draws a landscape RGB565 canvas; each refresh,
+// LVGL draws a landscape RGB565 canvas; each refresh,
 // the PPA turns what changed onto the portrait panel's back buffer.
 
-static uint16_t *g_canvas;  // the Pi display's: RM_SCREEN_W x RM_SCREEN_H, LVGL draws here
+static uint16_t *g_canvas;  // the canvas: RM_SCREEN_W x RM_SCREEN_H, LVGL draws here
 static bool g_panel_scaled; // non-1280x720 landscape panel (e.g. EV-Board 1024x600)
 static uint16_t g_disp_w = RM_SCREEN_W, g_disp_h = RM_SCREEN_H;  // logical-orientation panel size
 static uint16_t g_ui_dx = 0, g_ui_dy = 0, g_ui_dw = RM_SCREEN_W, g_ui_dh = RM_SCREEN_H;

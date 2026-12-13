@@ -29,6 +29,8 @@
 #include "lwip/netdb.h"
 #include "lwip/sockets.h"
 
+extern "C" int esp_hosted_init(void);
+
 namespace {
 
 const int MAX_SOCKS = 8;
@@ -136,6 +138,7 @@ bool hal_net_init(void) {
   }
 
   if (!s_wifi_started) {
+    esp_hosted_init();
     wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
     if (esp_wifi_init(&cfg) != ESP_OK) {
       return fail("ESP-Hosted Wi-Fi init failed (C6 not responding?)");
