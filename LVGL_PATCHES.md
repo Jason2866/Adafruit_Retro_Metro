@@ -96,3 +96,9 @@ CMake caches the file list. After adding/removing LVGL sources, delete
 
 - `include/lvgl/` (public headers) — untouched; feature guards still work.
 - No Kconfig defaults were changed for LVGL.
+
+---
+
+## 4. Deletions
+
+- All not espressif drivers and libraries
