@@ -14,6 +14,7 @@
 
 #include <cstring>
 #include <stdio.h>
+#include <string.h>
 
 #include "esp_attr.h"
 #include "freertos/FreeRTOS.h"
