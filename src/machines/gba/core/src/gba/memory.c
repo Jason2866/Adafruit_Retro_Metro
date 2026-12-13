@@ -21,6 +21,7 @@
 #ifdef MGBA_STANDALONE
 #include <esp_attr.h>
 #include <esp_heap_caps.h>
+#include <stdio.h>
 #define MGBA_HOT IRAM_ATTR
 #else
 #define MGBA_HOT
@@ -148,9 +149,11 @@ void GBAMemoryInit(struct GBA* gba) {
 	 * would retry INTERNAL first anyway. Check the largest free block up
 	 * front and go straight to PSRAM when internal RAM can't fit it. */
 	size_t iwram_free = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
-	if (iwram_free >= GBA_SIZE_IWRAM + 0x400) {
+	bool iwram_internal = iwram_free >= GBA_SIZE_IWRAM + 0x400;
+	if (iwram_internal) {
 		gba->memory.iwram = heap_caps_aligned_calloc(64, 1, GBA_SIZE_IWRAM,
 		                                             MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+		iwram_internal = gba->memory.iwram != NULL;
 	}
 	if (!gba->memory.iwram) {
 		gba->memory.iwram = heap_caps_aligned_calloc(64, 1, GBA_SIZE_IWRAM,
@@ -159,6 +162,8 @@ void GBAMemoryInit(struct GBA* gba) {
 	if (!gba->memory.iwram) {
 		gba->memory.iwram = anonymousMemoryMap(GBA_SIZE_IWRAM);
 	}
+	printf("gba: iwram %s (largest internal block %u KB)\n",
+	       iwram_internal ? "internal" : "PSRAM", (unsigned)(iwram_free / 1024));
 #else
 	gba->memory.wram = anonymousMemoryMap(GBA_SIZE_EWRAM + GBA_SIZE_IWRAM);
 	gba->memory.iwram = &gba->memory.wram[GBA_SIZE_EWRAM >> 2];
