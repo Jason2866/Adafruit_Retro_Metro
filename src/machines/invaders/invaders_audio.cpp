@@ -68,8 +68,8 @@ static sound_channel_t channels[MAX_CHANNELS];
 // with a video queue. This board has neither: audio is a task that may
 // block, and there is no queue to starve. The constraint is real and it is
 // board-specific.
-#if defined(ARDUINO_ARCH_ESP32)
-#include <Arduino.h>   // ps_malloc
+#if defined(ESP_PLATFORM)
+#include <esp_heap_caps.h>
 static uint8_t *pcm_ram = NULL;
 #define PCM_RAM_SIZE 90000u
 #else
@@ -78,7 +78,7 @@ static uint8_t pcm_ram[90000];
 #endif
 
 // Temp buffer for loading one WAV file at a time during init.
-#if defined(ARDUINO_ARCH_ESP32)
+#if defined(ESP_PLATFORM)
 static uint8_t *wav_load_buf = NULL;
 #define WAV_LOAD_BUF_SIZE 32768u
 #else
@@ -168,10 +168,10 @@ static void ARCADE_FAST_FUNC(fill_audio_buffer)(int32_t *buf, int count) {
 }
 
 int invaders_audio_load_samples(void) {
-#if defined(ARDUINO_ARCH_ESP32)
+#if defined(ESP_PLATFORM)
     if (!pcm_ram) {
-        pcm_ram      = (uint8_t *)ps_malloc(PCM_RAM_SIZE);
-        wav_load_buf = (uint8_t *)ps_malloc(WAV_LOAD_BUF_SIZE);
+        pcm_ram      = (uint8_t *)heap_caps_malloc(PCM_RAM_SIZE, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        wav_load_buf = (uint8_t *)heap_caps_malloc(WAV_LOAD_BUF_SIZE, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
         if (!pcm_ram || !wav_load_buf) return 0;   // no samples loaded
     }
 #endif

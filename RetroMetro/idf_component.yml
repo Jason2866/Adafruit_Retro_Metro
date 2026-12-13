@@ -1,6 +1,15 @@
 dependencies:
   # Required IDF version
   idf: ">=5.5"
+  espressif/esp_wifi_remote:
+    version: "==1.6.5"
+    rules:
+      - if: target in [esp32p4]
+  espressif/esp_hosted:
+    version: "==2.13.1"
+    require: private
+    rules:
+      - if: target in [esp32p4]
   espressif/usb:
     git: https://github.com/espressif/esp-usb.git
     path: host/usb

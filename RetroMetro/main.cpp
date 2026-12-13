@@ -22,7 +22,7 @@
 // (extras/tools/launcher_host/main.cpp) does, on the board's HALs.
 //
 //   core 0  USB host tasks, the I2S audio task, the card scan at boot
-//   core 1  the Arduino loop (LVGL, input, the launcher) and the game task
+//   core 1  the launcher task (LVGL, input, the launcher) and the game task
 //
 // THE SCREEN. LVGL draws the launcher landscape, 1280x720, into one canvas
 // in PSRAM (direct mode: only what changed is redrawn). When a refresh is
@@ -36,11 +36,18 @@
 #include <lvgl.h>
 #include "lvgl_private.h"  // lv_image_cache_drop()
 
-#include <SD_MMC.h>
 #include <esp_heap_caps.h>
+#include <esp_system.h>
+#include <esp_timer.h>
+#include <esp_vfs_fat.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
+#include <freertos/task.h>
 #if __has_include("freertos/idf_additions.h")
 #include "freertos/idf_additions.h"
 #endif
+#include <stdio.h>
+#include <string.h>
 #include <sys/stat.h>
 #include <sys/time.h>
 
@@ -71,9 +78,9 @@
 #include "video/rm_fps_overlay.h"
 #include "video/rm_video_scale.h"
 
-// The Arduino loop runs LVGL and the launcher. Its 8 KB default overflowed
-// on the board (inside printf, under LVGL's drawing and logging).
-SET_LOOP_TASK_STACK_SIZE(24 * 1024);
+static inline uint32_t rm_millis() { return (uint32_t)(esp_timer_get_time() / 1000ULL); }
+static inline uint32_t rm_micros() { return (uint32_t)esp_timer_get_time(); }
+static inline void rm_delay(uint32_t ms) { vTaskDelay(pdMS_TO_TICKS(ms)); }
 
 static const char *CARD = HAL_STORAGE_ROOT;  // "/sdcard"
 static const char *ART = "A:";               // LVGL's stdio driver: "A:/sdcard/..."
@@ -93,13 +100,12 @@ static const uint32_t NET_STACK = 8192;   // the Wi-Fi manager (src/net/rm_net.c
 static_assert(LAUNCHER_A == RM_BTN_A && LAUNCHER_START == RM_BTN_START && LAUNCHER_HOME == RM_BTN_MENU,
               "launcher and machine button bits differ");
 
-static void log_line(const char *line) { Serial.println(line); }
+static void log_line(const char *line) { printf("%s\n", line); }
 
 // Halts with a message on the serial log (and the screen, if it's up).
 static void fatal(const char *what, const char *why) {
   printf("FAILED: %s: %s\n", what, why);
-  Serial.printf("FAILED: %s: %s\n", what, why);
-  for (;;) delay(1000);
+  for (;;) rm_delay(1000);
 }
 
 // ---- The screen -----------------------------------------------------------------
@@ -141,9 +147,9 @@ static void flush_cb(lv_display_t *d, const lv_area_t *a, uint8_t *) {
   area_join(&g_dirty, &g_have_dirty, a);
   // The canvas is whole after the last area of a refresh.
   if (lv_display_flush_is_last(d)) {
-    uint32_t t0 = micros();
+    uint32_t t0 = rm_micros();
     hal_display_back_ready();  // the last switch done: the back buffer is free
-    uint32_t t1 = micros();
+    uint32_t t1 = rm_micros();
     if (g_panel_scaled) {
       hal_blit_rgb565(g_canvas, RM_SCREEN_W, RM_SCREEN_H, 0, 0, RM_SCREEN_W, RM_SCREEN_H,
                       hal_display_back_buffer(), g_ui_dx, g_ui_dy, g_ui_dw, g_ui_dh);
@@ -155,7 +161,7 @@ static void flush_cb(lv_display_t *d, const lv_area_t *a, uint8_t *) {
       hal_blit_rgb565(g_canvas, RM_SCREEN_W, RM_SCREEN_H, box.x1, box.y1, lv_area_get_width(&box), lv_area_get_height(&box),
                       hal_display_back_buffer(), box.x1, box.y1, lv_area_get_width(&box), lv_area_get_height(&box));
     }
-    uint32_t t2 = micros();
+    uint32_t t2 = rm_micros();
     hal_display_swap_begin();  // LVGL draws on while the panel switches
     g_dirty_prev = g_dirty;
     g_have_prev = g_have_dirty;
@@ -168,12 +174,12 @@ static void flush_cb(lv_display_t *d, const lv_area_t *a, uint8_t *) {
   lv_display_flush_ready(d);
 }
 
-static uint32_t tick_ms() { return millis(); }
+static uint32_t tick_ms() { return rm_millis(); }
 static void present_idle();  // a game's frames go on screen from their own task (below)
 
 static void screen_begin() {
   if (!hal_display_init()) fatal("display", hal_display_last_error());
-  Serial.printf("display: %s, %ux%u native\n", hal_display_name(), hal_display_width(), hal_display_height());
+  printf("display: %s, %ux%u native\n", hal_display_name(), hal_display_width(), hal_display_height());
   if (!hal_blit_init()) fatal("PPA", hal_blit_last_error());
   g_panel_scaled = !hal_display_rotated() &&
                    (hal_display_width() != RM_SCREEN_W || hal_display_height() != RM_SCREEN_H);
@@ -202,13 +208,13 @@ static void screen_begin() {
       d,
       [](lv_event_t *e) {
         (void)e;
-        g_ft.start = micros();
+        g_ft.start = rm_micros();
         present_idle();  // a game's last frame may still be going on screen
       },
       LV_EVENT_REFR_START, nullptr);
   hal_display_set_backlight((uint8_t)rm_settings_get("system.brightness"));
   hal_touch_init();
-  Serial.printf("touch: %s\n", hal_touch_last_error());
+  printf("touch: %s\n", hal_touch_last_error());
 }
 
 // ---- Input: every USB pad, by position, through the Button layout ----------------
@@ -347,7 +353,7 @@ static void present_now(const uint16_t *frame, const rm_video_format_t *fmt, con
     rm_fps_shown();
     if (rm_settings_get("game.show_fps")) {  // "Show frame rate": over the picture's top-left corner
       uint16_t w, h;
-      if (const uint16_t *img = rm_fps_image(millis(), &w, &h))
+      if (const uint16_t *img = rm_fps_image(rm_millis(), &w, &h))
         hal_blit_rgb565(img, w, h, 0, 0, w, h, fb, dst_x + RM_FPS_MARGIN, dst_y + RM_FPS_MARGIN, w, h);
     }
     // The switch completes at the panel's next frame, while the game emulates
@@ -378,9 +384,9 @@ static struct {
 static void presenter_task(void *) {
   for (;;) {
     xSemaphoreTake(g_psem, portMAX_DELAY);
-    uint32_t t0 = micros();
+    uint32_t t0 = rm_micros();
     present_now(g_stage, &g_job.fmt, &g_job.rect, g_job.refit);
-    g_gt_present_us += micros() - t0;
+    g_gt_present_us += rm_micros() - t0;
     g_gt_frames++;
     g_pbusy = false;
   }
@@ -392,17 +398,17 @@ static void present_idle() {
 }
 
 static const rm_game_platform_t g_game_platform = {
-  [](void *) { return (uint32_t)millis(); },
+  [](void *) { return (uint32_t)rm_millis(); },
   // Present, on the game task: handed to the presenter (or done here when
   // there's no staging buffer).
   [](const uint16_t *frame, const rm_video_format_t *fmt, const rm_video_rect_t *r, bool refit, void *) {
     size_t bytes = (size_t)fmt->w * fmt->h * 2;
     if (!g_stage || !g_psem || bytes > STAGE_CAP) {
       present_idle();
-      uint32_t t0 = micros();
+      uint32_t t0 = rm_micros();
       present_now(frame, fmt, r, refit || g_pending_refit);
       g_pending_refit = false;
-      g_gt_present_us += micros() - t0;
+      g_gt_present_us += rm_micros() - t0;
       g_gt_frames++;
       g_s.frame = frame;
       g_s.fmt = *fmt;
@@ -442,7 +448,7 @@ static void game_task(void *) {
   for (;;) {
     if (++heap_log_count >= 1200) {  // ~every 6 s at the 200 Hz tick
       heap_log_count = 0;
-      Serial.printf("heap game: internal free %u KB (min %u KB), PSRAM free %u KB (min %u KB)\n",
+      printf("heap game: internal free %u KB (min %u KB), PSRAM free %u KB (min %u KB)\n",
                     (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
                     (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
                     (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024),
@@ -466,7 +472,7 @@ static void choose_bezel() {
   if (r == 1) {
     g_s.has_bezel = true;
     rm_game_set_viewport(b.x, b.y, b.w, b.h);
-    Serial.printf("bezel: %s, window %ux%u at %u,%u\n", b.png, b.w, b.h, b.x, b.y);
+    printf("bezel: %s, window %ux%u at %u,%u\n", b.png, b.w, b.h, b.x, b.y);
     return;
   }
   // A 1920x1080 bezel takes more memory to convert than the board has
@@ -474,8 +480,8 @@ static void choose_bezel() {
   char cached[256];
   launcher_bezel_cache_file(b.png, cached, sizeof(cached));
   if (r == 0)
-    Serial.printf("bezel: %s isn't prepared: no %s (run launcher_host <card> --prepare on a computer)\n", b.png, cached);
-  else Serial.printf("bezel: couldn't read the prepared %s\n", b.png);
+    printf("bezel: %s isn't prepared: no %s (run launcher_host <card> --prepare on a computer)\n", b.png, cached);
+  else printf("bezel: couldn't read the prepared %s\n", b.png);
   rm_game_set_viewport(0, 0, 0, 0);
 }
 
@@ -512,7 +518,7 @@ static bool game_start_now(const rm_system_t *sys, const rm_entry_t *entry, char
   // The launcher's cached pictures (covers, up to LV_CACHE_DEF_SIZE) give
   // their PSRAM to the game; they're decoded again afterwards.
   auto psram = [](const char *when) {
-    Serial.printf("mem %s: PSRAM %u KB free (largest block %u KB)\n", when,
+    printf("mem %s: PSRAM %u KB free (largest block %u KB)\n", when,
                   (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024),
                   (unsigned)(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) / 1024));
   };
@@ -558,7 +564,7 @@ static bool game_start_now(const rm_system_t *sys, const rm_entry_t *entry, char
   g_s.img = lv_image_create(g_s.layer);
   lv_image_set_src(g_s.img, &g_s.dsc);
   const rm_machine_t *m = rm_game_machine();
-  Serial.printf("game: %s (%s, %s)\n", path, m->name, m->info());
+  printf("game: %s (%s, %s)\n", path, m->name, m->info());
   printf("free heap: internal %u KB (min %u KB), PSRAM %u KB\n",
          (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
          (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
@@ -617,7 +623,7 @@ static void game_stop() {  // the UI owns the game (from the in-game menu)
   lv_obj_invalidate(lv_screen_active());  // the launcher, whole, over the last game frame...
   g_have_prev = false;                    // ...into both framebuffers
   g_wait_release = true;
-  Serial.println("game: stopped");
+  printf("%s\n", "game: stopped");
   rm_scrape_pause(false);
 }
 
@@ -625,13 +631,13 @@ static bool game_action(const char *id) {
   char note[64];
   switch (rm_game_action(id, note, sizeof(note))) {
     case RM_GAME_ACTION_DONE:
-      Serial.printf("game: %s\n", note);
+      printf("game: %s\n", note);
       // Saving and loading say so for a moment ("Saved to slot 2"), over the
       // paused game, then it resumes by itself: a tester couldn't tell
       // whether a save had happened.
       if (!strcmp(id, "game.save") || !strcmp(id, "game.load")) {
         lv_obj_t *n = show_note(lv_layer_top(), note);
-        delay(1000);
+        rm_delay(1000);
         lv_obj_delete(n);
       }
       launcher_game_menu_close();  // back to the game, which resumes
@@ -705,18 +711,18 @@ static bool on_action(const char *id, void *) {
     rm_audio_ring_set_volume(rm_audio_ring_volume_for_percent(rm_settings_get("sound.volume")));
     rm_audio_ring_restart();
     static int16_t buf[RM_AUDIO_RING_MAX_FRAME];
-    uint32_t n, t0 = millis();
+    uint32_t n, t0 = rm_millis();
     for (uint32_t f = 0; (n = rm_audio_test_tone_frame(f, RM_GAME_SAMPLE_RATE, buf, RM_AUDIO_RING_MAX_FRAME)); f++) {
       rm_audio_ring_push(buf, n);
-      while (millis() - t0 < (f + 1) * 1000 / 60) delay(1);
+      while (rm_millis() - t0 < (f + 1) * 1000 / 60) rm_delay(1);
     }
-    delay(80);  // the ring's last ~32 ms play out
+    rm_delay(80);  // the ring's last ~32 ms play out
     rm_audio_ring_pause();
     return true;
   }
   if (!strcmp(id, "restart")) {
     rm_settings_save();
-    delay(100);
+    rm_delay(100);
     esp_restart();
   }
   return false;
@@ -733,8 +739,12 @@ static bool on_info(const char *id, char *out, size_t cap, void *) {
   if (!strcmp(id, "version")) return snprintf(out, cap, "%s", RETRO_METRO_VERSION), true;
   if (!strcmp(id, "hardware")) return snprintf(out, cap, "Metro ESP32-P4, %s", hal_display_name()), true;
   if (!strcmp(id, "storage")) {
-    double total = SD_MMC.totalBytes() / 1e9, used = SD_MMC.usedBytes() / 1e9;
-    return snprintf(out, cap, "%.1f GB free of %.1f GB", total - used, total), true;
+    uint64_t total_bytes = 0, free_bytes = 0;
+    if (esp_vfs_fat_info(CARD, &total_bytes, &free_bytes) == ESP_OK && total_bytes > 0) {
+      double total = total_bytes / 1e9, free_gb = free_bytes / 1e9;
+      return snprintf(out, cap, "%.1f GB free of %.1f GB", free_gb, total), true;
+    }
+    return snprintf(out, cap, "unavailable"), true;
   }
   return false;
 }
@@ -771,41 +781,37 @@ static void splash_and_scan() {
   if (xTaskCreatePinnedToCore(scan_task, "rm_scan", SCAN_STACK, nullptr, 2, nullptr, 0) != pdPASS)
 #endif
     fatal("scan", "couldn't start the scan task");
-  uint32_t t0 = millis();
+  uint32_t t0 = rm_millis();
   size_t n = 0;
   char line[128];
   for (;;) {
     bool done = rm_catalog_job_done(&n);
     if (rm_catalog_job_status(line, sizeof(line))) {
-      Serial.println(line);
+      printf("%s\n", line);
       char status[96];
       snprintf(status, sizeof(status), "SCANNING  %.80s", line);
       launcher_splash_status(status);
     }
     if (done) break;
     lv_timer_handler();
-    delay(5);
+    rm_delay(5);
   }
-  Serial.printf("catalog: %u systems in %lu ms\n", (unsigned)n, (unsigned long)(millis() - t0));
-  if (!n) Serial.printf("catalog: %s\n", rm_catalog_error());
+  printf("catalog: %u systems in %lu ms\n", (unsigned)n, (unsigned long)(rm_millis() - t0));
+  if (!n) printf("catalog: %s\n", rm_catalog_error());
   launcher_art_begin(CARD);
-  t0 = millis();
+  t0 = rm_millis();
   while (launcher_art_step()) lv_timer_handler();
   if (launcher_art_built())
-    Serial.printf("art cache: %u pictures in %lu ms\n", (unsigned)launcher_art_built(), (unsigned long)(millis() - t0));
+    printf("art cache: %u pictures in %lu ms\n", (unsigned)launcher_art_built(), (unsigned long)(rm_millis() - t0));
   launcher_splash_status("READY");
   while (!launcher_splash_ready()) {
     lv_timer_handler();
-    delay(5);
+    rm_delay(5);
   }
 }
 
-void setup() {
-  Serial.begin(115200);
-  uint32_t t = millis();
-  while (!Serial && millis() - t < 2000) delay(10);
-  Serial.setTxTimeoutMs(0);  // never block on an unread port (DEVNOTES #12)
-  Serial.printf("\nRetro_Metro %s\n", RETRO_METRO_VERSION);
+static void app_setup() {
+  printf("\nRetro_Metro %s\n", RETRO_METRO_VERSION);
 
   if (!hal_storage_mount(true)) fatal("SD card", hal_storage_last_error());
   rm_theme_scan(CARD, log_line);
@@ -820,14 +826,14 @@ void setup() {
 
   // Sound out first, then any game (DEVNOTES #39).
   rm_audio_ring_init(RM_AUDIO_RING_TARGET_DEFAULT);
-  if (!hal_audio_init(RM_GAME_SAMPLE_RATE)) Serial.printf("audio: %s (playing silently)\n", hal_audio_last_error());
-  else Serial.printf("audio: %s\n", hal_audio_last_error());
-  if (!hal_gamepad_init(log_line)) Serial.printf("gamepads: %s\n", hal_gamepad_last_error());
+  if (!hal_audio_init(RM_GAME_SAMPLE_RATE)) printf("audio: %s (playing silently)\n", hal_audio_last_error());
+  else printf("audio: %s\n", hal_audio_last_error());
+  if (!hal_gamepad_init(log_line)) printf("gamepads: %s\n", hal_gamepad_last_error());
 
 #ifdef RM_BOARD_ESP32_P4_EV
   // Init ESP-Hosted SDIO after SD_MMC/Display/Audio/USB, but BEFORE game_task (32 KB)
   // and splash_and_scan() fragment internal DMA RAM.
-  if (!hal_net_init()) Serial.printf("wifi pre-init: %s\n", hal_net_last_error());
+  if (!hal_net_init()) printf("wifi pre-init: %s\n", hal_net_last_error());
 #endif
 
   // Wi-Fi: the C6 running AirLift firmware does the networking (DEVNOTES
@@ -835,13 +841,11 @@ void setup() {
   rm_net_begin(CARD);
   rm_scrape_begin(CARD);
   rm_web_begin(CARD, [](uint64_t *total, uint64_t *free_bytes) {
-    *total = SD_MMC.totalBytes();
-    *free_bytes = *total - SD_MMC.usedBytes();
-    return *total != 0;
+    return esp_vfs_fat_info(CARD, total, free_bytes) == ESP_OK && *total != 0;
   });
-  rm_web_set_log([](const char *line) { Serial.println(line); });
+  rm_web_set_log([](const char *line) { printf("%s\n", line); });
   rm_net_web(rm_settings_get("net.web") != 0);
-  rm_net_set_log([](const char *line) { Serial.println(line); });
+  rm_net_set_log([](const char *line) { printf("%s\n", line); });
   rm_net_set_clock([](int64_t when) {  // the board's clock: localtime(), and the SD card's file times
     struct timeval tv = {(time_t)when, 0};
     settimeofday(&tv, nullptr);
@@ -854,7 +858,7 @@ void setup() {
 #endif
   if (net_ok == pdPASS)
     rm_net_enable(rm_settings_get("net.wifi") != 0);
-  else Serial.println("wifi: couldn't start its task");
+  else printf("%s\n", "wifi: couldn't start its task");
   // No MALLOC_CAP_SPIRAM: the game task's stack must stay in internal RAM
   // (see GAME_STACK above); only ~42 KB are free there while gaming.
   // Prio 5 on core 1: the emulator must never queue behind the Arduino
@@ -875,7 +879,7 @@ void setup() {
 
   splash_and_scan();
   launcher_create(ART, &g_platform);
-  Serial.printf("ready: free internal %u KB, PSRAM %u KB\n",
+  printf("ready: free internal %u KB, PSRAM %u KB\n",
                 (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
                 (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
 }
@@ -883,8 +887,8 @@ void setup() {
 // Every 10 s, for bring-up: free and lowest-ever internal RAM, free PSRAM.
 static void log_memory() {
   static uint32_t last;
-  if (millis() - last < 10000) return;
-  last = millis();
+  if (rm_millis() - last < 10000) return;
+  last = rm_millis();
   // Not the largest free block: heap_caps_get_largest_free_block() walks the
   // whole heap with interrupts off on this core, and in a game (a fragmented
   // PSRAM heap) that held off the display's frame interrupt: the 7" flashed
@@ -919,14 +923,34 @@ static void log_memory() {
   }
 }
 
-void loop() {
+static void app_loop() {
   log_memory();
-  uint32_t now = millis();
+  uint32_t now = rm_millis();
   drive(pads_held() | touch_held(now), now);
   if (rm_game_runner_playing()) {
-    delay(4);  // the game task has the screen; LVGL sleeps
+    rm_delay(4);  // the game task has the screen; LVGL sleeps
     return;
   }
   uint32_t next = lv_timer_handler();
-  delay(next < 5 ? next : 5);
+  rm_delay(next < 5 ? next : 5);
+}
+
+static void launcher_task(void *) {
+  app_setup();
+  for (;;) {
+    app_loop();
+  }
+}
+
+extern "C" void app_main(void) {
+  static const uint32_t LAUNCHER_STACK = 24 * 1024;
+#if defined(CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY)
+  BaseType_t ok = xTaskCreatePinnedToCoreWithCaps(launcher_task, "rm_launcher", LAUNCHER_STACK, nullptr, 1, nullptr, 1,
+                                                  MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+#else
+  BaseType_t ok = xTaskCreatePinnedToCore(launcher_task, "rm_launcher", LAUNCHER_STACK, nullptr, 1, nullptr, 1);
+#endif
+  if (ok != pdPASS) {
+    printf("FAILED: launcher: couldn't start launcher task\n");
+  }
 }

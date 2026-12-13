@@ -29,31 +29,20 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#if defined(ARDUINO_ARCH_ESP32)
-#include <stdbool.h>  // esp32-hal-psram.h needs it in C files
-#include <esp32-hal-psram.h>
+#if defined(ESP_PLATFORM)
 #include <esp_heap_caps.h>
 #include <esp_rom_sys.h>
 #endif
 
-// THE ALLOCATIONS RUN BEFORE ARDUINO ADDS PSRAM TO THE HEAP. The Arduino core
-// brings the PSRAM chip up at system init (psramInit(), before the
-// constructors) but adds it to the heap only in initArduino(), after them
-// (psramAddToHeap()). So the first allocation here adds it: when the heap
-// has no PSRAM yet and the chip is up. initArduino()'s own add then finds
-// the region already there and is refused (its log_e is silent at the
-// default core debug level). Found on the board: without this, every
-// array fell back to internal RAM and the first big one aborted at boot.
 static inline void *rm_psram_calloc(size_t size, const char *name) {
   void *p = NULL;
-#if defined(ARDUINO_ARCH_ESP32)
-  if (heap_caps_get_total_size(MALLOC_CAP_SPIRAM) == 0 && psramFound()) psramAddToHeap();
+#if defined(ESP_PLATFORM)
   p = heap_caps_calloc(1, size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
 #endif
   if (!p) p = calloc(1, size);
   if (!p) {
-#if defined(ARDUINO_ARCH_ESP32)
-    esp_rom_printf("rm_psram: no memory for %s (%u bytes)\n", name, (unsigned)size);  // before Serial exists
+#if defined(ESP_PLATFORM)
+    esp_rom_printf("rm_psram: no memory for %s (%u bytes)\n", name, (unsigned)size);  // before stdio exists
 #else
     printf("rm_psram: no memory for %s (%u bytes)\n", name, (unsigned)size);
 #endif

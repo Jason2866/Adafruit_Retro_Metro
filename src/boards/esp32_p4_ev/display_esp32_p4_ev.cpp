@@ -13,8 +13,11 @@
 
 #include "hal/rm_hal_display.h"
 
-#include <Arduino.h>
+#include <stdio.h>
+#include <string.h>
 
+#include "driver/gpio.h"
+#include "driver/ledc.h"
 #include "esp_cache.h"
 #include "esp_idf_version.h"
 #include "esp_lcd_mipi_dsi.h"
@@ -23,6 +26,7 @@
 #include "esp_ldo_regulator.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
+#include "freertos/task.h"
 
 #define EK79007_DPI_CLOCK_MHZ 52.0f
 #define EK79007_LANE_MBPS     1000.0f
@@ -72,21 +76,24 @@ const dsi_cmd_t k_ek79007_init[] = {
 };
 
 bool ek79007_init(esp_lcd_panel_io_handle_t io) {
-  pinMode(EV_P4_DSI_RESET, OUTPUT);
-  digitalWrite(EV_P4_DSI_RESET, LOW);
-  delay(10);
-  digitalWrite(EV_P4_DSI_RESET, HIGH);
-  delay(120);
+  gpio_config_t rst_cfg = {};
+  rst_cfg.pin_bit_mask = 1ULL << EV_P4_DSI_RESET;
+  rst_cfg.mode = GPIO_MODE_OUTPUT;
+  gpio_config(&rst_cfg);
+  gpio_set_level((gpio_num_t)EV_P4_DSI_RESET, 0);
+  vTaskDelay(pdMS_TO_TICKS(10));
+  gpio_set_level((gpio_num_t)EV_P4_DSI_RESET, 1);
+  vTaskDelay(pdMS_TO_TICKS(120));
 
   for (size_t i = 0; i < sizeof(k_ek79007_init) / sizeof(k_ek79007_init[0]); i++) {
     esp_err_t err = esp_lcd_panel_io_tx_param(io, k_ek79007_init[i].cmd, &k_ek79007_init[i].data, 1);
     if (err != ESP_OK) return false;
-    if (k_ek79007_init[i].delay_ms) delay(k_ek79007_init[i].delay_ms);
+    if (k_ek79007_init[i].delay_ms) vTaskDelay(pdMS_TO_TICKS(k_ek79007_init[i].delay_ms));
   }
   if (esp_lcd_panel_io_tx_param(io, 0x11, nullptr, 0) != ESP_OK) return false;  // Sleep Out
-  delay(120);
+  vTaskDelay(pdMS_TO_TICKS(120));
   if (esp_lcd_panel_io_tx_param(io, 0x29, nullptr, 0) != ESP_OK) return false;  // Display On
-  delay(20);
+  vTaskDelay(pdMS_TO_TICKS(20));
   return true;
 }
 
@@ -176,7 +183,22 @@ bool hal_display_init(void) {
   err = esp_lcd_dpi_panel_register_event_callbacks(s_panel, &cbs, nullptr);
   if (err != ESP_OK) return fail("refresh callback", err);
 
-  ledcAttach(EV_P4_DSI_BACKLIGHT, 5000, 8);
+  ledc_timer_config_t bl_timer = {};
+  bl_timer.speed_mode = LEDC_LOW_SPEED_MODE;
+  bl_timer.duty_resolution = LEDC_TIMER_8_BIT;
+  bl_timer.timer_num = LEDC_TIMER_0;
+  bl_timer.freq_hz = 5000;
+  bl_timer.clk_cfg = LEDC_AUTO_CLK;
+  ledc_timer_config(&bl_timer);
+
+  ledc_channel_config_t bl_chan = {};
+  bl_chan.gpio_num = EV_P4_DSI_BACKLIGHT;
+  bl_chan.speed_mode = LEDC_LOW_SPEED_MODE;
+  bl_chan.channel = LEDC_CHANNEL_0;
+  bl_chan.timer_sel = LEDC_TIMER_0;
+  bl_chan.duty = 0;
+  bl_chan.hpoint = 0;
+  ledc_channel_config(&bl_chan);
   hal_display_set_backlight(100);
   snprintf(s_err, sizeof(s_err), "ok");
   return true;
@@ -223,7 +245,9 @@ void hal_display_swap(void) {
 
 void hal_display_set_backlight(uint8_t percent) {
   if (percent > 100) percent = 100;
-  ledcWrite(EV_P4_DSI_BACKLIGHT, (uint32_t)((percent * 255 + 50) / 100));
+  uint32_t duty = (uint32_t)((percent * 255 + 50) / 100);
+  ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, duty);
+  ledc_update_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0);
 }
 
 void hal_display_test_pattern(bool on) {

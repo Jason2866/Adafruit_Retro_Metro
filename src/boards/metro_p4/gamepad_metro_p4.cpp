@@ -21,14 +21,17 @@
 #include "boards/board_config.h"
 #include "input/usb_gamepad_decode.h"
 
-#include <Arduino.h>
 #include <stdarg.h>
 #include <string.h>
 
+#include "driver/gpio.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "usb/usb_host.h"
 #include "usb/usb_helpers.h"
+
+static inline uint32_t gp_millis(void) { return (uint32_t)(esp_timer_get_time() / 1000ULL); }
 
 #define HID_DESC_TYPE_HID    0x21
 #define HID_DESC_TYPE_REPORT 0x22
@@ -351,7 +354,7 @@ static void begin_close(usb_device_handle_t dev) {
     pad_t *p = &s_pads[i];
     if (!p->used || p->dev != dev || p->closing) continue;
     p->closing = true;
-    p->close_start_ms = millis();
+    p->close_start_ms = gp_millis();
     portENTER_CRITICAL(&s_lock);
     p->st.connected = false;
     portEXIT_CRITICAL(&s_lock);
@@ -376,7 +379,7 @@ static void finish_closes(void) {
     pad_t *p = &s_pads[i];
     if (!p->used || !p->closing) continue;
     bool busy = p->in_busy || p->ctrl_busy || p->out_busy;
-    bool timed_out = millis() - p->close_start_ms >= CLOSE_TIMEOUT_MS;
+    bool timed_out = gp_millis() - p->close_start_ms >= CLOSE_TIMEOUT_MS;
     if (busy && !timed_out) continue;
     if (busy) {
       logf_("[usb] slot %d: transfer never returned (IN %d, ctrl %d); closing anyway", i,
@@ -410,8 +413,8 @@ static void finish_closes(void) {
 static void log_device_count(void) {
   static int last = -1;
   static uint32_t last_ms = 0;
-  if (millis() - last_ms < 500) return;
-  last_ms = millis();
+  if (gp_millis() - last_ms < 500) return;
+  last_ms = gp_millis();
   usb_host_lib_info_t info;
   if (usb_host_lib_info(&info) != ESP_OK) return;
   if (info.num_devices != last) {
@@ -473,8 +476,11 @@ bool hal_gamepad_init(hal_gamepad_log_fn log) {
 #ifdef RM_USB_HOST_POWER_PIN
   // VBUS for the USB-A port. ASSUMPTION: GPIO14 is an active-HIGH enable
   // for the port's power switch / boost (DEVNOTES #11).
-  pinMode(RM_USB_HOST_POWER_PIN, OUTPUT);
-  digitalWrite(RM_USB_HOST_POWER_PIN, HIGH);
+  gpio_config_t pwr_cfg = {};
+  pwr_cfg.pin_bit_mask = 1ULL << RM_USB_HOST_POWER_PIN;
+  pwr_cfg.mode = GPIO_MODE_OUTPUT;
+  gpio_config(&pwr_cfg);
+  gpio_set_level((gpio_num_t)RM_USB_HOST_POWER_PIN, 1);
 #endif
 
   usb_host_config_t cfg = {};

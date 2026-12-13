@@ -16,10 +16,10 @@
 #include "hal/arcade_hal_audio.h"
 #include "hal/arcade_hal_storage.h"
 #include "hal/arcade_hal_input.h"
-#include <Arduino.h> // micros(), for the cost breakdown below
+#include <esp_timer.h> // ((uint32_t)esp_timer_get_time()), for the cost breakdown below
 
 // THE COST BREAKDOWN IS OFF BY DEFAULT, and that is not laziness -- it costs
-// about 1,300 micros() calls per frame (three per scanline plus two per
+// about 1,300 ((uint32_t)esp_timer_get_time()) calls per frame (three per scanline plus two per
 // submitted one), which measured ~0.8ms of a 16.66ms budget on device. It
 // was indispensable for finding where this port's time went (DEVNOTES.md
 // #59/#60) and it stays in the tree for next time, but leaving it enabled
@@ -32,8 +32,8 @@
 #endif
 
 #if BTIME_COST_PROFILING
-#define COST_NOW() micros()
-#define COST_ADD(acc, t0) do { (acc) += micros() - (t0); } while (0)
+#define COST_NOW() ((uint32_t)esp_timer_get_time())
+#define COST_ADD(acc, t0) do { (acc) += ((uint32_t)esp_timer_get_time()) - (t0); } while (0)
 #else
 #define COST_NOW() 0u
 #define COST_ADD(acc, t0) do { (void)(t0); } while (0)

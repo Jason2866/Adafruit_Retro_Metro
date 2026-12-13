@@ -14,7 +14,7 @@
     }
   ],
   "license": "MIT",
-  "frameworks": "arduino",
+  "frameworks": "espidf",
   "platforms": "espressif32",
   "headers": "Retro_Metro.h",
   "build": {

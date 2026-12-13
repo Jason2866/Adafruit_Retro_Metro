@@ -24,9 +24,10 @@
 #include "hal/rm_hal_display.h"
 #include "hal/rm_hal_touch.h"
 #include "boards/metro_p4/pi_display2/pi_display2.h"
+#include "boards/rm_i2c.h"
 
-#include <Arduino.h>
-#include <Wire.h>
+#include <stdio.h>
+#include <string.h>
 
 #include "esp_cache.h"
 #include "esp_idf_version.h"
@@ -74,7 +75,9 @@ bool hal_display_init(void) {
   if (s_panel) return true;
 
   // 1. Find the display on the shared bus.
-  Wire.begin(METRO_P4_I2C_SDA, METRO_P4_I2C_SCL, 100000);
+  if (!rm_i2c_bus(METRO_P4_I2C_SDA, METRO_P4_I2C_SCL)) {
+    return fail("I2C bus init failed", ESP_OK);
+  }
   uint8_t raw_id = 0;
   s_model = pd2_detect(&raw_id);
   if (s_model == PD2_UNSUPPORTED) {

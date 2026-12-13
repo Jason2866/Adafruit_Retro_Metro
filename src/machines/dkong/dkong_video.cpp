@@ -54,7 +54,7 @@ uint8_t dkong_color_prom[DKONG_COLOR_PROM_SIZE];
 // SRAM and buys a table lookup per pixel instead of two planar bit
 // extractions -- the same trade ArcadeMachine_Pacman makes, and lever 2 in
 // the port playbook.
-#if defined(ARDUINO_ARCH_ESP32)
+#if defined(ESP_PLATFORM)
 static uint8_t (*tile_pixels)[8][8];
 #else
 static uint8_t tile_pixels[256][8][8];    // [code][x][y]
@@ -62,8 +62,8 @@ static uint8_t tile_pixels[256][8][8];    // [code][x][y]
 // Decoded graphics caches in PSRAM on ESP32 -- 32,768 + 16,384 bytes against
 // a 124,580-byte static-data segment. Written once, read constantly: the
 // profile PSRAM suits, and measured on Galaga as costing within 1%.
-#if defined(ARDUINO_ARCH_ESP32)
-#include <Arduino.h>   // ps_malloc
+#if defined(ESP_PLATFORM)
+#include <esp_heap_caps.h>
 static uint8_t (*sprite_pixels)[16][16];   // [code][x][y]
 #else
 static uint8_t sprite_pixels[128][16][16]; // [code][x][y]
@@ -263,10 +263,10 @@ static void decode_sprites(void) {
 }
 
 void dkong_video_build_caches(void) {
-#if defined(ARDUINO_ARCH_ESP32)
+#if defined(ESP_PLATFORM)
     if (!sprite_pixels) {
-        sprite_pixels = (uint8_t (*)[16][16])ps_malloc(128u * 16u * 16u);
-        tile_pixels   = (uint8_t (*)[8][8])  ps_malloc(256u * 8u * 8u);
+        sprite_pixels = (uint8_t (*)[16][16])heap_caps_malloc(128u * 16u * 16u, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        tile_pixels   = (uint8_t (*)[8][8])  heap_caps_malloc(256u * 8u * 8u, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     }
 #endif
     build_palette();
@@ -368,9 +368,9 @@ static void render_native_row(const dkong_system *sys, uint32_t native_y, uint16
 }
 
 #if defined(DKONG_COST_TRACE) && (defined(ARDUINO_ARCH_RP2040) || defined(PICO_ON_DEVICE))
-#include <Arduino.h> // micros()
-#define DK_COST_NOW() micros()
-#define DK_COST_ADD(acc, t0) do { (acc) += micros() - (t0); } while (0)
+#include <esp_timer.h> // ((uint32_t)esp_timer_get_time())
+#define DK_COST_NOW() ((uint32_t)esp_timer_get_time())
+#define DK_COST_ADD(acc, t0) do { (acc) += ((uint32_t)esp_timer_get_time()) - (t0); } while (0)
 #define DK_COUNT(c) do { (c)++; } while (0)
 #else
 #define DK_COST_NOW() 0u
@@ -633,7 +633,7 @@ static void render_native_column(const dkong_system *sys, uint32_t native_x, uin
 // measurement, and sent the first attempt to optimise it at the wrong loop
 // (#78). Same shape as btime_machine.cpp's COST_NOW/COST_ADD, guarded so
 // the host harness compiles unchanged.
-// OPT-IN, because the instrument perturbs what it measures. Four micros()
+// OPT-IN, because the instrument perturbs what it measures. Four ((uint32_t)esp_timer_get_time())
 // calls per scanline is only ~0.15ms a frame, but `starve` is sensitive to
 // intra-frame unevenness rather than to totals (#35): switching this on took
 // Donkey Kong's unstretched build from starve 0/60 to 2393-4014/60 while

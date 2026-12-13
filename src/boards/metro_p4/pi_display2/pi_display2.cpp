@@ -11,11 +11,11 @@
 
 #include "boards/metro_p4/pi_display2/pi_display2.h"
 #include "boards/metro_p4/pi_display2/pi_display2_init_tables.h"
-
-#include <Arduino.h>
-#include <Wire.h>
+#include "boards/rm_i2c.h"
 
 #include "esp_lcd_panel_io.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 
 #define REG_ID      0x01
 #define REG_POWERON 0x02
@@ -41,23 +41,36 @@ static const pd2_timing_t k_timing_7in = {
     83.330f,
 };
 
+static i2c_master_dev_handle_t s_mcu_dev = nullptr;
+static i2c_master_dev_handle_t s_touch_dev = nullptr;
+
+static i2c_master_dev_handle_t ensure_dev(i2c_master_dev_handle_t *slot, uint8_t addr) {
+  if (*slot) return *slot;
+  i2c_master_bus_handle_t bus = rm_i2c_bus(METRO_P4_I2C_SDA, METRO_P4_I2C_SCL);
+  if (!bus) return nullptr;
+  i2c_device_config_t cfg = {};
+  cfg.dev_addr_length = I2C_ADDR_BIT_LEN_7;
+  cfg.device_address = addr;
+  cfg.scl_speed_hz = 100000;
+  if (i2c_master_bus_add_device(bus, &cfg, slot) != ESP_OK) *slot = nullptr;
+  return *slot;
+}
+
 static bool mcu_write(uint8_t reg, uint8_t val) {
-  Wire.beginTransmission(PD2_MCU_ADDR);
-  Wire.write(reg);
-  Wire.write(val);
-  return Wire.endTransmission() == 0;
+  i2c_master_dev_handle_t dev = ensure_dev(&s_mcu_dev, PD2_MCU_ADDR);
+  if (!dev) return false;
+  uint8_t buf[2] = {reg, val};
+  return i2c_master_transmit(dev, buf, sizeof(buf), 20) == ESP_OK;
 }
 
 // The MCU does not support a repeated-start read: write the register number,
 // stop, wait, then read. The kernel waits 5-10 ms between the two.
 static bool mcu_read(uint8_t reg, uint8_t *val) {
-  Wire.beginTransmission(PD2_MCU_ADDR);
-  Wire.write(reg);
-  if (Wire.endTransmission(true) != 0) return false;
-  delay(10);
-  if (Wire.requestFrom((uint8_t)PD2_MCU_ADDR, (uint8_t)1) != 1) return false;
-  *val = Wire.read();
-  return true;
+  i2c_master_dev_handle_t dev = ensure_dev(&s_mcu_dev, PD2_MCU_ADDR);
+  if (!dev) return false;
+  if (i2c_master_transmit(dev, &reg, 1, 20) != ESP_OK) return false;
+  vTaskDelay(pdMS_TO_TICKS(10));
+  return i2c_master_receive(dev, val, 1, 20) == ESP_OK;
 }
 
 pd2_model_t pd2_detect(uint8_t *raw_id) {
@@ -123,9 +136,9 @@ bool pd2_panel_init(pd2_model_t model, esp_lcd_panel_io_handle_t io) {
   // Reset pulse, as ili9881c_prepare() does it: assert 20 ms, release 20 ms.
   // Touch power goes on with it; the kernel's touch regulator waits 50 ms.
   if (!poweron_set(POWERON_LCD_RUN, false)) return false;
-  delay(20);
+  vTaskDelay(pdMS_TO_TICKS(20));
   if (!poweron_set(POWERON_LCD_RUN | POWERON_CTP_ON, true)) return false;
-  delay(50);
+  vTaskDelay(pdMS_TO_TICKS(50));
 
   for (size_t i = 0; i < n; i++) {
     esp_err_t err;
@@ -141,7 +154,7 @@ bool pd2_panel_init(pd2_model_t model, esp_lcd_panel_io_handle_t io) {
   const uint8_t tear_vblank = 0x00;
   if (esp_lcd_panel_io_tx_param(io, 0x35, &tear_vblank, 1) != ESP_OK) return false;  // TE on
   if (esp_lcd_panel_io_tx_param(io, 0x11, NULL, 0) != ESP_OK) return false;         // sleep out
-  delay(120);
+  vTaskDelay(pdMS_TO_TICKS(120));
   if (esp_lcd_panel_io_tx_param(io, 0x29, NULL, 0) != ESP_OK) return false;         // display on
   return true;
 }
@@ -158,21 +171,17 @@ bool pd2_set_backlight(uint8_t level) {
 #define GT911_REG_POINTS     0x814F
 
 static bool gt_read(uint16_t reg, uint8_t *buf, uint8_t len) {
-  Wire.beginTransmission(PD2_TOUCH_ADDR);
-  Wire.write(reg >> 8);
-  Wire.write(reg & 0xFF);
-  if (Wire.endTransmission(false) != 0) return false;
-  if (Wire.requestFrom((uint8_t)PD2_TOUCH_ADDR, len) != len) return false;
-  for (uint8_t i = 0; i < len; i++) buf[i] = Wire.read();
-  return true;
+  i2c_master_dev_handle_t dev = ensure_dev(&s_touch_dev, PD2_TOUCH_ADDR);
+  if (!dev) return false;
+  uint8_t r[2] = {(uint8_t)(reg >> 8), (uint8_t)(reg & 0xFF)};
+  return i2c_master_transmit_receive(dev, r, sizeof(r), buf, len, 20) == ESP_OK;
 }
 
 static bool gt_write8(uint16_t reg, uint8_t val) {
-  Wire.beginTransmission(PD2_TOUCH_ADDR);
-  Wire.write(reg >> 8);
-  Wire.write(reg & 0xFF);
-  Wire.write(val);
-  return Wire.endTransmission() == 0;
+  i2c_master_dev_handle_t dev = ensure_dev(&s_touch_dev, PD2_TOUCH_ADDR);
+  if (!dev) return false;
+  uint8_t buf[3] = {(uint8_t)(reg >> 8), (uint8_t)(reg & 0xFF), val};
+  return i2c_master_transmit(dev, buf, sizeof(buf), 20) == ESP_OK;
 }
 
 bool pd2_touch_begin(void) {

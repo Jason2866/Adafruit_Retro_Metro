@@ -79,31 +79,14 @@
   #define ARCADE_FAST_FUNC(name)     name
   #define ARCADE_FAST_SECTION(tag)
 
-  #ifdef ARDUINO
-    #include <Arduino.h>
-    static inline uint64_t arcade_widen_micros_(void) {
-        // micros() is 32-bit; widen rather than pretend the wrap is not
-        // there. Not ISR-safe (the statics are unguarded), which is fine --
-        // ARCADE_TIME_US64() never promised that.
-        static uint32_t last = 0;
-        static uint64_t high = 0;
-        uint32_t now = (uint32_t)micros();
-        if (now < last) high += (uint64_t)1 << 32;
-        last = now;
-        return high + now;
-    }
-    #define ARCADE_ISR_TIME_US()     ((uint32_t)micros())
-    #define ARCADE_TIME_US64()       arcade_widen_micros_()
-  #else
-    #include <time.h>
-    static inline uint64_t arcade_host_us_(void) {
-        struct timespec ts;
-        clock_gettime(CLOCK_MONOTONIC, &ts);
-        return (uint64_t)ts.tv_sec * 1000000ull + (uint64_t)(ts.tv_nsec / 1000);
-    }
-    #define ARCADE_ISR_TIME_US()     ((uint32_t)arcade_host_us_())
-    #define ARCADE_TIME_US64()       arcade_host_us_()
-  #endif
+  #include <time.h>
+  static inline uint64_t arcade_host_us_(void) {
+      struct timespec ts;
+      clock_gettime(CLOCK_MONOTONIC, &ts);
+      return (uint64_t)ts.tv_sec * 1000000ull + (uint64_t)(ts.tv_nsec / 1000);
+  }
+  #define ARCADE_ISR_TIME_US()     ((uint32_t)arcade_host_us_())
+  #define ARCADE_TIME_US64()       arcade_host_us_()
 
 #endif // no arch arm matched
 

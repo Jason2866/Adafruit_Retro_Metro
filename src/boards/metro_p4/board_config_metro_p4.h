@@ -15,15 +15,6 @@
 
 #include "sdkconfig.h"  // CONFIG_IDF_TARGET_*, CONFIG_ESP32P4_SELECTS_REV_LESS_V3
 
-// ---- Board guard ---------------------------------------------------------
-// The generic "ESP32P4 Dev Module" variant defines GPIO45 as an active-LOW SD
-// power pin and drives it as an output. On the Metro, GPIO45 is the microSD
-// card-detect switch, so building for the generic board fights the switch.
-// Refuse to build unless the Metro variant is selected.
-#if !defined(ARDUINO_ADAFRUIT_METRO_ESP32P4)
-#error "Select Tools > Board > Adafruit Metro ESP32-P4 (arduino-esp32 4.0.0 or later; on 3.3.11, extras/board_support adds it). The generic ESP32P4 Dev Module drives GPIO45 (the Metro's card detect) as an output."
-#endif
-
 #if !defined(CONFIG_IDF_TARGET_ESP32P4)
 #error "Retro_Metro targets the ESP32-P4 only."
 #endif

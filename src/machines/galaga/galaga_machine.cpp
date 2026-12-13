@@ -30,7 +30,7 @@
 // Z80_RAMFUNC (see z80.c).
 #if defined(ARDUINO_ARCH_RP2040) || defined(PICO_ON_DEVICE)
 #define GALAGA_M_RAMFUNC __attribute__((section(".time_critical.galagam")))
-#elif defined(ARDUINO_ARCH_ESP32)
+#elif defined(ESP_PLATFORM)
 // The same reason on the ESP32, which runs code from flash through a 32 KB
 // cache: without this, all of it ran from flash there, and Galaga fell to
 // 87-92% of its speed on busy stages (DEVNOTES #146).
@@ -113,7 +113,7 @@ static uint32_t g_ft_def;                          // running drawdown
         g_ft_def = (g_ft_def > _c) ? (g_ft_def - _c) : 0u;                 \
     }                                                                      \
 } while (0)
-#elif defined(GALAGA_FRAME_TRACE) && defined(ARDUINO_ARCH_ESP32)
+#elif defined(GALAGA_FRAME_TRACE) && defined(ESP_PLATFORM)
 // The Feather: CPU cycles, not micros(). The per-CPU timers below run twice
 // per CPU per 512-cycle slice, ~600 times a frame, and micros() there is a
 // call into esp_timer costing enough to distort what it measures. The cycle
@@ -121,7 +121,7 @@ static uint32_t g_ft_def;                          // running drawdown
 // microseconds. Only the per-CPU and cpu totals are kept here: the render
 // and deficit timers belong to the Fruit Jam's per-scanline path.
 #include "esp_cpu.h"
-#include <Arduino.h>  // getCpuFrequencyMhz()
+#include "esp_private/esp_clk.h"
 #define FT_NOW() ((uint32_t)esp_cpu_get_cycle_count())
 #define FT_ADD(acc, t0) do { (acc) += (uint32_t)esp_cpu_get_cycle_count() - (t0); } while (0)
 #define FT_SET(v, t0)  do { (v) = (uint32_t)esp_cpu_get_cycle_count() - (t0); } while (0)
@@ -155,8 +155,8 @@ void galaga_debug_take_frame_costs(uint32_t *main_us, uint32_t *sub_us, uint32_t
     g_ft_main = g_ft_sub = g_ft_sub2 = 0;
     g_ft_cpu = g_ft_render = g_ft_begin = 0;
     g_ft_defmax = 0;
-#elif defined(GALAGA_FRAME_TRACE) && defined(ARDUINO_ARCH_ESP32)
-    const uint32_t mhz = getCpuFrequencyMhz();
+#elif defined(GALAGA_FRAME_TRACE) && defined(ESP_PLATFORM)
+    const uint32_t mhz = (uint32_t)(esp_clk_cpu_freq() / 1000000u);
     *main_us = g_ft_main / mhz; *sub_us = g_ft_sub / mhz; *sub2_us = g_ft_sub2 / mhz;
     *cpu_us = g_ft_cpu / mhz; *render_us = g_ft_render / mhz; *begin_us = g_ft_begin / mhz;
     *deficit_max_us = 0;
@@ -403,7 +403,7 @@ static void fire_interrupts(galaga_system *sys) {
 
 // Peak per-scanline render cost and the longest run of non-blocking scanline
 // acquires -- the starvation detector described at the loop that feeds it.
-#include <Arduino.h> // micros() for that detector
+#include <esp_timer.h> // esp_timer_get_time() for that detector
 static uint32_t g_render_max_us = 0, g_noblock_run = 0, g_noblock_run_max = 0;
 
 // EVERY rotation: interleaves the 3-CPU stepping WITH per-scanline
@@ -495,9 +495,9 @@ GALAGA_M_RAMFUNC static void run_frame_interleaved(galaga_system *system,
         // still appeared. Frame totals cannot see a deficit that builds
         // over a band of expensive scanlines (a full enemy formation) and
         // is repaid over cheap ones.
-        uint32_t acq0 = micros();
+        uint32_t acq0 = (uint32_t)esp_timer_get_time();
         uint16_t *buf = hal_video_acquire_scanline();
-        uint32_t acq_us = micros() - acq0;
+        uint32_t acq_us = (uint32_t)esp_timer_get_time() - acq0;
         // Skip the first 16 scanlines. Core 1 releases all 8 buffers when it
         // finishes a frame, so Core 0's opening acquires legitimately do not
         // block -- that is the pipeline refilling, not starving. The first
@@ -511,9 +511,9 @@ GALAGA_M_RAMFUNC static void run_frame_interleaved(galaga_system *system,
         } else {
             g_noblock_run = 0;
         }
-        uint32_t r0 = micros();
+        uint32_t r0 = (uint32_t)esp_timer_get_time();
         galaga_video_render_scanline(system, i, buf);
-        uint32_t r_us = micros() - r0;
+        uint32_t r_us = (uint32_t)esp_timer_get_time() - r0;
         if (r_us > g_render_max_us) g_render_max_us = r_us;
         FT_ACC(g_ft_render, r_us);
         hal_video_submit_scanline(buf);
