@@ -21,7 +21,7 @@ extern "C" {
 #endif
 
 typedef enum {
-  HAL_NET_NO_MODULE = 0,   // no co-processor answered (not started, or not AirLift firmware)
+  HAL_NET_NO_MODULE = 0,   // no co-processor answered (not started)
   HAL_NET_IDLE,            // started, not joined
   HAL_NET_CONNECTING,
   HAL_NET_CONNECTED,

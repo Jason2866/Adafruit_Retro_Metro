@@ -65,7 +65,7 @@ static const uint32_t SCAN_STACK = 16384;  // the catalog_selftest prints what t
 // measurably costly. Keep 32 KB — a 24 KB experiment crashed the MD core.
 static const uint32_t GAME_STACK = 32768;  // internal RAM
 #ifdef RM_BOARD_ESP32_P4_EV
-static const uint32_t NET_STACK = 16384;  // mbedTLS runs on the P4 (ESP-Hosted) -> PSRAM
+static const uint32_t NET_STACK = 32768;  // network worker stack in PSRAM
 #else
 static const uint32_t NET_STACK = 8192;   // the Wi-Fi manager (src/net/rm_net.cpp)
 #endif

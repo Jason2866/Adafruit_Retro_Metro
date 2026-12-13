@@ -135,7 +135,7 @@ void rm_net_run(void) {
       on = hal_net_init();
       std::string s, p;
       bool saved = on && read_saved(&s, &p);
-      if (on) logf("wifi: C6 started, AirLift %s%s%s", hal_net_firmware(), saved ? "; joining saved " : "", saved ? s.c_str() : "");
+      if (on) logf("wifi: C6 started: %s%s%s", hal_net_firmware(), saved ? "; joining saved " : "", saved ? s.c_str() : "");
       else logf("wifi: C6 didn't start: %s", hal_net_last_error());
       std::lock_guard<std::mutex> l(g_mu);
       g_st.module = on;

@@ -2,19 +2,6 @@
 //
 // SPDX-License-Identifier: MIT
 
-// hal_net_* for the Metro ESP32-P4: the on-board ESP32-C6 running Adafruit's
-// AirLift firmware (nina-fw, board metro_p4_c6), the way the Fruit Jam uses
-// its C6. The C6 runs Wi-Fi, TCP/IP and TLS; the P4 sends it short commands
-// over SPI. (The C6's factory firmware is Espressif's ESP-Hosted over SDIO,
-// which put the P4's network stack and ~140 KB of buffers in its internal
-// RAM, and stopped the SD card when Wi-Fi stopped: DEVNOTES #70.)
-//
-// SPI runs on the SDIO traces (board_config_metro_p4.h); CS and READY are
-// plain GPIOs. A transaction (Adafruit_CircuitPython_ESP32SPI's protocol):
-//   wait READY low; CS low; wait READY high; transfer; CS high.
-// A command:  E0, cmd, nparams, (len, bytes)..., EE, padded to 4 bytes.
-// Its reply:  E0, cmd | 0x80, nparams, (len, bytes)..., EE.
-
 #include "boards/board_config.h"
 #ifdef RM_BOARD_METRO_P4
 
@@ -122,7 +109,7 @@ bool send(uint8_t cmd, const Param *p, int np) {
   }
   s_tx[n++] = END;
   while (n % 4) s_tx[n++] = 0;
-  if (!wait_ready(10000)) return fail("the C6 didn't get ready (AirLift firmware on it?)");
+  if (!wait_ready(10000)) return fail("the C6 didn't get ready (firmware on it?)");
   if (!select()) return fail("the C6 didn't answer its select");
   bool ok = xfer(s_tx, s_rx, n);
   deselect();

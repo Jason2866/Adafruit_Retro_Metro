@@ -49,7 +49,7 @@
 #define METRO_P4_I2S_LRC  3  // D3
 #define METRO_P4_I2S_DIN  4  // D4
 
-// ---- ESP32-C6 co-processor: AirLift (nina-fw board metro_p4_c6) -----------
+// ---- ESP32-C6 co-processor: -----------
 // SPI over the traces wired for SDIO (P4 GPIO -> C6 IO, from the schematic):
 #define METRO_P4_C6_SCK    34  // SDIO CLK -> C6 IO19 (a P4 strapping pin; the C6 only reads it)
 #define METRO_P4_C6_MOSI   36  // SDIO CMD -> C6 IO18 (a P4 strapping pin; the C6 only reads it)

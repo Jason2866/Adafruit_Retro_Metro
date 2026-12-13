@@ -897,7 +897,7 @@ int main(int argc, char **argv) {
   rm_settings_set_choices("game.bezel", rm_bezel_choices());
   rm_settings_load(settings.c_str());
   printf("settings: %s\n", rm_settings_path());
-  // Wi-Fi: a pretend AirLift (fake_net.cpp) behind the real manager.
+  // Wi-Fi: a pretend (fake_net.cpp) behind the real manager.
   rm_net_begin(g_card.c_str());
   rm_scrape_begin(g_card.c_str());
   rm_web_begin(g_card.c_str(), [](uint64_t *total, uint64_t *free_bytes) {
