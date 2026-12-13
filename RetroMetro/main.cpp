@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 // Retro_Metro: the console. The launcher on the display, games from the SD
-// card, USB gamepads and sound output via I2S.
+// card, USB gamepads and sound output via (I2S) ES8311.
 
 #include <Retro_Metro.h>
 #include <lvgl.h>
@@ -810,8 +810,6 @@ static void app_setup() {
   if (!hal_net_init()) printf("wifi pre-init: %s\n", hal_net_last_error());
 #endif
 
-  // Wi-Fi: the C6 running AirLift firmware does the networking (DEVNOTES
-  // #70); its manager works on a task of its own so the menus never wait.
   rm_net_begin(CARD);
   rm_scrape_begin(CARD);
   rm_web_begin(CARD, [](uint64_t *total, uint64_t *free_bytes) {
@@ -868,8 +866,6 @@ static void log_memory() {
   // PSRAM heap) that held off the display's frame interrupt: the 7" flashed
   // white for ~100 ms right after these lines (DEVNOTES #65). Free sizes are
   // counters, instant. The largest block is logged at a game start.
-  // printf, not Serial: Serial is the USB Serial/JTAG port while printf is
-  // the UART the serial monitor is actually on.
   printf("mem: internal %u KB free (lowest %u KB), PSRAM %u KB free\n",
          (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
          (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),

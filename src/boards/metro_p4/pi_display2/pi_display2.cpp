@@ -13,6 +13,9 @@
 #include "boards/metro_p4/pi_display2/pi_display2_init_tables.h"
 #include "boards/rm_i2c.h"
 
+#include <string.h>
+
+#include "esp_attr.h"
 #include "esp_lcd_panel_io.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -66,11 +69,14 @@ static bool mcu_write(uint8_t reg, uint8_t val) {
 // The MCU does not support a repeated-start read: write the register number,
 // stop, wait, then read. The kernel waits 5-10 ms between the two.
 static bool mcu_read(uint8_t reg, uint8_t *val) {
+  static DRAM_ATTR uint8_t s_rx;
   i2c_master_dev_handle_t dev = ensure_dev(&s_mcu_dev, PD2_MCU_ADDR);
   if (!dev) return false;
   if (i2c_master_transmit(dev, &reg, 1, 20) != ESP_OK) return false;
   vTaskDelay(pdMS_TO_TICKS(10));
-  return i2c_master_receive(dev, val, 1, 20) == ESP_OK;
+  if (i2c_master_receive(dev, &s_rx, 1, 20) != ESP_OK) return false;
+  *val = s_rx;
+  return true;
 }
 
 pd2_model_t pd2_detect(uint8_t *raw_id) {
@@ -171,10 +177,14 @@ bool pd2_set_backlight(uint8_t level) {
 #define GT911_REG_POINTS     0x814F
 
 static bool gt_read(uint16_t reg, uint8_t *buf, uint8_t len) {
+  static DRAM_ATTR uint8_t s_rx[16];
+  if (len > sizeof(s_rx)) return false;
   i2c_master_dev_handle_t dev = ensure_dev(&s_touch_dev, PD2_TOUCH_ADDR);
   if (!dev) return false;
   uint8_t r[2] = {(uint8_t)(reg >> 8), (uint8_t)(reg & 0xFF)};
-  return i2c_master_transmit_receive(dev, r, sizeof(r), buf, len, 20) == ESP_OK;
+  if (i2c_master_transmit_receive(dev, r, sizeof(r), s_rx, len, 20) != ESP_OK) return false;
+  memcpy(buf, s_rx, len);
+  return true;
 }
 
 static bool gt_write8(uint16_t reg, uint8_t val) {

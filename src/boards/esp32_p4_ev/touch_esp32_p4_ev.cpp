@@ -12,8 +12,10 @@
 #include "hal/rm_hal_touch.h"
 #include "boards/rm_i2c.h"
 
+#include <cstring>
 #include <stdio.h>
 
+#include "esp_attr.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -28,8 +30,14 @@ uint8_t s_addr = 0;
 char s_err[64] = "not initialised";
 
 bool gt_read(i2c_master_dev_handle_t dev, uint16_t reg, uint8_t *buf, size_t len) {
+  // With CONFIG_I2C_ISR_IRAM_SAFE=y, i2c_master requires read_buffer in internal RAM,
+  // while callers on rm_launcher have stacks in PSRAM.
+  static DRAM_ATTR uint8_t s_rx[16];
+  if (len > sizeof(s_rx)) return false;
   uint8_t r[2] = {(uint8_t)(reg >> 8), (uint8_t)(reg & 0xFF)};
-  return i2c_master_transmit_receive(dev, r, sizeof(r), buf, len, 20) == ESP_OK;
+  if (i2c_master_transmit_receive(dev, r, sizeof(r), s_rx, len, 50) != ESP_OK) return false;
+  std::memcpy(buf, s_rx, len);
+  return true;
 }
 
 bool gt_write8(i2c_master_dev_handle_t dev, uint16_t reg, uint8_t val) {
@@ -48,7 +56,7 @@ bool hal_touch_init(void) {
   }
 
   static const uint8_t addrs[] = {0x5D, 0x14};
-  for (int attempt = 0; attempt < 15; attempt++) {
+  for (int attempt = 0; attempt < 5; attempt++) {
     for (uint8_t addr : addrs) {
       i2c_device_config_t dev_cfg = {};
       dev_cfg.dev_addr_length = I2C_ADDR_BIT_LEN_7;
