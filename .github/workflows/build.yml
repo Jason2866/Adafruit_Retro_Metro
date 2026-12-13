@@ -26,7 +26,7 @@ jobs:
       - name: Install pioarduino
         run: uv pip install --system pioarduino
 
-      - name: Build default environment (idf5_esp32_p4_ev)
+      - name: Build default environment esp32_p4_ev
         run: platformio run
 
       - name: Collect firmware artifacts
