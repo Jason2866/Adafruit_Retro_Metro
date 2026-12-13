@@ -1,8 +1,6 @@
 dependencies:
   # Required IDF version
   idf: ">=5.5"
-  lvgl/lvgl:
-    version: "^9.6.0"
   espressif/usb:
     git: https://github.com/espressif/esp-usb.git
     path: host/usb

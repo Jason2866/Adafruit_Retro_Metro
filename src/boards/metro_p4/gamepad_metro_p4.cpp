@@ -391,6 +391,14 @@ static void finish_closes(void) {
     // which UAF-crashed in usb_host_transfer_submit (poisoned transfer).
     // Transfers are small and slots are bounded, so leaking is cheaper
     // than the crash. Reconnects leak ~1-2 KB per slot.
+    // Drop the pointers too: a transfer that completes AFTER this close
+    // must fail the `x != p->xfer_in` guard in its done callback instead
+    // of being resubmitted on a dead device handle (UAF in
+    // usbh_ep_get_handle -> xQueueSemaphoreTake on a freed ep).
+    p->xfer_in = NULL;
+    p->xfer_ctrl = NULL;
+    p->xfer_out = NULL;
+    p->dev = NULL;
     portENTER_CRITICAL(&s_lock);
     memset(&p->st, 0, sizeof(p->st));
     portEXIT_CRITICAL(&s_lock);

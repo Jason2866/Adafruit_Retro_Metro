@@ -80,6 +80,24 @@ bool hal_blit_rgb565(const uint16_t *src, uint16_t src_w, uint16_t src_h, uint16
   uint32_t nx, ny, nw, nh;
   native_block(dx, dy, dw, dh, &nx, &ny, &nw, &nh);
 
+  // Reject a block that would leave the native picture. nx is computed in
+  // uint32 (W - y - h), so an oversized rect underflows it and the PPA's
+  // DMA writes pixels over whatever PSRAM follows the framebuffer (seen:
+  // the dma2d pool's spinlock pointer zeroed -> crash in dma2d_connect).
+  {
+    uint32_t pic_w = hal_display_width(), pic_h = hal_display_height();
+    uint32_t out_w = hal_display_rotated() ? (uint32_t)dh : (uint32_t)dw;
+    uint32_t out_h = hal_display_rotated() ? (uint32_t)dw : (uint32_t)dh;
+    if (nx >= pic_w || ny >= pic_h || out_w > pic_w - nx || out_h > pic_h - ny) {
+      static uint32_t s_rejects = 0;
+      if (++s_rejects <= 4)
+        printf("[blit] rejected OOB block: dst=(%u,%u %ux%u) native=(%lu,%lu %lux%lu) pic=%lux%lu\n",
+               dx, dy, dw, dh, (unsigned long)nx, (unsigned long)ny, (unsigned long)nw,
+               (unsigned long)nh, (unsigned long)pic_w, (unsigned long)pic_h);
+      return false;
+    }
+  }
+
   ppa_srm_oper_config_t op = {};
   op.in.buffer = src;
   op.in.pic_w = src_w;
@@ -112,6 +130,10 @@ bool hal_blit_fill(uint16_t *dst, uint16_t x, uint16_t y, uint16_t w, uint16_t h
   if (!s_fill || !dst || !w || !h) return false;
   uint32_t nx, ny, nw, nh;
   native_block(x, y, w, h, &nx, &ny, &nw, &nh);
+  {
+    uint32_t pic_w = hal_display_width(), pic_h = hal_display_height();
+    if (nx >= pic_w || ny >= pic_h || nw > pic_w - nx || nh > pic_h - ny) return false;
+  }
   ppa_fill_oper_config_t op = {};
   op.out.buffer = dst;
   op.out.buffer_size = (uint32_t)hal_display_width() * hal_display_height() * 2;
