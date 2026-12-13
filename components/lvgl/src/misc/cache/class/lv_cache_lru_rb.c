@@ -313,7 +313,6 @@ static lv_cache_entry_t * add_cb(lv_cache_t * cache, const void * key, void * us
      * Treat a duplicate add as a hit instead. */
     lv_rb_node_t * existing = lv_rb_find(&lru->rb, key);
     if(existing != NULL) {
-        LV_LOG_WARN("cache add: duplicate key, returning existing entry");
         void * lru_node_dup = *get_lru_node(lru, existing);
         void * head_dup = lv_ll_get_head(&lru->ll);
         lv_ll_move_before(&lru->ll, lru_node_dup, head_dup);
