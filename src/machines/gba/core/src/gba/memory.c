@@ -142,8 +142,20 @@ void GBAMemoryInit(struct GBA* gba) {
 	if (!gba->memory.wram) {
 		gba->memory.wram = anonymousMemoryMap(GBA_SIZE_EWRAM);
 	}
-	gba->memory.iwram = heap_caps_aligned_calloc(64, 1, GBA_SIZE_IWRAM,
-	                                             MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+	/* Retro_Metro: iwram is hot (ARM stack) so internal SRAM is preferred,
+	 * but a failed heap_caps alloc aborts the boot while
+	 * HEAP_ABORT_WHEN_ALLOCATION_FAILS is on — and anonymousMemoryMap()
+	 * would retry INTERNAL first anyway. Check the largest free block up
+	 * front and go straight to PSRAM when internal RAM can't fit it. */
+	size_t iwram_free = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+	if (iwram_free >= GBA_SIZE_IWRAM + 0x400) {
+		gba->memory.iwram = heap_caps_aligned_calloc(64, 1, GBA_SIZE_IWRAM,
+		                                             MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+	}
+	if (!gba->memory.iwram) {
+		gba->memory.iwram = heap_caps_aligned_calloc(64, 1, GBA_SIZE_IWRAM,
+		                                             MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+	}
 	if (!gba->memory.iwram) {
 		gba->memory.iwram = anonymousMemoryMap(GBA_SIZE_IWRAM);
 	}

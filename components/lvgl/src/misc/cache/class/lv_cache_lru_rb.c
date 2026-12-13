@@ -307,6 +307,19 @@ static lv_cache_entry_t * add_cb(lv_cache_t * cache, const void * key, void * us
         return NULL;
     }
 
+    /* Retro_Metro: lv_rb_insert() silently returns an existing node when the
+     * key is already present. alloc_new_node() would then link a second ll
+     * node and re-init a live entry -> ll/rb desync -> dangling node->data.
+     * Treat a duplicate add as a hit instead. */
+    lv_rb_node_t * existing = lv_rb_find(&lru->rb, key);
+    if(existing != NULL) {
+        LV_LOG_WARN("cache add: duplicate key, returning existing entry");
+        void * lru_node_dup = *get_lru_node(lru, existing);
+        void * head_dup = lv_ll_get_head(&lru->ll);
+        lv_ll_move_before(&lru->ll, lru_node_dup, head_dup);
+        return lv_cache_entry_get_entry(existing->data, cache->node_size);
+    }
+
     lv_rb_node_t * new_node = alloc_new_node(lru, (void *)key, user_data);
     if(new_node == NULL) {
         return NULL;
