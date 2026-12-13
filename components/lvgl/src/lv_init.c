@@ -10,7 +10,6 @@
 #include "core/lv_observer_private.h"
 #include "lvgl_public.h"
 #include "misc/lv_timer_private.h"
-#include "debugging/profiler/lv_profiler_builtin_private.h"
 #include "misc/lv_anim_private.h"
 #include "image/lv_image_decoder_private.h"
 #include "draw/lv_draw_buf_private.h"
@@ -23,51 +22,36 @@
 #include "layouts/lv_layout_private.h"
 #include "fs/lv_fs_private.h"
 #include "osal/lv_os_private.h"
-#include "debugging/sysmon/lv_sysmon_private.h"
-#include "drivers/wayland/lv_wayland_private.h"
 
 #if LV_USE_SVG
-    #include "image/svg/lv_svg_decoder.h"
 #endif
 
 #if LV_USE_NEMA_GFX
-    #include "draw/nema_gfx/lv_draw_nema_gfx.h"
 #endif
 #if LV_USE_DRAW_PXP
-    #include "draw/nxp/pxp/lv_draw_pxp.h"
 #endif
 #if LV_USE_DRAW_G2D
-    #include "draw/nxp/g2d/lv_draw_g2d.h"
 #endif
 #if LV_USE_DRAW_DAVE2D
-    #include "draw/renesas/dave2d/lv_draw_dave2d.h"
 #endif
 #if LV_USE_DRAW_SDL
-    #include "draw/sdl/lv_draw_sdl.h"
 #endif
 #if LV_USE_DRAW_VG_LITE
-    #include "draw/vg_lite/lv_draw_vg_lite.h"
 #endif
 #if LV_USE_DRAW_DMA2D
-    #include "draw/dma2d/lv_draw_dma2d.h"
 #endif
 #if LV_USE_DRAW_OPENGLES
-    #include "draw/opengles/lv_draw_opengles.h"
 #endif
 #if LV_USE_PPA
     #include "draw/espressif/ppa/lv_draw_ppa.h"
 #endif
 #if LV_USE_WINDOWS
-    #include "drivers/windows/lv_windows_context.h"
 #endif
 #if LV_USE_EVDEV
-    #include "drivers/evdev/lv_evdev_private.h"
 #endif
 #if LV_USE_DRAW_EVE
-    #include "draw/eve/lv_draw_eve.h"
 #endif
 #if LV_USE_SIFLI_EPIC
-    #include "draw/sifli/epic/lv_draw_sifli_epic.h"
 #endif
 
 /*********************

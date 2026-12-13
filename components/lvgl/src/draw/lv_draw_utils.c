@@ -12,17 +12,7 @@
 /* Allow a draw unit to define one of these
  * operations in order to speed them up*/
 #include "sw/lv_draw_sw.h"
-#include "dma2d/lv_draw_dma2d.h"
 #include "espressif/ppa/lv_draw_ppa.h"
-#include "eve/lv_draw_eve.h"
-#include "nanovg/lv_draw_nanovg.h"
-#include "nema_gfx/lv_draw_nema_gfx.h"
-#include "nxp/g2d/lv_draw_g2d.h"
-#include "nxp/pxp/lv_draw_pxp.h"
-#include "opengles/lv_draw_opengles.h"
-#include "renesas/dave2d/lv_draw_dave2d.h"
-#include "sdl/lv_draw_sdl.h"
-#include "vg_lite/lv_draw_vg_lite.h"
 
 /*********************
  *      DEFINES
