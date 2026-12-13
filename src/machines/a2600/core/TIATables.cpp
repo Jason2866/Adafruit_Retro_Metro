@@ -24,6 +24,17 @@
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 void TIATables::computeAllTables()
 {
+  // Retro_Metro: the mask tables moved to the heap (PSRAM on the board) —
+  // ~21 KB of BSS each console pays for, used only while an a2600 game runs.
+  if (!PxMask) {
+    PxMask = (uint8_t (*)[8][320])malloc(2 * sizeof(*PxMask));
+    MxMask = (uint8_t (*)[5][320])malloc(8 * sizeof(*MxMask));
+    BLMask = (uint8_t (*)[320])malloc(4 * sizeof(*BLMask));
+    PFMask = (uint32_t (*)[160])malloc(2 * sizeof(*PFMask));
+    GRPReflect = (uint8_t *)malloc(256);
+    CollisionMask = (uint16_t *)malloc(64 * sizeof(uint16_t));
+    DisabledMask = (uint8_t *)malloc(640);
+  }
   memset(DisabledMask, 0, 640);
   buildCollisionMaskTable();
   buildPxMaskTable();
@@ -704,25 +715,27 @@ const int32_t TIATables::CompleteMotion[76][16] = {
 #endif
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-uint8_t TIATables::PxMask[2][8][320];
+// Retro_Metro: these tables are heap-allocated in computeAllTables() (PSRAM
+// on the board, see TIATables.hxx), same indexing as the static arrays.
+uint8_t (*TIATables::PxMask)[8][320];
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-uint8_t TIATables::MxMask[8][5][320];
+uint8_t (*TIATables::MxMask)[5][320];
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-uint8_t TIATables::BLMask[4][320];
+uint8_t (*TIATables::BLMask)[320];
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-uint32_t TIATables::PFMask[2][160];
+uint32_t (*TIATables::PFMask)[160];
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-uint8_t TIATables::GRPReflect[256];
+uint8_t *TIATables::GRPReflect;
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-uint16_t TIATables::CollisionMask[64];
+uint16_t *TIATables::CollisionMask;
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-uint8_t TIATables::DisabledMask[640];
+uint8_t *TIATables::DisabledMask;
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 int8_t (*TIATables::PxPosResetWhen)[160][160];  // Retro_Metro: see TIATables.hxx

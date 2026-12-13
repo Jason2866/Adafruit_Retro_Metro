@@ -15,7 +15,14 @@ void* anonymousMemoryMap(size_t size) {
 	const size_t alignment = 64;
 	void* memory = NULL;
 	if (size <= 1024 * 1024) {
-		memory = heap_caps_aligned_calloc(alignment, 1, size, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+		// Retro_Metro: only try internal SRAM when it can actually fit. A
+		// failed heap_caps alloc aborts the boot while
+		// HEAP_ABORT_WHEN_ALLOCATION_FAILS is on, which would kill the
+		// PSRAM fallback below (e.g. the 96 KiB video buffer can never fit
+		// the ~64 KiB free internal heap anyway).
+		if (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) >= size + alignment) {
+			memory = heap_caps_aligned_calloc(alignment, 1, size, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+		}
 	}
 	if (!memory) {
 		memory = heap_caps_aligned_calloc(alignment, 1, size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
