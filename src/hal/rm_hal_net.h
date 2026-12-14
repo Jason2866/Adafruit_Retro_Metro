@@ -21,7 +21,7 @@ extern "C" {
 #endif
 
 typedef enum {
-  HAL_NET_NO_MODULE = 0,   // no co-processor answered (not started, or not AirLift firmware)
+  HAL_NET_NO_MODULE = 0,   // no co-processor answered (not started)
   HAL_NET_IDLE,            // started, not joined
   HAL_NET_CONNECTING,
   HAL_NET_CONNECTED,
@@ -30,11 +30,21 @@ typedef enum {
   HAL_NET_LOST,            // was connected
 } hal_net_status_t;
 
+typedef enum {
+  HAL_NET_AUTH_UNKNOWN = 0,
+  HAL_NET_AUTH_OPEN,
+  HAL_NET_AUTH_WPA,
+  HAL_NET_AUTH_WPA2,
+  HAL_NET_AUTH_WPA3,
+  HAL_NET_AUTH_WPA2_WPA3,
+} hal_net_auth_t;
+
 typedef struct {
   char ssid[33];
   int8_t rssi;     // dBm
   uint8_t channel;
   bool open;       // no password
+  hal_net_auth_t auth;
 } hal_net_ap_t;
 
 // Resets the co-processor into Wi-Fi mode and checks it answers (~1 s).
@@ -51,7 +61,7 @@ int hal_net_scan(hal_net_ap_t *out, int max);
 
 // Starts joining; follow with hal_net_status(). `password` NULL or "" for an
 // open network.
-bool hal_net_connect(const char *ssid, const char *password);
+bool hal_net_connect(const char *ssid, const char *password, hal_net_auth_t auth);
 void hal_net_disconnect(void);
 hal_net_status_t hal_net_status(void);
 

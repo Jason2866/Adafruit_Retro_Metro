@@ -229,8 +229,8 @@ static RM_PSRAM_ARRAY(uint8_t, spread, 256, [8]);  // Retro_Metro: in PSRAM (src
 // a tile/char cache is evidently good enough for the cache to absorb. This
 // machine reads them harder -- a char row is an 8-byte copy per character
 // per scanline -- so it is worth measuring rather than assuming.
-#if defined(ARDUINO_ARCH_ESP32)
-#include <Arduino.h>   // ps_malloc
+#if defined(ESP_PLATFORM)
+#include <esp_heap_caps.h>
 static uint8_t (*char_px)[8][8];
 static uint8_t (*bg_px)[16][16];
 #else
@@ -253,7 +253,7 @@ static uint8_t bg_px[64][16][16];
 // is single-cycle and uniform, so the stride itself is not what hurt. What
 // hurt was replacing a handful of word-wide copies with 256 separate
 // byte loads, each with its own three-level index arithmetic.
-#if defined(ARDUINO_ARCH_ESP32)
+#if defined(ESP_PLATFORM)
 static uint8_t (*char_px_T)[8][8];      // [code][col][row]
 static uint8_t (*bg_px_T)[16][16];      // [code][col][row]
 #else
@@ -262,12 +262,12 @@ static uint8_t bg_px_T[64][16][16];     // [code][col][row]
 #endif
 
 void btime_video_build_caches(void) {
-#if defined(ARDUINO_ARCH_ESP32)
+#if defined(ESP_PLATFORM)
     if (!char_px) {
-        char_px   = (uint8_t (*)[8][8])   ps_malloc(1024u * 8u * 8u);
-        char_px_T = (uint8_t (*)[8][8])   ps_malloc(1024u * 8u * 8u);
-        bg_px     = (uint8_t (*)[16][16]) ps_malloc(64u * 16u * 16u);
-        bg_px_T   = (uint8_t (*)[16][16]) ps_malloc(64u * 16u * 16u);
+        char_px   = (uint8_t (*)[8][8])   heap_caps_malloc(1024u * 8u * 8u, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        char_px_T = (uint8_t (*)[8][8])   heap_caps_malloc(1024u * 8u * 8u, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        bg_px     = (uint8_t (*)[16][16]) heap_caps_malloc(64u * 16u * 16u, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        bg_px_T   = (uint8_t (*)[16][16]) heap_caps_malloc(64u * 16u * 16u, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     }
 #endif
     for (int b = 0; b < 256; b++)

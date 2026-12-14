@@ -37,6 +37,7 @@ bool g_want_scan = false;
 bool g_want_join = false;
 bool g_want_web = false;
 std::string g_join_ssid, g_join_pass;
+hal_net_auth_t g_join_auth = HAL_NET_AUTH_UNKNOWN;
 
 // Results (worker -> UI), under g_mu.
 rm_net_state_t g_st = {};
@@ -71,24 +72,29 @@ void set_message(const char *m) {
   changed();
 }
 
-bool read_saved(std::string *ssid, std::string *pass) {
+bool read_saved(std::string *ssid, std::string *pass, hal_net_auth_t *auth) {
   FILE *f = fopen(g_file.c_str(), "r");
   if (!f) return false;
+  if (auth) *auth = HAL_NET_AUTH_UNKNOWN;
   char line[200];
   while (fgets(line, sizeof(line), f)) {
     line[strcspn(line, "\r\n")] = 0;
     if (!strncmp(line, "ssid=", 5)) *ssid = line + 5;
     else if (!strncmp(line, "password=", 9)) *pass = line + 9;
+    else if (auth && !strncmp(line, "auth=", 5)) {
+      int value = atoi(line + 5);
+      if (value >= HAL_NET_AUTH_UNKNOWN && value <= HAL_NET_AUTH_WPA2_WPA3) *auth = (hal_net_auth_t)value;
+    }
   }
   fclose(f);
   return !ssid->empty();
 }
 
-void save(const std::string &ssid, const std::string &pass) {
+void save(const std::string &ssid, const std::string &pass, hal_net_auth_t auth) {
   FILE *f = fopen(g_file.c_str(), "w");
   if (!f) return set_message("Joined, but couldn't save the network to the SD card");
-  fprintf(f, "# Retro_Metro Wi-Fi: the network it joins (written by Network settings)\nssid=%s\npassword=%s\n",
-          ssid.c_str(), pass.c_str());
+  fprintf(f, "# Retro_Metro Wi-Fi: the network it joins (written by Network settings)\nssid=%s\npassword=%s\nauth=%d\n",
+          ssid.c_str(), pass.c_str(), (int)auth);
   fclose(f);
 }
 
@@ -98,6 +104,17 @@ const char *why(hal_net_status_t s) {
     case HAL_NET_FAILED: return "refused to join (wrong password?)";
     case HAL_NET_LOST: return "dropped the connection";
     default: return "didn't answer";
+  }
+}
+
+const char *auth_name(hal_net_auth_t auth) {
+  switch (auth) {
+    case HAL_NET_AUTH_OPEN: return "open";
+    case HAL_NET_AUTH_WPA: return "WPA";
+    case HAL_NET_AUTH_WPA2: return "WPA2";
+    case HAL_NET_AUTH_WPA3: return "WPA3-Personal";
+    case HAL_NET_AUTH_WPA2_WPA3: return "WPA2/WPA3";
+    default: return "unknown security";
   }
 }
 
@@ -115,6 +132,7 @@ void rm_net_run(void) {
   uint32_t join_at = 0, next_poll = 0, next_rssi = 0, next_clock = 0;
   bool clock_set = false;  // since joining
   std::string jssid, jpass;
+  hal_net_auth_t j_auth = HAL_NET_AUTH_UNKNOWN;
   for (;;) {
     bool want_on, want_scan, want_join, want_web;
     {
@@ -127,6 +145,7 @@ void rm_net_run(void) {
       if (want_join) {
         jssid = g_join_ssid;
         jpass = g_join_pass;
+        j_auth = g_join_auth;
       }
     }
 
@@ -134,8 +153,9 @@ void rm_net_run(void) {
       rm_web_reset();
       on = hal_net_init();
       std::string s, p;
-      bool saved = on && read_saved(&s, &p);
-      if (on) logf("wifi: C6 started, AirLift %s%s%s", hal_net_firmware(), saved ? "; joining saved " : "", saved ? s.c_str() : "");
+      hal_net_auth_t saved_auth = HAL_NET_AUTH_UNKNOWN;
+      bool saved = on && read_saved(&s, &p, &saved_auth);
+      if (on) logf("wifi: C6 started: %s%s%s", hal_net_firmware(), saved ? "; joining saved " : "", saved ? s.c_str() : "");
       else logf("wifi: C6 didn't start: %s", hal_net_last_error());
       std::lock_guard<std::mutex> l(g_mu);
       g_st.module = on;
@@ -146,6 +166,7 @@ void rm_net_run(void) {
         want_join = true;
         jssid = s;
         jpass = p;
+        j_auth = saved_auth;
       }
       changed();
     }
@@ -186,10 +207,21 @@ void rm_net_run(void) {
     }
 
     if (on && want_join) {
+      if (j_auth == HAL_NET_AUTH_UNKNOWN && !jpass.empty()) {
+        hal_net_ap_t aps[MAX_APS];
+        int n = hal_net_scan(aps, MAX_APS);
+        for (int i = 0; i < n; i++) {
+          if (!strcmp(aps[i].ssid, jssid.c_str())) {
+            j_auth = aps[i].auth;
+            break;
+          }
+        }
+      }
       // (The web file manager's listening socket stays: it's the C6's, and
       // nina-fw can't close one to listen again.)
-      bool ok = hal_net_connect(jssid.c_str(), jpass.c_str());
-      if (ok) logf("wifi: joining %s (%s)", jssid.c_str(), jpass.empty() ? "open" : "with password");
+      bool ok = hal_net_connect(jssid.c_str(), jpass.c_str(), j_auth);
+      if (ok) logf("wifi: joining %s (%s, %s)", jssid.c_str(), auth_name(j_auth),
+                    jpass.empty() ? "no password" : "with password");
       else logf("wifi: couldn't join %s: %s", jssid.c_str(), hal_net_last_error());
       joining = ok;
       save_it = ok;
@@ -230,8 +262,8 @@ void rm_net_run(void) {
         hal_net_ip(a, sizeof(a));
         logf("wifi: joined %s in %u ms, %s", jssid.c_str(), (unsigned)(t - join_at), a);
       }
-      if (done_bad) logf("wifi: %s %s (status %d)", jssid.c_str(), why(s), (int)s);
-      if (done_ok && save_it) save(jssid, jpass);
+      if (done_bad) logf("wifi: %s %s (status %d; %s)", jssid.c_str(), why(s), (int)s, hal_net_last_error());
+      if (done_ok && save_it) save(jssid, jpass, j_auth);
       if (s != HAL_NET_CONNECTED) clock_set = false;
       if (when && (!clock_set || (int32_t)(t - next_clock) >= 0)) {
         if (!clock_set) {
@@ -305,10 +337,11 @@ int rm_net_scan_results(hal_net_ap_t *out, int max) {
   return n;
 }
 
-void rm_net_join(const char *ssid, const char *password) {
+void rm_net_join(const char *ssid, const char *password, hal_net_auth_t auth) {
   std::lock_guard<std::mutex> l(g_mu);
   g_join_ssid = ssid ? ssid : "";
   g_join_pass = password ? password : "";
+  g_join_auth = auth;
   g_want_join = true;
   g_st.joining = true;
   snprintf(g_st.ssid, sizeof(g_st.ssid), "%s", g_join_ssid.c_str());
@@ -323,7 +356,7 @@ void rm_net_get(rm_net_state_t *out) {
 
 bool rm_net_saved_ssid(char *out, size_t cap) {
   std::string s, p;
-  if (!read_saved(&s, &p)) return false;
+  if (!read_saved(&s, &p, nullptr)) return false;
   snprintf(out, cap, "%s", s.c_str());
   return true;
 }

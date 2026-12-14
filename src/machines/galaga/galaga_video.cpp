@@ -40,8 +40,8 @@ uint8_t galaga_sprite_lookup_prom[GALAGA_SPRITE_LOOKUP_SIZE];
 // Whether it is fast ENOUGH is the open question: tile_pixels is read for
 // most pixels on screen, so this is not obviously affordable. Measure
 // before believing it.
-#if defined(ARDUINO_ARCH_ESP32)
-#include <Arduino.h>   // ps_malloc
+#if defined(ESP_PLATFORM)
+#include <esp_heap_caps.h>
 static uint8_t (*tile_pixels)[8][8];
 static uint8_t (*sprite_pixels)[16][16];
 #else
@@ -126,10 +126,10 @@ static inline uint16_t char_pen_color(uint8_t color6, uint8_t pixel2);
 static inline uint16_t sprite_pen_color(uint8_t color6, uint8_t pixel2);
 
 void galaga_video_build_caches(void) {
-#if defined(ARDUINO_ARCH_ESP32)
+#if defined(ESP_PLATFORM)
     if (!tile_pixels) {
-        tile_pixels   = (uint8_t (*)[8][8])ps_malloc(sizeof(uint8_t) * NUM_TILES * 8 * 8);
-        sprite_pixels = (uint8_t (*)[16][16])ps_malloc(sizeof(uint8_t) * NUM_SPRITES * 16 * 16);
+        tile_pixels   = (uint8_t (*)[8][8])heap_caps_malloc(sizeof(uint8_t) * NUM_TILES * 8 * 8, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        sprite_pixels = (uint8_t (*)[16][16])heap_caps_malloc(sizeof(uint8_t) * NUM_SPRITES * 16 * 16, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     }
 #endif
     for (int t = 0; t < NUM_TILES; t++) {
@@ -563,13 +563,13 @@ GALAGA_VID_RAMFUNC void galaga_video_begin_frame(const galaga_system *sys) {
 // the totals say where the frame goes and the worst scanline is what
 // actually starves the DVI queue (#35).
 //
-// Read the numbers knowing the instrument perturbs them: six micros() calls
+// Read the numbers knowing the instrument perturbs them: six ((uint32_t)esp_timer_get_time()) calls
 // per scanline is ~0.2ms a frame, and DEVNOTES #78 records counters far
 // cheaper than this moving `starve` on their own.
 #if defined(GALAGA_LAYER_TRACE) && (defined(ARDUINO_ARCH_RP2040) || defined(PICO_ON_DEVICE))
-#include <Arduino.h> // micros()
-#define LT_NOW() micros()
-#define LT_ADD(acc, t0) do { (acc) += micros() - (t0); } while (0)
+#include <esp_timer.h> // ((uint32_t)esp_timer_get_time())
+#define LT_NOW() ((uint32_t)esp_timer_get_time())
+#define LT_ADD(acc, t0) do { (acc) += ((uint32_t)esp_timer_get_time()) - (t0); } while (0)
 static uint32_t g_lt_star, g_lt_spr, g_lt_tile;          // frame totals
 static uint32_t g_lt_worst, g_lt_w_star, g_lt_w_spr, g_lt_w_tile; // worst scanline
 #define LT_SCANLINE(st, sp, ti) do {                                      \

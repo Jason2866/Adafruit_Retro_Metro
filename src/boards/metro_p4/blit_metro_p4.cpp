@@ -74,8 +74,8 @@ const char *hal_blit_last_error(void) { return s_err; }
 bool hal_blit_rgb565(const uint16_t *src, uint16_t src_w, uint16_t src_h, uint16_t sx, uint16_t sy, uint16_t sw,
                      uint16_t sh, uint16_t *dst, uint16_t dx, uint16_t dy, uint16_t dw, uint16_t dh) {
   if (!s_srm || !src || !dst || !sw || !sh || !dw || !dh) return false;
-  // The PPA reads memory, not the CPU's cache.
-  esp_cache_msync((void *)src, (size_t)src_w * src_h * 2,
+  // The PPA reads memory, not the CPU's cache; sync only the source rows being blitted.
+  esp_cache_msync((uint8_t *)src + (size_t)sy * src_w * 2, (size_t)sh * src_w * 2,
                   ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_UNALIGNED);
   uint32_t nx, ny, nw, nh;
   native_block(dx, dy, dw, dh, &nx, &ny, &nw, &nh);

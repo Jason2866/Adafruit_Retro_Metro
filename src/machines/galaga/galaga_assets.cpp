@@ -9,9 +9,6 @@
 #include "galaga_video.h"
 #include "galaga_audio.h"
 #include "hal/arcade_hal_storage.h"
-#include <Arduino.h> // DEBUG: Serial tracing for the red-screen investigation below --
-                      // pull this (and the prints it guards) once the cause is found
-                      // and noted in DEVNOTES.md.
 
 typedef struct {
     const char *filename;
@@ -27,9 +24,7 @@ static bool load_manifest(const rom_file_t *files, unsigned count) {
 
         hal_file_t *f = hal_storage_open(path);
         if (!f) {
-            Serial.print("[galaga]   ");
-            Serial.print(path);
-            Serial.println(": open FAILED");
+            printf("[galaga]   %s: open FAILED\n", path);
             continue;
         }
 
@@ -37,22 +32,16 @@ static bool load_manifest(const rom_file_t *files, unsigned count) {
         hal_storage_close(f);
         bool ok = (br == files[i].size);
         if (ok) loaded++;
-        Serial.print("[galaga]   ");
-        Serial.print(path);
-        Serial.print(": read ");
-        Serial.print(br);
-        Serial.print("/");
-        Serial.print(files[i].size);
-        Serial.println(ok ? " OK" : " SHORT/MISMATCH");
+        printf("[galaga]   %s: read %lu/%lu %s\n", path, (unsigned long)br, (unsigned long)files[i].size,
+               ok ? "OK" : "SHORT/MISMATCH");
     }
     return loaded == (int)count;
 }
 
 galaga_rom_load_status_t galaga_load_rom(galaga_system *system) {
-    Serial.println("[galaga] galaga_load_rom(): calling hal_storage_mount()...");
+    printf("[galaga] galaga_load_rom(): calling hal_storage_mount()...\n");
     bool mounted = hal_storage_mount();
-    Serial.print("[galaga] hal_storage_mount() returned ");
-    Serial.println(mounted ? "true" : "false");
+    printf("[galaga] hal_storage_mount() returned %s\n", mounted ? "true" : "false");
     if (!mounted) {
         return GALAGA_ROM_LOAD_NO_STORAGE;
     }
@@ -68,9 +57,9 @@ galaga_rom_load_status_t galaga_load_rom(galaga_system *system) {
         { "gg1-5b.3f", system->rom_sub,           0x1000 },
         { "gg1-7b.2c", system->rom_sub2,          0x1000 },
     };
-    Serial.println("[galaga] loading program ROM (6 files)...");
+    printf("[galaga] loading program ROM (6 files)...\n");
     if (!load_manifest(program_rom, 6)) {
-        Serial.println("[galaga] program ROM load FAILED -- unmounting, GALAGA_ROM_LOAD_NO_ROM_FILES");
+        printf("[galaga] program ROM load FAILED -- unmounting, GALAGA_ROM_LOAD_NO_ROM_FILES\n");
         hal_storage_unmount();
         return GALAGA_ROM_LOAD_NO_ROM_FILES;
     }
@@ -86,7 +75,7 @@ galaga_rom_load_status_t galaga_load_rom(galaga_system *system) {
         { "gg1-11.4d", galaga_gfx2_rom + 0x0000, 0x1000 },
         { "gg1-10.4f", galaga_gfx2_rom + 0x1000, 0x1000 },
     };
-    Serial.println("[galaga] loading gfx ROM (3 files, non-fatal if missing)...");
+    printf("[galaga] loading gfx ROM (3 files, non-fatal if missing)...\n");
     load_manifest(gfx_rom, 3);
 
     // Color PROMs -- prom-5.5n (32B palette), prom-4.2n (256B char
@@ -100,7 +89,7 @@ galaga_rom_load_status_t galaga_load_rom(galaga_system *system) {
         { "prom-4.2n", galaga_char_lookup_prom,   GALAGA_CHAR_LOOKUP_SIZE },
         { "prom-3.1c", galaga_sprite_lookup_prom, GALAGA_SPRITE_LOOKUP_SIZE },
     };
-    Serial.println("[galaga] loading color PROMs (3 files, non-fatal if missing)...");
+    printf("[galaga] loading color PROMs (3 files, non-fatal if missing)...\n");
     load_manifest(color_proms, 3);
 
     // Namco WSG waveform PROM. MAME's ROM_START(galaga) puts this at offset
@@ -111,7 +100,7 @@ galaga_rom_load_status_t galaga_load_rom(galaga_system *system) {
     const rom_file_t wave_prom[] = {
         { "prom-1.1d", galaga_wave_prom, GALAGA_WAVE_PROM_SIZE },
     };
-    Serial.println("[galaga] loading WSG waveform PROM (1 file, non-fatal if missing)...");
+    printf("[galaga] loading WSG waveform PROM (1 file, non-fatal if missing)...\n");
     load_manifest(wave_prom, 1);
 
     // DSWA/DSWB defaults -- verified against MAME's INPUT_PORTS_START(galaga):
@@ -150,6 +139,6 @@ galaga_rom_load_status_t galaga_load_rom(galaga_system *system) {
 
     // Leave storage mounted -- galaga_load_assets() unmounts once
     // galaga_video_build_caches() has consumed the staging buffers above.
-    Serial.println("[galaga] galaga_load_rom(): GALAGA_ROM_LOAD_OK");
+    printf("[galaga] galaga_load_rom(): GALAGA_ROM_LOAD_OK\n");
     return GALAGA_ROM_LOAD_OK;
 }

@@ -15,7 +15,7 @@
 #ifndef ARCADE_ARCH_ESP32_H
 #define ARCADE_ARCH_ESP32_H
 
-#if defined(ARDUINO_ARCH_ESP32) || defined(ESP_PLATFORM)
+#if defined(ESP_PLATFORM)
 
 #include <esp_attr.h>
 #include <esp_timer.h>

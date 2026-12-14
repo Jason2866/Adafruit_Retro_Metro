@@ -14,44 +14,6 @@ if(LV_MICROPYTHON)
     REQUIRES
     main)
 else()
-  if(CONFIG_LV_BUILD_EXAMPLES)
-    file(GLOB_RECURSE EXAMPLE_SOURCES ${LVGL_ROOT_DIR}/examples/*.c)
-    set_source_files_properties(${EXAMPLE_SOURCES} COMPILE_FLAGS "-Wno-unused-variable -Wno-format")
-  endif()
-
-  if(CONFIG_LV_BUILD_DEMOS)
-    list(APPEND DEMO_SOURCES ${LVGL_ROOT_DIR}/demos/lv_demos.c)
-  endif()
-
-  if(CONFIG_LV_USE_DEMO_WIDGETS)
-    file(GLOB_RECURSE DEMO_WIDGETS_SOURCES ${LVGL_ROOT_DIR}/demos/widgets/*.c)
-    list(APPEND DEMO_SOURCES ${DEMO_WIDGETS_SOURCES})
-  endif()
-  if(CONFIG_LV_USE_DEMO_KEYPAD_AND_ENCODER)
-    file(GLOB_RECURSE DEMO_KEYPAD_AND_ENCODER_SOURCES ${LVGL_ROOT_DIR}/demos/keypad_encoder/*.c)
-    list(APPEND DEMO_SOURCES ${DEMO_KEYPAD_AND_ENCODER_SOURCES})
-  endif()
-  if(CONFIG_LV_USE_DEMO_BENCHMARK)
-    file(GLOB_RECURSE DEMO_BENCHMARK_SOURCES ${LVGL_ROOT_DIR}/demos/benchmark/*.c)
-    list(APPEND DEMO_SOURCES ${DEMO_BENCHMARK_SOURCES})
-  endif()
-  if(CONFIG_LV_USE_DEMO_STRESS)
-    file(GLOB_RECURSE DEMO_STRESS_SOURCES ${LVGL_ROOT_DIR}/demos/stress/*.c)
-    list(APPEND DEMO_SOURCES ${DEMO_STRESS_SOURCES})
-  endif()
-  if(CONFIG_LV_USE_DEMO_MULTILANG)
-    file(GLOB_RECURSE DEMO_MULTILANG_SOURCES ${LVGL_ROOT_DIR}/demos/multilang/*.c)
-    list(APPEND DEMO_SOURCES ${DEMO_MULTILANG_SOURCES})
-  endif()
-  if(CONFIG_LV_USE_DEMO_FLEX_LAYOUT)
-    file(GLOB_RECURSE DEMO_FLEX_LAYOUT_SOURCES ${LVGL_ROOT_DIR}/demos/flex_layout/*.c)
-    list(APPEND DEMO_SOURCES ${DEMO_FLEX_LAYOUT_SOURCES})
-  endif()
-  if(CONFIG_LV_USE_DEMO_MUSIC)
-    file(GLOB_RECURSE DEMO_MUSIC_SOURCES ${LVGL_ROOT_DIR}/demos/music/*.c)
-    list(APPEND DEMO_SOURCES ${DEMO_MUSIC_SOURCES})
-    set_source_files_properties(${DEMO_MUSIC_SOURCES} COMPILE_FLAGS "-Wno-format")
-  endif()
 
   set(IDF_COMPONENTS esp_timer log)
 
@@ -63,10 +25,45 @@ else()
     list(APPEND IDF_COMPONENTS fatfs)
   endif()
 
-  idf_component_register(SRCS ${SOURCES} ${EXAMPLE_SOURCES} ${DEMO_SOURCES}
+  if(CONFIG_LV_USE_LIBPNG)
+    list(APPEND IDF_COMPONENTS espressif__libpng)
+  endif()
+
+  if(CONFIG_LV_USE_LIBJPEG_TURBO)
+    list(APPEND IDF_COMPONENTS espressif__libjpeg-turbo)
+  endif()
+
+  # libjpeg-turbo is built by an ExternalProject whose install step only runs
+  # under ninja. PlatformIO compiles LVGL through SCons, so we generate a dummy
+  # source in a separate STATIC library: PlatformIO's generated-source handling
+  # then runs ninja for jpegturbo_proj before LVGL is compiled. The target name
+  # sorts before "__idf_lvgl" so PlatformIO builds it first.
+  if(CONFIG_LV_USE_LIBJPEG_TURBO AND TARGET jpegturbo_proj)
+    set(LVGL_JPEG_TURBO_DUMMY_C ${CMAKE_CURRENT_BINARY_DIR}/lv_libjpeg_turbo_dummy.c)
+    add_custom_command(
+      OUTPUT ${LVGL_JPEG_TURBO_DUMMY_C}
+      COMMAND ${CMAKE_COMMAND} -E copy
+        ${CMAKE_CURRENT_LIST_DIR}/lv_libjpeg_turbo_dummy.c
+        ${LVGL_JPEG_TURBO_DUMMY_C}
+      DEPENDS jpegturbo_proj ${CMAKE_CURRENT_LIST_DIR}/lv_libjpeg_turbo_dummy.c
+      COMMENT "Ordering libjpeg-turbo before LVGL sources"
+      VERBATIM
+    )
+    add_library(__idf_libjpeg_turbo_order STATIC ${LVGL_JPEG_TURBO_DUMMY_C})
+  endif()
+
+  idf_component_register(SRCS ${SOURCES}
       INCLUDE_DIRS ${LVGL_ROOT_DIR} ${LVGL_ROOT_DIR}/src ${LVGL_ROOT_DIR}/../
-                   ${LVGL_ROOT_DIR}/examples ${LVGL_ROOT_DIR}/demos
       PRIV_REQUIRES ${IDF_COMPONENTS})
+endif()
+
+if(CONFIG_LV_USE_LIBJPEG_TURBO AND TARGET jpegturbo)
+  get_target_property(LVGL_JPEGTURBO_LIB jpegturbo IMPORTED_LOCATION)
+  if(LVGL_JPEGTURBO_LIB)
+    get_filename_component(LVGL_JPEGTURBO_LIB_DIR "${LVGL_JPEGTURBO_LIB}" DIRECTORY)
+    target_link_libraries(${COMPONENT_LIB} PUBLIC
+      "-L${LVGL_JPEGTURBO_LIB_DIR}" "-ljpeg")
+  endif()
 endif()
 
 target_compile_definitions(${COMPONENT_LIB} PUBLIC "-DLV_CONF_INCLUDE_SIMPLE")

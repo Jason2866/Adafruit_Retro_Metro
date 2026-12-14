@@ -16,7 +16,7 @@
 #include "hal/arcade_hal_audio.h"
 #include "hal/arcade_hal_storage.h"
 #include "hal/arcade_hal_input.h"
-#include <Arduino.h> // micros() for the audio-cost measurement below
+#include <esp_timer.h> // ((uint32_t)esp_timer_get_time()) for the audio-cost measurement below
 
 // Z80 clock CLOCK_1H = MASTER_CLOCK/5/4 = 61.44MHz/20 = 3.072MHz, and the
 // frame rate is PIXEL_CLOCK/(HTOTAL*VTOTAL) = 6.144MHz/(384*264) =
@@ -132,7 +132,7 @@ bool dkong_load_assets(dkong_system *system, uint16_t *out_error_color) {
 // buckets each scanline's own cost (CPU slice + render, EXCLUDING the
 // acquire wait, since blocking there means Core 0 was ahead).
 #if defined(DKONG_BAND_TRACE) && (defined(ARDUINO_ARCH_RP2040) || defined(PICO_ON_DEVICE))
-#include <Arduino.h>
+#include <esp_timer.h>
 static uint32_t g_band_us[8];
 static uint32_t g_band_minq[8];
 void dkong_debug_take_bands(uint32_t *out8) {
@@ -143,8 +143,8 @@ void dkong_debug_take_band_minq(uint32_t *out8) {
 }
 #define BAND_Q(i) do { const uint32_t l_ = hal_video_valid_level(); \
     if (l_ < g_band_minq[(i) / 30u]) g_band_minq[(i) / 30u] = l_; } while (0)
-#define BAND_NOW() micros()
-#define BAND_ADD(i, t0) do { g_band_us[(i) / 30u] += micros() - (t0); } while (0)
+#define BAND_NOW() ((uint32_t)esp_timer_get_time())
+#define BAND_ADD(i, t0) do { g_band_us[(i) / 30u] += ((uint32_t)esp_timer_get_time()) - (t0); } while (0)
 #else
 void dkong_debug_take_bands(uint32_t *out8) { for (int i = 0; i < 8; i++) out8[i] = 0; }
 void dkong_debug_take_band_minq(uint32_t *out8) { for (int i = 0; i < 8; i++) out8[i] = 0; }

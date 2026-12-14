@@ -21,14 +21,17 @@
 #include "boards/board_config.h"
 #include "input/usb_gamepad_decode.h"
 
-#include <Arduino.h>
 #include <stdarg.h>
 #include <string.h>
 
+#include "driver/gpio.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "usb/usb_host.h"
 #include "usb/usb_helpers.h"
+
+static inline uint32_t gp_millis(void) { return (uint32_t)(esp_timer_get_time() / 1000ULL); }
 
 #define HID_DESC_TYPE_HID    0x21
 #define HID_DESC_TYPE_REPORT 0x22
@@ -133,9 +136,13 @@ static void in_done_cb(usb_transfer_t *x) {
     return;  // device going away; teardown happens in the task loop
   } else {
     logf_("[usb] slot %d: IN transfer status %d", (int)(p - s_pads), (int)x->status);
-    if (x->status == USB_TRANSFER_STATUS_STALL) return;
+    if (x->status == USB_TRANSFER_STATUS_STALL) {
+      // Do not immediately resubmit: clearing the host pipe does not clear
+      // the controller's endpoint halt. Leave recovery to device teardown.
+      return;
+    }
   }
-  if (!p->closing && usb_host_transfer_submit(x) == ESP_OK) p->in_busy = true;
+  if (!p->closing && p->dev && usb_host_transfer_submit(x) == ESP_OK) p->in_busy = true;
 }
 
 static void start_in(pad_t *p);
@@ -194,6 +201,7 @@ static void ctrl_done_cb(usb_transfer_t *x) {
 // Keeps one IN transfer queued from here on (in_done_cb resubmits it).
 // Started for unsupported pads too, so the self-test can show raw reports.
 static void start_in(pad_t *p) {
+  if (!p || p->closing || !p->dev || !p->xfer_in) return;
   p->xfer_in->device_handle = p->dev;
   p->xfer_in->bEndpointAddress = p->ep_in;
   p->xfer_in->num_bytes = p->mps;
@@ -213,9 +221,13 @@ static void open_device(uint8_t addr) {
   }
   const usb_device_desc_t *dd = NULL;
   const usb_config_desc_t *cd = NULL;
-  usb_device_info_t info;
-  usb_host_get_device_descriptor(dev, &dd);
-  usb_host_get_active_config_descriptor(dev, &cd);
+  usb_device_info_t info = {};
+  if (usb_host_get_device_descriptor(dev, &dd) != ESP_OK || !dd ||
+      usb_host_get_active_config_descriptor(dev, &cd) != ESP_OK || !cd) {
+    logf_("[usb] addr %u: descriptor read failed", addr);
+    usb_host_device_close(s_client, dev);
+    return;
+  }
   usb_host_device_info(dev, &info);
   char product[40], maker[40];
   ascii_from_usb_str(info.str_desc_product, product, sizeof(product));
@@ -255,7 +267,7 @@ static void open_device(uint8_t addr) {
       }
     }
   }
-  if (iface < 0) {
+  if (iface < 0 || mps <= 0) {
     logf_("[usb] addr %u: no HID or XInput interface with an interrupt IN endpoint; ignoring", addr);
     usb_host_device_close(s_client, dev);
     return;
@@ -273,15 +285,33 @@ static void open_device(uint8_t addr) {
     usb_host_device_close(s_client, dev);
     return;
   }
+  if (rlen <= 0 || rlen > MAX_REPORT_DESC) rlen = MAX_REPORT_DESC;
+
+  usb_transfer_t *xfer_in = NULL;
+  usb_transfer_t *xfer_ctrl = NULL;
+  usb_transfer_t *xfer_out = NULL;
+  if (usb_host_transfer_alloc(mps, 0, &xfer_in) != ESP_OK ||
+      (xinput && ep_out && usb_host_transfer_alloc(8, 0, &xfer_out) != ESP_OK) ||
+      (!xinput && usb_host_transfer_alloc(USB_SETUP_PACKET_SIZE + rlen, 0, &xfer_ctrl) != ESP_OK)) {
+    logf_("[usb] addr %u: out of memory for transfers", addr);
+    usb_host_transfer_free(xfer_in);
+    usb_host_transfer_free(xfer_out);
+    usb_host_transfer_free(xfer_ctrl);
+    usb_host_device_close(s_client, dev);
+    return;
+  }
+
   if (usb_host_interface_claim(s_client, dev, (uint8_t)iface, 0) != ESP_OK) {
     logf_("[usb] addr %u: could not claim interface %d", addr, iface);
+    usb_host_transfer_free(xfer_in);
+    usb_host_transfer_free(xfer_out);
+    usb_host_transfer_free(xfer_ctrl);
     usb_host_device_close(s_client, dev);
     return;
   }
 
   int slot = (int)(p - s_pads);
-  memset(p, 0, sizeof(*p));
-  p->used = true;
+  p->closing = false;
   p->dev = dev;
   p->addr = addr;
   p->iface = (uint8_t)iface;
@@ -289,24 +319,28 @@ static void open_device(uint8_t addr) {
   p->ep_out = (uint8_t)ep_out;
   p->xinput = xinput;
   p->mps = (uint16_t)mps;
-  if (rlen <= 0 || rlen > MAX_REPORT_DESC) rlen = MAX_REPORT_DESC;
   p->report_desc_len = (uint16_t)rlen;
+  p->xfer_in = xfer_in;
+  p->xfer_ctrl = xfer_ctrl;
+  p->xfer_out = xfer_out;
+  p->in_busy = false;
+  p->ctrl_busy = false;
+  p->out_busy = false;
+  p->close_start_ms = 0;
+  memset(&p->layout, 0, sizeof(p->layout));
   portENTER_CRITICAL(&s_lock);
+  memset(&p->st, 0, sizeof(p->st));
   p->st.connected = true;
   p->st.vid = dd->idVendor;
   p->st.pid = dd->idProduct;
   p->st.kind = "reading descriptor";
   strncpy(p->st.name, product[0] ? product : "(no name)", sizeof(p->st.name) - 1);
   portEXIT_CRITICAL(&s_lock);
+  p->used = true;
   logf_("[usb] addr %u -> player %d: %s interface %d, EP 0x%02X, %d-byte packets", addr, slot + 1,
         xinput ? "XInput" : "HID", iface, ep_in, mps);
 
   if (xinput) {  // a fixed report and no descriptor to read
-    if (usb_host_transfer_alloc(mps, 0, &p->xfer_in) != ESP_OK ||
-        (ep_out && usb_host_transfer_alloc(8, 0, &p->xfer_out) != ESP_OK)) {
-      logf_("[usb] slot %d: out of memory for transfers", slot);
-      return;
-    }
     usb_pad_layout_xinput(&p->layout);
     portENTER_CRITICAL(&s_lock);
     p->st.supported = true;
@@ -314,12 +348,6 @@ static void open_device(uint8_t addr) {
     portEXIT_CRITICAL(&s_lock);
     xinput_set_led(p, slot);
     start_in(p);
-    return;
-  }
-
-  if (usb_host_transfer_alloc(mps, 0, &p->xfer_in) != ESP_OK ||
-      usb_host_transfer_alloc(USB_SETUP_PACKET_SIZE + rlen, 0, &p->xfer_ctrl) != ESP_OK) {
-    logf_("[usb] slot %d: out of memory for transfers", slot);
     return;
   }
 
@@ -351,7 +379,7 @@ static void begin_close(usb_device_handle_t dev) {
     pad_t *p = &s_pads[i];
     if (!p->used || p->dev != dev || p->closing) continue;
     p->closing = true;
-    p->close_start_ms = millis();
+    p->close_start_ms = gp_millis();
     portENTER_CRITICAL(&s_lock);
     p->st.connected = false;
     portEXIT_CRITICAL(&s_lock);
@@ -376,7 +404,7 @@ static void finish_closes(void) {
     pad_t *p = &s_pads[i];
     if (!p->used || !p->closing) continue;
     bool busy = p->in_busy || p->ctrl_busy || p->out_busy;
-    bool timed_out = millis() - p->close_start_ms >= CLOSE_TIMEOUT_MS;
+    bool timed_out = gp_millis() - p->close_start_ms >= CLOSE_TIMEOUT_MS;
     if (busy && !timed_out) continue;
     if (busy) {
       logf_("[usb] slot %d: transfer never returned (IN %d, ctrl %d); closing anyway", i,
@@ -410,8 +438,8 @@ static void finish_closes(void) {
 static void log_device_count(void) {
   static int last = -1;
   static uint32_t last_ms = 0;
-  if (millis() - last_ms < 500) return;
-  last_ms = millis();
+  if (gp_millis() - last_ms < 500) return;
+  last_ms = gp_millis();
   usb_host_lib_info_t info;
   if (usb_host_lib_info(&info) != ESP_OK) return;
   if (info.num_devices != last) {
@@ -473,8 +501,11 @@ bool hal_gamepad_init(hal_gamepad_log_fn log) {
 #ifdef RM_USB_HOST_POWER_PIN
   // VBUS for the USB-A port. ASSUMPTION: GPIO14 is an active-HIGH enable
   // for the port's power switch / boost (DEVNOTES #11).
-  pinMode(RM_USB_HOST_POWER_PIN, OUTPUT);
-  digitalWrite(RM_USB_HOST_POWER_PIN, HIGH);
+  gpio_config_t pwr_cfg = {};
+  pwr_cfg.pin_bit_mask = 1ULL << RM_USB_HOST_POWER_PIN;
+  pwr_cfg.mode = GPIO_MODE_OUTPUT;
+  gpio_config(&pwr_cfg);
+  gpio_set_level((gpio_num_t)RM_USB_HOST_POWER_PIN, 1);
 #endif
 
   usb_host_config_t cfg = {};

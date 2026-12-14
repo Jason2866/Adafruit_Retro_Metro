@@ -1,27 +1,28 @@
 {
   "name": "Retro Metro",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "description": "A multi-system retro game console with an EmulationStation-style launcher for ESP32-P4.",
   "keywords": "emulator, retro, esp32-p4, lvgl, mipi-dsi",
   "repository": {
     "type": "git",
-    "url": "https://github.com/adafruit/Adafruit_Retro_Metro.git"
+    "url": "https://github.com/Jason2866/Adafruit_Retro_Metro.git"
   },
   "authors": [
     {
       "name": "John Park",
       "maintainer": true
+    },
+    {
+      "name": "Jason2866",
+      "maintainer": true
     }
   ],
   "license": "MIT",
-  "frameworks": "arduino",
+  "frameworks": "espidf",
   "platforms": "espressif32",
   "headers": "Retro_Metro.h",
   "build": {
     "srcDir": "src",
     "includeDir": "src"
-  },
-  "dependencies": {
-    "lvgl/lvgl": "^9.6.0"
   }
 }

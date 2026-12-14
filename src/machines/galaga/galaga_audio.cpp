@@ -36,7 +36,7 @@
 // runs in the board's audio ISR and must never execute from flash, where
 // an XIP cache miss would stall it. (This machine leans on that mechanism
 // elsewhere too: see galaga_machine.cpp's GALAGA_M_RAMFUNC.)
-#include <Arduino.h> // micros() for the ISR instrument below
+#include <esp_timer.h> // ((uint32_t)esp_timer_get_time()) for the ISR instrument below
 #include "arch/arch.h"
                    // RP2350, pico/platform.h refuses direct inclusion.
 
@@ -81,7 +81,7 @@ void galaga_audio_debug_take_isr_stats(uint32_t *total_us, uint32_t *calls,
 }
 
 static void ARCADE_FAST_FUNC(galaga_audio_fill)(int32_t *out, int count) {
-    uint32_t isr_t0 = micros();
+    uint32_t isr_t0 = ((uint32_t)esp_timer_get_time());
     uint8_t regs[0x20];
 
     uint32_t saved = hal_audio_enter_critical();
@@ -139,7 +139,7 @@ static void ARCADE_FAST_FUNC(galaga_audio_fill)(int32_t *out, int count) {
         out[i] = ((int32_t)s << 16) | (uint16_t)s;
     }
 
-    uint32_t isr_dt = micros() - isr_t0;
+    uint32_t isr_dt = ((uint32_t)esp_timer_get_time()) - isr_t0;
     g_isr_us += isr_dt;
     g_isr_calls++;
     if (isr_dt > g_isr_max_us) g_isr_max_us = isr_dt;

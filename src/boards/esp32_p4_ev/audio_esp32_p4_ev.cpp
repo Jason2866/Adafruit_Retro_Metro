@@ -10,9 +10,8 @@
 
 #include "hal/rm_hal_audio.h"
 #include "audio/rm_audio_ring.h"
+#include "boards/rm_i2c.h"
 
-#include <Arduino.h>
-#include <Wire.h>
 #include <stdio.h>
 
 #include "driver/gpio.h"
@@ -36,6 +35,7 @@ const uint32_t DMA_BUFFERS = 3;
 const TickType_t WRITE_TIMEOUT = pdMS_TO_TICKS(100);
 
 i2s_chan_handle_t s_tx = nullptr;
+i2c_master_dev_handle_t s_es8311 = nullptr;
 uint32_t s_rate = 0;
 char s_err[64] = "not initialised";
 
@@ -45,18 +45,25 @@ int16_t s_stereo[BLOCK * 2];
 volatile uint32_t s_blocks = 0, s_write_errors = 0, s_max_pull_us = 0;
 
 bool es8311_write(uint8_t reg, uint8_t val) {
-  Wire.beginTransmission(EV_P4_ES8311_ADDR);
-  Wire.write(reg);
-  Wire.write(val);
-  return Wire.endTransmission() == 0;
+  if (!s_es8311) return false;
+  uint8_t buf[2] = {reg, val};
+  return i2c_master_transmit(s_es8311, buf, sizeof(buf), 20) == ESP_OK;
 }
 
 // Configure ES8311 as I2S slave DAC fed by MCLK = 256 * sample_rate.
 bool es8311_init_dac(void) {
-  Wire.begin(EV_P4_I2C_SDA, EV_P4_I2C_SCL, 100000);
-  // Keep I2C transactions bounded so a wedged I2C device can't stall a core
-  // long enough to trip the interrupt WDT.
-  Wire.setTimeOut(20);
+  i2c_master_bus_handle_t bus = rm_i2c_bus(EV_P4_I2C_SDA, EV_P4_I2C_SCL);
+  if (!bus) return false;
+  if (!s_es8311) {
+    i2c_device_config_t dev_cfg = {};
+    dev_cfg.dev_addr_length = I2C_ADDR_BIT_LEN_7;
+    dev_cfg.device_address = EV_P4_ES8311_ADDR;
+    dev_cfg.scl_speed_hz = 100000;
+    if (i2c_master_bus_add_device(bus, &dev_cfg, &s_es8311) != ESP_OK) {
+      s_es8311 = nullptr;
+      return false;
+    }
+  }
 
   if (!es8311_write(0x00, 0x1F)) return false;  // soft reset
   vTaskDelay(pdMS_TO_TICKS(20));
@@ -163,8 +170,11 @@ bool hal_audio_init(uint32_t sample_rate) {
     return fail("ES8311 I2C init failed (0x18)", ESP_OK);
   }
 
-  pinMode(EV_P4_PA_CTRL, OUTPUT);
-  digitalWrite(EV_P4_PA_CTRL, HIGH);
+  gpio_config_t pa_cfg = {};
+  pa_cfg.pin_bit_mask = 1ULL << EV_P4_PA_CTRL;
+  pa_cfg.mode = GPIO_MODE_OUTPUT;
+  gpio_config(&pa_cfg);
+  gpio_set_level((gpio_num_t)EV_P4_PA_CTRL, 1);
 
   if (xTaskCreatePinnedToCore(audio_task, "rm_audio", 3072, nullptr, RM_AUDIO_TASK_PRIORITY, nullptr,
                               RM_AUDIO_TASK_CORE) != pdPASS) {

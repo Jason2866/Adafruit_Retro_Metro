@@ -10,7 +10,7 @@
 #include "dkong_audio.h"
 #include "hal/arcade_hal_audio.h"
 #include "cpu/mcs48/mcs48.h"
-#include <Arduino.h> // micros() for the cost instrument below
+#include <esp_timer.h> // ((uint32_t)esp_timer_get_time()) for the cost instrument below
 #include "arch/arch.h"
                   // exception to board-agnosticism (DEVNOTES.md problem #7)
 
@@ -556,7 +556,7 @@ DKA_RAMFUNC static void produce(int n) {
 // new place: it is not "is there budget", it is "is there ever a gap
 // longer than ~2ms between two scanline submissions".
 DKA_RAMFUNC void dkong_audio_run_slice(uint32_t slice, uint32_t nslices) {
-    uint32_t t0 = micros();
+    uint32_t t0 = ((uint32_t)esp_timer_get_time());
     if (slice == 0) begin_frame();
     // Exact proportional target rather than repeated division, so the last
     // slice lands on the frame's full count however it divides.
@@ -564,7 +564,7 @@ DKA_RAMFUNC void dkong_audio_run_slice(uint32_t slice, uint32_t nslices) {
     int n = target - g_frame_done;
     if (n > 0) { produce(n); g_frame_done += n; }
 
-    g_cost_us += micros() - t0;
+    g_cost_us += ((uint32_t)esp_timer_get_time()) - t0;
     if (slice + 1 == nslices) {
         if (++g_cost_frames >= 60) {
             g_cost_us_last = g_cost_us / g_cost_frames;

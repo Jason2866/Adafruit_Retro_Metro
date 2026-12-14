@@ -3,9 +3,8 @@
 // SPDX-License-Identifier: MIT
 
 // Selects the active ESP32-P4 board configuration at compile time.
-//   * Adafruit Metro ESP32-P4 Hydra: ARDUINO_ADAFRUIT_METRO_ESP32P4
-//   * Espressif ESP32-P4-Function-EV-Board: any other ESP32-P4 target
-//     (e.g. esp32:esp32:esp32p4 / ARDUINO_ESP32P4_DEV)
+//   * Adafruit Metro ESP32-P4 Hydra: define RM_BOARD_METRO_P4
+//   * Espressif ESP32-P4-Function-EV-Board: default ESP32-P4 target
 
 #ifndef RM_BOARD_CONFIG_H
 #define RM_BOARD_CONFIG_H
@@ -16,8 +15,7 @@
 #error "Retro_Metro targets the ESP32-P4 only."
 #endif
 
-#if defined(ARDUINO_ADAFRUIT_METRO_ESP32P4)
-#define RM_BOARD_METRO_P4 1
+#if defined(RM_BOARD_METRO_P4)
 #include "boards/metro_p4/board_config_metro_p4.h"
 #define RM_I2C_SDA           METRO_P4_I2C_SDA
 #define RM_I2C_SCL           METRO_P4_I2C_SCL

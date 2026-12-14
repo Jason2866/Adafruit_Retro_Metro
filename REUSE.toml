@@ -4,20 +4,65 @@
 
 version = 1
 
-# The Metro ESP32-P4 board files for arduino-esp32 3.3.11 (variant header and
-# boards entry), kept as they would go into arduino-esp32, so no header is
-# added here. arduino-esp32 is LGPL-2.1-or-later.
-[[annotations]]
-path = ["extras/board_support/variants/**", "extras/board_support/boards.local.txt"]
-SPDX-FileCopyrightText = "2026 Adafruit Industries"
-SPDX-License-Identifier = "LGPL-2.1-or-later"
-
 # miniz 3.0.2, vendored unmodified for the host harnesses only (the board
 # uses the copy of tinfl in the ESP32-P4 mask ROM). See its LICENSE file.
 [[annotations]]
 path = ["extras/tools/host_common/miniz/**"]
 SPDX-FileCopyrightText = ["2013-2014 RAD Game Tools and Valve Software", "2010-2014 Rich Geldreich and Tenacious Software LLC"]
 SPDX-License-Identifier = "MIT"
+
+# Vendored LVGL 9.6.0 (components/lvgl/LICENCE.txt). The separately
+# licensed third-party libraries are documented in components/lvgl/COPYRIGHTS.md
+# and are intentionally excluded from this annotation.
+[[annotations]]
+path = [
+  "components/lvgl/include/**",
+  "components/lvgl/src/core/**",
+  "components/lvgl/src/debugging/**",
+  "components/lvgl/src/display/**",
+  "components/lvgl/src/draw/**",
+  "components/lvgl/src/font/**",
+  "components/lvgl/src/fs/**",
+  "components/lvgl/src/image/**",
+  "components/lvgl/src/indev/**",
+  "components/lvgl/src/layouts/**",
+  "components/lvgl/src/logging/**",
+  "components/lvgl/src/misc/**",
+  "components/lvgl/src/osal/**",
+  "components/lvgl/src/others/**",
+  "components/lvgl/src/stdlib/clib/**",
+  "components/lvgl/src/stdlib/micropython/**",
+  "components/lvgl/src/stdlib/rtthread/**",
+  "components/lvgl/src/stdlib/uefi/**",
+  "components/lvgl/src/stdlib/lv_mem.*",
+  "components/lvgl/src/stdlib/lv_sprintf.h",
+  "components/lvgl/src/stdlib/lv_string.h",
+  "components/lvgl/src/themes/**",
+  "components/lvgl/src/tick/**",
+  "components/lvgl/src/widgets/**",
+  "components/lvgl/src/lv_*.h",
+  "components/lvgl/src/lv_init.c",
+  "components/lvgl/src/lvgl.h",
+  "components/lvgl/src/lvgl_private.h",
+  "components/lvgl/src/lvgl_public.h"
+]
+SPDX-FileCopyrightText = "2025 LVGL Kft"
+SPDX-License-Identifier = "MIT"
+
+# Vendored mGBA Game Boy Advance core (src/machines/gba/core/LICENSE).
+# inih is separately marked BSD-3-Clause in its source files; the local ROM
+# cache adapter is not part of this annotation.
+[[annotations]]
+path = [
+  "src/machines/gba/core/include/**",
+  "src/machines/gba/core/src/arm/**",
+  "src/machines/gba/core/src/core/**",
+  "src/machines/gba/core/src/gb/**",
+  "src/machines/gba/core/src/gba/**",
+  "src/machines/gba/core/src/util/**"
+]
+SPDX-FileCopyrightText = "2013-2025 Jeffrey Pfau"
+SPDX-License-Identifier = "MPL-2.0"
 
 # Vendored NES core (src/machines/nes/core/VENDORED.md): nofrendo as
 # maintained in retro-go, with Arcade Machines' three patches, copied from
@@ -124,13 +169,6 @@ SPDX-License-Identifier = "GPL-2.0-only"
 [[annotations]]
 path = "src/cpu/m6502/LICENSE"
 SPDX-FileCopyrightText = "2018 Nicolas Allemand"
-SPDX-License-Identifier = "MIT"
-
-# A GCC response file (compiler flags for the RetroMetro sketch, LVGL's
-# configuration): it can't hold a comment, so no header.
-[[annotations]]
-path = "examples/RetroMetro/build_opt.h"
-SPDX-FileCopyrightText = "2026 John Park for Adafruit Industries"
 SPDX-License-Identifier = "MIT"
 
 # The Desk of Ladyada theme, built (extras/tools/make_dola_theme.py) from

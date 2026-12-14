@@ -44,13 +44,13 @@
 // runs in the audio ISR, where the requirement is absolute rather than a
 // performance preference -- see DEVNOTES.md #3/#7.)
 #define BTIME_ARAMFUNC ARCADE_FAST_SECTION("btimesnd")
-#include <Arduino.h> // micros(), for the cost measurement below -- the same
+#include <esp_timer.h> // ((uint32_t)esp_timer_get_time()), for the cost measurement below -- the same
                      // instrumentation dkong_machine.cpp carries, because
                      // DEVNOTES.md #48 was caused by an audio cost nobody
                      // had measured.
 
 // Off by default for the same reason btime_machine.cpp's breakdown is: this
-// one adds two micros() calls to each of 240 slices per frame. Turn it on
+// one adds two ((uint32_t)esp_timer_get_time()) calls to each of 240 slices per frame. Turn it on
 // when a number is needed.
 #ifndef BTIME_AUDIO_PROFILING
 #define BTIME_AUDIO_PROFILING 0
@@ -784,7 +784,7 @@ void btime_audio_init(void) {
 // cycle-vs-real-time audio-clock lesson).
 BTIME_ARAMFUNC void btime_audio_run_slice(uint32_t slice, uint32_t slice_count) {
 #if BTIME_AUDIO_PROFILING
-    const uint32_t t0 = micros();
+    const uint32_t t0 = ((uint32_t)esp_timer_get_time());
 #endif
 
     // How many samples this slice owes, at the nominal rate.
@@ -827,7 +827,7 @@ BTIME_ARAMFUNC void btime_audio_run_slice(uint32_t slice, uint32_t slice_count) 
     }
 
 #if BTIME_AUDIO_PROFILING
-    g_cost_accum_us += micros() - t0;
+    g_cost_accum_us += ((uint32_t)esp_timer_get_time()) - t0;
 #endif
 
     // The last slice of the frame closes the window. Averaged over 60

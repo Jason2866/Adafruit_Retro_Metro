@@ -10,10 +10,15 @@
 // probed at 0x5D and 0x14.
 
 #include "hal/rm_hal_touch.h"
+#include "boards/rm_i2c.h"
 
-#include <Arduino.h>
-#include <Wire.h>
+#include <cstring>
 #include <stdio.h>
+#include <string.h>
+
+#include "esp_attr.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 
 #define GT911_REG_PRODUCT_ID 0x8140
 #define GT911_REG_STATUS     0x814E
@@ -21,43 +26,56 @@
 
 namespace {
 
+i2c_master_dev_handle_t s_dev = nullptr;
 uint8_t s_addr = 0;
 char s_err[64] = "not initialised";
 
-bool gt_read(uint8_t addr, uint16_t reg, uint8_t *buf, size_t len) {
-  Wire.beginTransmission(addr);
-  Wire.write((uint8_t)(reg >> 8));
-  Wire.write((uint8_t)(reg & 0xFF));
-  if (Wire.endTransmission(false) != 0) return false;
-  if (Wire.requestFrom(addr, (uint8_t)len) != len) return false;
-  for (size_t i = 0; i < len; i++) buf[i] = Wire.read();
+bool gt_read(i2c_master_dev_handle_t dev, uint16_t reg, uint8_t *buf, size_t len) {
+  // With CONFIG_I2C_ISR_IRAM_SAFE=y, i2c_master requires read_buffer in internal RAM,
+  // while callers on rm_launcher have stacks in PSRAM.
+  static DRAM_ATTR uint8_t s_rx[16];
+  if (len > sizeof(s_rx)) return false;
+  uint8_t r[2] = {(uint8_t)(reg >> 8), (uint8_t)(reg & 0xFF)};
+  if (i2c_master_transmit_receive(dev, r, sizeof(r), s_rx, len, 50) != ESP_OK) return false;
+  std::memcpy(buf, s_rx, len);
   return true;
 }
 
-bool gt_write8(uint8_t addr, uint16_t reg, uint8_t val) {
-  Wire.beginTransmission(addr);
-  Wire.write((uint8_t)(reg >> 8));
-  Wire.write((uint8_t)(reg & 0xFF));
-  Wire.write(val);
-  return Wire.endTransmission() == 0;
+bool gt_write8(i2c_master_dev_handle_t dev, uint16_t reg, uint8_t val) {
+  uint8_t buf[3] = {(uint8_t)(reg >> 8), (uint8_t)(reg & 0xFF), val};
+  return i2c_master_transmit(dev, buf, sizeof(buf), 20) == ESP_OK;
 }
 
 }  // namespace
 
 bool hal_touch_init(void) {
   if (s_addr) return true;
-  Wire.begin(EV_P4_I2C_SDA, EV_P4_I2C_SCL, 100000);
-  // If the I2C bus or the GT911 wedges, a long/blocking transaction can trip
-  // the interrupt WDT. Keep I2C transactions bounded.
-  Wire.setTimeOut(20);
+  i2c_master_bus_handle_t bus = rm_i2c_bus(EV_P4_I2C_SDA, EV_P4_I2C_SCL);
+  if (!bus) {
+    snprintf(s_err, sizeof(s_err), "I2C bus init failed");
+    return false;
+  }
+
   static const uint8_t addrs[] = {0x5D, 0x14};
-  for (uint8_t addr : addrs) {
-    uint8_t id[4] = {};
-    if (gt_read(addr, GT911_REG_PRODUCT_ID, id, sizeof(id)) && id[0] == '9') {
-      s_addr = addr;
-      snprintf(s_err, sizeof(s_err), "ok: GT911 at 0x%02X", addr);
-      return true;
+  for (int attempt = 0; attempt < 5; attempt++) {
+    for (uint8_t addr : addrs) {
+      i2c_device_config_t dev_cfg = {};
+      dev_cfg.dev_addr_length = I2C_ADDR_BIT_LEN_7;
+      dev_cfg.device_address = addr;
+      dev_cfg.scl_speed_hz = 100000;
+      i2c_master_dev_handle_t dev = nullptr;
+      if (i2c_master_bus_add_device(bus, &dev_cfg, &dev) != ESP_OK) continue;
+
+      uint8_t id[4] = {};
+      if (gt_read(dev, GT911_REG_PRODUCT_ID, id, sizeof(id)) && id[0] == '9') {
+        s_dev = dev;
+        s_addr = addr;
+        snprintf(s_err, sizeof(s_err), "ok: GT911 at 0x%02X", addr);
+        return true;
+      }
+      i2c_master_bus_rm_device(dev);
     }
+    vTaskDelay(pdMS_TO_TICKS(50));
   }
   snprintf(s_err, sizeof(s_err), "GT911 did not answer at 0x5D or 0x14");
   return false;
@@ -66,20 +84,20 @@ bool hal_touch_init(void) {
 const char *hal_touch_last_error(void) { return s_err; }
 
 int hal_touch_read(uint16_t *xs, uint16_t *ys, int max_points) {
-  if (!s_addr || !xs || !ys || max_points <= 0) return 0;
+  if (!s_dev || !xs || !ys || max_points <= 0) return 0;
   uint8_t status = 0;
-  if (!gt_read(s_addr, GT911_REG_STATUS, &status, 1)) return -1;
+  if (!gt_read(s_dev, GT911_REG_STATUS, &status, 1)) return -1;
   if (!(status & 0x80)) return 0;
   int count = status & 0x0F;
   if (count > 5) count = 5;
   if (count > max_points) count = max_points;
   for (int i = 0; i < count; i++) {
     uint8_t p[8];
-    if (!gt_read(s_addr, (uint16_t)(GT911_REG_POINTS + i * 8), p, sizeof(p))) return -1;
+    if (!gt_read(s_dev, (uint16_t)(GT911_REG_POINTS + i * 8), p, sizeof(p))) return -1;
     xs[i] = (uint16_t)(p[1] | (p[2] << 8));
     ys[i] = (uint16_t)(p[3] | (p[4] << 8));
   }
-  gt_write8(s_addr, GT911_REG_STATUS, 0);
+  gt_write8(s_dev, GT911_REG_STATUS, 0);
   return count;
 }
 

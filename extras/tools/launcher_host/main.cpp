@@ -141,7 +141,7 @@ static bool on_info(const char *id, char *out, size_t cap, void *) {
   if (!strcmp(id, "game.slot.info")) return game_slot_info(out, cap);
   if (!strcmp(id, "pad.1")) return snprintf(out, cap, "Keyboard"), true;
   if (!strncmp(id, "pad.", 4)) return snprintf(out, cap, "Not connected"), true;
-  if (!strcmp(id, "version")) return snprintf(out, cap, "0.1.3 (computer preview)"), true;
+  if (!strcmp(id, "version")) return snprintf(out, cap, "0.2.0 (computer preview)"), true;
   if (!strcmp(id, "hardware")) return snprintf(out, cap, "Computer preview"), true;
   if (!strcmp(id, "storage")) {
     struct statvfs v;
@@ -897,7 +897,7 @@ int main(int argc, char **argv) {
   rm_settings_set_choices("game.bezel", rm_bezel_choices());
   rm_settings_load(settings.c_str());
   printf("settings: %s\n", rm_settings_path());
-  // Wi-Fi: a pretend AirLift (fake_net.cpp) behind the real manager.
+  // Wi-Fi: a pretend (fake_net.cpp) behind the real manager.
   rm_net_begin(g_card.c_str());
   rm_scrape_begin(g_card.c_str());
   rm_web_begin(g_card.c_str(), [](uint64_t *total, uint64_t *free_bytes) {

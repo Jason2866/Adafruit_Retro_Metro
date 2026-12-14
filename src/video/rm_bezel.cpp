@@ -56,7 +56,7 @@ bool resolve(const std::string &path, std::string *out, int depth = 0) {
   if (depth > 8) return false;
   std::string dir = path.substr(0, path.rfind('/'));
   std::string target;
-#if !defined(ARDUINO_ARCH_ESP32)
+#if !defined(ESP_PLATFORM)
   struct stat ls;
   if (lstat(path.c_str(), &ls) == 0 && S_ISLNK(ls.st_mode)) {
     char buf[512];
