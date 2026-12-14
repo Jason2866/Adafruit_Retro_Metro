@@ -388,6 +388,7 @@ int hal_net_scan(hal_net_ap_t *out, int max) {
     a.rssi = (int8_t)(rssi < -128 ? -128 : rssi);
     a.channel = chan;
     a.open = enc == AUTH_OPEN;
+    a.auth = a.open ? HAL_NET_AUTH_OPEN : HAL_NET_AUTH_UNKNOWN;
   }
   for (int i = 1; i < count; i++)  // strongest first
     for (int j = i; j > 0 && out[j].rssi > out[j - 1].rssi; j--) {
@@ -398,7 +399,7 @@ int hal_net_scan(hal_net_ap_t *out, int max) {
   return count;
 }
 
-bool hal_net_connect(const char *ssid, const char *password) {
+bool hal_net_connect(const char *ssid, const char *password, hal_net_auth_t) {
   if (!s_ok || !ssid || !*ssid) return false;
   uint8_t r[64];
   Param p[2] = {{ssid, strlen(ssid)}, {password, password ? strlen(password) : 0}};

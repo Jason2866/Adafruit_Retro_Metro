@@ -64,7 +64,7 @@ void rm_net_scan(void);        // finished when scan_seq goes up
 // The last scan's networks, strongest first (at most `max`).
 int rm_net_scan_results(hal_net_ap_t *out, int max);
 // Joins, and saves it to wifi.txt once it has joined.
-void rm_net_join(const char *ssid, const char *password);
+void rm_net_join(const char *ssid, const char *password, hal_net_auth_t auth);
 void rm_net_get(rm_net_state_t *out);
 // The web file manager (src/net/rm_web.h) on or off; it serves while
 // connected. rm_web_begin() first.

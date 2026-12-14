@@ -27,6 +27,8 @@
 #include "esp_timer.h"
 #include "esp_tls.h"
 #include "esp_wifi.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 #include "lwip/netdb.h"
 #include "lwip/sockets.h"
 
@@ -57,6 +59,8 @@ volatile bool s_joining = false;
 volatile bool s_no_ssid = false;
 volatile bool s_connect_failed = false;
 volatile bool s_lost = false;
+volatile bool s_rejoin_disconnect = false;
+SemaphoreHandle_t s_disconnect_event = nullptr;
 bool s_ntp_started = false;
 char s_ip_str[20] = "";
 char s_ssid_str[33] = "";
@@ -81,20 +85,39 @@ int alloc_sock() {
   return -1;
 }
 
+hal_net_auth_t hal_auth_mode(wifi_auth_mode_t authmode) {
+  switch (authmode) {
+    case WIFI_AUTH_OPEN: return HAL_NET_AUTH_OPEN;
+    case WIFI_AUTH_WPA_PSK: return HAL_NET_AUTH_WPA;
+    case WIFI_AUTH_WPA2_PSK:
+    case WIFI_AUTH_WPA_WPA2_PSK: return HAL_NET_AUTH_WPA2;
+    case WIFI_AUTH_WPA3_PSK: return HAL_NET_AUTH_WPA3;
+    case WIFI_AUTH_WPA2_WPA3_PSK: return HAL_NET_AUTH_WPA2_WPA3;
+    default: return HAL_NET_AUTH_UNKNOWN;
+  }
+}
+
 void on_wifi_event(void *, esp_event_base_t base, int32_t id, void *data) {
   if (base == WIFI_EVENT) {
-    if (id == WIFI_EVENT_STA_DISCONNECTED) {
+    if (id == WIFI_EVENT_STA_CONNECTED) {
+      auto *ev = static_cast<wifi_event_sta_connected_t *>(data);
+      if (ev) snprintf(s_err, sizeof(s_err), "associated (authmode %d)", (int)ev->authmode);
+    } else if (id == WIFI_EVENT_STA_DISCONNECTED) {
       auto *ev = static_cast<wifi_event_sta_disconnected_t *>(data);
       s_connected = false;
       s_joining = false;
       s_ip_str[0] = '\0';
-      if (s_was_connected) {
-        s_lost = true;
-      } else if (ev && ev->reason == WIFI_REASON_NO_AP_FOUND) {
-        s_no_ssid = true;
-      } else {
-        s_connect_failed = true;
+      if (!s_rejoin_disconnect) {
+        if (s_was_connected) {
+          s_lost = true;
+        } else if (ev && ev->reason == WIFI_REASON_NO_AP_FOUND) {
+          s_no_ssid = true;
+        } else {
+          s_connect_failed = true;
+        }
+        if (ev) snprintf(s_err, sizeof(s_err), "station disconnect reason %u", ev->reason);
       }
+      if (s_rejoin_disconnect && s_disconnect_event) xSemaphoreGive(s_disconnect_event);
     }
   } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
     auto *ev = static_cast<ip_event_got_ip_t *>(data);
@@ -107,6 +130,7 @@ void on_wifi_event(void *, esp_event_base_t base, int32_t id, void *data) {
     s_no_ssid = false;
     s_connect_failed = false;
     s_lost = false;
+    snprintf(s_err, sizeof(s_err), "ok");
   }
 }
 
@@ -127,6 +151,8 @@ int sock_fd_avail(int fd) {
 bool hal_net_init(void) {
   s_ok = false;
   s_joining = false;
+  if (!s_disconnect_event) s_disconnect_event = xSemaphoreCreateBinary();
+  if (!s_disconnect_event) return fail("Wi-Fi disconnect semaphore allocation failed");
 
   if (!s_netif_ready) {
     esp_err_t err = esp_netif_init();
@@ -218,6 +244,7 @@ int hal_net_scan(hal_net_ap_t *out, int max) {
           out[j].rssi = rssi;
           out[j].channel = recs[i].primary;
           out[j].open = (recs[i].authmode == WIFI_AUTH_OPEN);
+          out[j].auth = hal_auth_mode(recs[i].authmode);
         }
         dup = true;
         break;
@@ -227,7 +254,8 @@ int hal_net_scan(hal_net_ap_t *out, int max) {
     snprintf(out[count].ssid, sizeof(out[count].ssid), "%s", ssid);
     out[count].rssi = rssi;
     out[count].channel = recs[i].primary;
-    out[count].open = (recs[count].authmode == WIFI_AUTH_OPEN);
+    out[count].open = (recs[i].authmode == WIFI_AUTH_OPEN);
+    out[count].auth = hal_auth_mode(recs[i].authmode);
     count++;
   }
   free(recs);
@@ -245,22 +273,48 @@ int hal_net_scan(hal_net_ap_t *out, int max) {
   return count;
 }
 
-bool hal_net_connect(const char *ssid, const char *password) {
+bool hal_net_connect(const char *ssid, const char *password, hal_net_auth_t auth) {
   if (!s_ok || !ssid || !*ssid) return fail("no network name");
+  wifi_config_t wc = {};
+  size_t ssid_len = strlen(ssid);
+  size_t password_len = password ? strlen(password) : 0;
+  if (ssid_len > sizeof(wc.sta.ssid)) return fail("network name too long");
+  if (password_len > sizeof(wc.sta.password)) return fail("password too long");
+
+  // ESP-Hosted can still be completing an earlier auto-join. In that state
+  // it caches set_config() and a second connect request may not start a new
+  // association. Wait for the disconnect event before replacing the config.
+  if (s_connected || s_joining) {
+    xSemaphoreTake(s_disconnect_event, 0);
+    s_rejoin_disconnect = true;
+    esp_err_t err = esp_wifi_disconnect();
+    if (err == ESP_OK) {
+      if (xSemaphoreTake(s_disconnect_event, pdMS_TO_TICKS(3000)) != pdTRUE) {
+        s_rejoin_disconnect = false;
+        return fail("timed out disconnecting previous Wi-Fi attempt");
+      }
+    } else if (err != ESP_ERR_WIFI_NOT_CONNECT) {
+      s_rejoin_disconnect = false;
+      return fail("couldn't disconnect previous Wi-Fi attempt");
+    }
+    s_rejoin_disconnect = false;
+  }
+
   s_connected = false;
   s_was_connected = false;
   s_no_ssid = false;
   s_connect_failed = false;
   s_lost = false;
   s_joining = true;
+  snprintf(s_err, sizeof(s_err), "joining");
   snprintf(s_ssid_str, sizeof(s_ssid_str), "%s", ssid);
 
-  wifi_config_t wc = {};
-  strncpy(reinterpret_cast<char *>(wc.sta.ssid), ssid, sizeof(wc.sta.ssid) - 1);
-  if (password && *password) {
-    strncpy(reinterpret_cast<char *>(wc.sta.password), password, sizeof(wc.sta.password) - 1);
-  }
-  wc.sta.threshold.authmode = WIFI_AUTH_OPEN;
+  memcpy(wc.sta.ssid, ssid, ssid_len);
+  if (password_len) memcpy(wc.sta.password, password, password_len);
+  wc.sta.threshold.authmode = auth == HAL_NET_AUTH_WPA3 ? WIFI_AUTH_WPA3_PSK : WIFI_AUTH_OPEN;
+  wc.sta.pmf_cfg.capable = true;
+  wc.sta.pmf_cfg.required = auth == HAL_NET_AUTH_WPA3;
+  wc.sta.sae_pwe_h2e = WPA3_SAE_PWE_BOTH;
 
   if (esp_wifi_set_config(WIFI_IF_STA, &wc) != ESP_OK || esp_wifi_connect() != ESP_OK) {
     s_joining = false;

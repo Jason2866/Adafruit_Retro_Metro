@@ -421,7 +421,7 @@ const rm_entry_t *selected();
 const rm_system_t *game_sys();
 void ui_sound(rm_ui_sound_t s);
 void fit_wifi_menu();
-void wifi_join(const std::string &ssid, const std::string &password);
+void wifi_join(const std::string &ssid, const std::string &password, hal_net_auth_t auth = HAL_NET_AUTH_UNKNOWN);
 void update_header();
 void kb_open(const std::string &title, std::function<void(const std::string &)> done);
 std::vector<hal_net_ap_t> g_wifi_aps;  // the last scan: M_WIFI's rows point at these names
@@ -2069,8 +2069,8 @@ void wifi_open() {
 }
 
 // Joins, and goes back to Network settings to watch it happen.
-void wifi_join(const std::string &ssid, const std::string &password) {
-  rm_net_join(ssid.c_str(), password.c_str());
+void wifi_join(const std::string &ssid, const std::string &password, hal_net_auth_t auth) {
+  rm_net_join(ssid.c_str(), password.c_str(), auth);
   if (!ui->menu.empty() && ui->menu.back().menu == M_WIFI) ui->menu.pop_back();
   if (!ui->menu.empty()) render_menu();
 }
@@ -2078,8 +2078,9 @@ void wifi_join(const std::string &ssid, const std::string &password) {
 void wifi_pick(size_t i) {
   if (i >= g_wifi_aps.size()) return;
   std::string ssid = g_wifi_aps[i].ssid;
-  if (g_wifi_aps[i].open) return wifi_join(ssid, "");
-  kb_open("Password for " + ssid, [ssid](const std::string &pw) { wifi_join(ssid, pw); });
+  hal_net_auth_t auth = g_wifi_aps[i].auth;
+  if (g_wifi_aps[i].open) return wifi_join(ssid, "", auth);
+  kb_open("Password for " + ssid, [ssid, auth](const std::string &pw) { wifi_join(ssid, pw, auth); });
 }
 
 // Network settings and Choose a network follow the Wi-Fi manager as it works.
