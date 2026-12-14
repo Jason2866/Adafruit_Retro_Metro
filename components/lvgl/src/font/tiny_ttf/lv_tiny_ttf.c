@@ -123,6 +123,7 @@ static bool tiny_ttf_kerning_cache_create_cb(tiny_ttf_kerning_cache_data_t * nod
 static void tiny_ttf_kerning_cache_free_cb(tiny_ttf_kerning_cache_data_t * node, void * user_data);
 static lv_cache_compare_res_t tiny_ttf_kerning_cache_compare_cb(const tiny_ttf_kerning_cache_data_t * lhs,
                                                                 const tiny_ttf_kerning_cache_data_t * rhs);
+static bool tiny_ttf_draw_data_cache_drop_all(lv_cache_t * cache);
 
 static void lv_tiny_ttf_cache_create(ttf_font_desc_t * dsc);
 
@@ -163,6 +164,14 @@ void lv_tiny_ttf_set_size(lv_font_t * font, int32_t font_size)
         return;
     }
     ttf_font_desc_t * dsc = (ttf_font_desc_t *)font->dsc;
+
+    /* Keep this cache alive for outstanding glyphs. Dropping entries individually
+     * frees unreferenced data now and leaves acquired entries valid until release. */
+    if(dsc->draw_data_cache && !tiny_ttf_draw_data_cache_drop_all(dsc->draw_data_cache)) {
+        LV_LOG_ERROR("failed to invalidate TinyTTF draw data cache");
+        return;
+    }
+
     dsc->scale = stbtt_ScaleForMappingEmToPixels(&dsc->info, font_size);
     int line_gap = 0;
     stbtt_GetFontVMetrics(&dsc->info, &dsc->ascent, &dsc->descent, &line_gap);
@@ -176,10 +185,6 @@ void lv_tiny_ttf_set_size(lv_font_t * font, int32_t font_size)
         dsc->glyph_cache = NULL;
     }
 
-    if(dsc->draw_data_cache) {
-        lv_cache_destroy(dsc->draw_data_cache, NULL);
-        dsc->draw_data_cache = NULL;
-    }
     if(dsc->kerning_cache) {
         lv_cache_destroy(dsc->kerning_cache, NULL);
         dsc->kerning_cache = NULL;
@@ -448,13 +453,16 @@ static void lv_tiny_ttf_cache_create(ttf_font_desc_t * dsc)
     });
     lv_cache_set_name(dsc->glyph_cache, "TINY_TTF_GLYPH");
 
-    dsc->draw_data_cache = lv_cache_create(&lv_cache_class_lru_ll_count, sizeof(tiny_ttf_cache_data_t), dsc->cache_size,
-    (lv_cache_ops_t) {
-        .compare_cb = (lv_cache_compare_cb_t)tiny_ttf_draw_data_cache_compare_cb,
-        .create_cb = (lv_cache_create_cb_t)tiny_ttf_draw_data_cache_create_cb,
-        .free_cb = (lv_cache_free_cb_t)tiny_ttf_draw_data_cache_free_cb,
-    });
-    lv_cache_set_name(dsc->draw_data_cache, "TINY_TTF_DRAW_DATA");
+    if(dsc->draw_data_cache == NULL) {
+        dsc->draw_data_cache = lv_cache_create(&lv_cache_class_lru_ll_count,
+                                               sizeof(tiny_ttf_cache_data_t), dsc->cache_size,
+        (lv_cache_ops_t) {
+            .compare_cb = (lv_cache_compare_cb_t)tiny_ttf_draw_data_cache_compare_cb,
+            .create_cb = (lv_cache_create_cb_t)tiny_ttf_draw_data_cache_create_cb,
+            .free_cb = (lv_cache_free_cb_t)tiny_ttf_draw_data_cache_free_cb,
+        });
+        lv_cache_set_name(dsc->draw_data_cache, "TINY_TTF_DRAW_DATA");
+    }
 
     dsc->kerning_cache = lv_cache_create(&lv_cache_class_lru_ll_count, sizeof(tiny_ttf_kerning_cache_data_t),
                                          LV_TINY_TTF_CACHE_KERNING_CNT,
@@ -709,6 +717,50 @@ static void tiny_ttf_kerning_cache_free_cb(tiny_ttf_kerning_cache_data_t * node,
 {
     LV_UNUSED(node);
     LV_UNUSED(user_data);
+}
+
+static bool tiny_ttf_draw_data_cache_drop_all(lv_cache_t * cache)
+{
+    if(cache == NULL || cache->size == 0) {
+        return true;
+    }
+
+    const uint32_t expected_count = cache->size;
+    const uint32_t entry_size = lv_cache_entry_get_size(cache->node_size);
+    uint8_t * entry_data = lv_malloc(entry_size);
+    tiny_ttf_cache_data_t * keys = lv_malloc((size_t)expected_count * sizeof(tiny_ttf_cache_data_t));
+    lv_iter_t * iter = lv_cache_iter_create(cache);
+    if(entry_data == NULL || keys == NULL || iter == NULL) {
+        lv_free(entry_data);
+        lv_free(keys);
+        if(iter) {
+            lv_iter_destroy(iter);
+        }
+        return false;
+    }
+
+    uint32_t key_count = 0;
+    while(lv_iter_next(iter, entry_data) == LV_RESULT_OK) {
+        if(key_count >= expected_count) {
+            lv_iter_destroy(iter);
+            lv_free(entry_data);
+            lv_free(keys);
+            return false;
+        }
+        lv_memcpy(&keys[key_count++], entry_data, sizeof(tiny_ttf_cache_data_t));
+    }
+    lv_iter_destroy(iter);
+    lv_free(entry_data);
+    if(key_count != expected_count) {
+        lv_free(keys);
+        return false;
+    }
+
+    for(uint32_t i = 0; i < key_count; i++) {
+        lv_cache_drop(cache, &keys[i], NULL);
+    }
+    lv_free(keys);
+    return true;
 }
 
 static lv_cache_compare_res_t tiny_ttf_kerning_cache_compare_cb(const tiny_ttf_kerning_cache_data_t * lhs,
