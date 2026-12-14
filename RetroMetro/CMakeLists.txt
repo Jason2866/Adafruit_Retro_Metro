@@ -11,10 +11,5 @@ idf_component_register(
   REQUIRES lvgl
 )
 
-# Raise optimization only for mGBA's instruction dispatch loop. The
-# instruction handlers already request O3 locally; keep the memory bus,
-# renderer, and all other systems at the ESP-IDF default.
-set(gba_hotpath_sources
-  "${CMAKE_SOURCE_DIR}/src/machines/gba/core/src/arm/arm.c"
-)
-set_source_files_properties(${gba_hotpath_sources} PROPERTIES COMPILE_OPTIONS "-O3")
+# Keep mGBA's instruction dispatch loop at the ESP-IDF performance default
+# (O2) while investigating the GBA save-time heap-corruption panic.

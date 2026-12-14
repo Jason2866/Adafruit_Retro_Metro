@@ -441,6 +441,9 @@ static void GBASetActiveRegion(struct ARMCore* cpu, uint32_t address) {
 #ifdef MGBA_ROM_CACHE
 		if (g_rom_cache_fast_mask) {
 			uint32_t rom_off = address & memory->romMask;
+			// The CPU fetch path keeps this slot mapped directly in
+			// cpu->memory.activeRegion. Protect it from data-read cache misses.
+			rom_cache_set_exec_page(rom_off);
 			const uint8_t *slot = rom_cache_page_for_addr(rom_off);
 			// Point activeRegion directly at the cached page; use PAGE_MASK so
 			// LOAD_32(pc & PAGE_MASK, activeRegion) = slot + offset_within_page.
