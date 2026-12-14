@@ -384,7 +384,7 @@ static lv_draw_buf_t * decode_jpeg_file(const char * filename)
             jpeg_read_scanlines(&cinfo, buffer, 1);
 
             if(cinfo.out_color_space == JCS_CMYK) {
-                jpeg_cmyk_to_bgrx(buffer[0], decoded->header.w);
+                jpeg_cmyk_to_bgrx(buffer[0], cinfo.output_width);
             }
 
             /* Assume put_scanline_someplace wants a pointer and sample count. */
@@ -426,13 +426,14 @@ static bool get_jpeg_head_info(const char * filename, uint32_t * width, uint32_t
         return false;
     }
 
-    if(!get_jpeg_size(data, data_size, width, height)) {
+    bool res = get_jpeg_size(data, data_size, width, height);
+    if(!res) {
         LV_LOG_WARN("read jpeg size failed.");
     }
 
     lv_free(data);
 
-    return JPEG_HEADER_OK;
+    return res;
 }
 
 static void jpeg_decompress_prepare(struct jpeg_decompress_struct * cinfo, uint8_t * data, uint32_t data_size)
@@ -578,6 +579,9 @@ static image_orientation_t jpeg_markers_reader(struct jpeg_decompress_struct * c
     while(marker != NULL) {
         if(marker->marker == APP1_MARKER) {
             JOCTET FAR * app1_data = marker->data;
+            if(marker->data_length < 14) {
+                return res;
+            }
             if(TRANS_32_VALUE(true, app1_data) == JPEG_EXIF) {
                 uint16_t endian_tag = TRANS_16_VALUE(true, app1_data + 4 + 2);
                 if(!(endian_tag == JPEG_LITTLE_ENDIAN_TAG || endian_tag == JPEG_BIG_ENDIAN_TAG)) {
@@ -587,30 +591,26 @@ static image_orientation_t jpeg_markers_reader(struct jpeg_decompress_struct * c
                 /* first ifd offset addr : 4bytes(Exif) + 2bytes(0x00) + 2bytes(align) + 2bytes(tag mark) */
                 unsigned int offset = TRANS_32_VALUE(is_big_endian, app1_data + 8 + 2);
                 /* ifd base : 4bytes(Exif) + 2bytes(0x00) */
-                unsigned char * ifd = 0;
-                do {
-                    /* ifd start: 4bytes(Exif) + 2bytes(0x00) + offset value(2bytes(align) + 2bytes(tag mark) + 4bytes(offset size)) */
-                    unsigned int entry_offset = 4 + 2 + offset + 2;
-                    if(entry_offset >= marker->data_length) {
-                        return res;
+                if(offset > marker->data_length - 12) {
+                    return res;
+                }
+                /* ifd start: 4bytes(Exif) + 2bytes(0x00) + offset value(2bytes(align) + 2bytes(tag mark) + 4bytes(offset size)) */
+                unsigned int entry_offset = 4 + 2 + offset + 2;
+                unsigned char * ifd = app1_data + entry_offset;
+                unsigned short num_entries = TRANS_16_VALUE(is_big_endian, ifd - 2);
+                if(num_entries > (marker->data_length - entry_offset - 4) / 12) {
+                    return res;
+                }
+                for(int i = 0; i < num_entries; i++) {
+                    unsigned short tag = TRANS_16_VALUE(is_big_endian, ifd);
+                    if(tag == ORIENTATION_TAG) {
+                        /* ifd entry: 12bytes = 2bytes(tag number) + 2bytes(kind of data) + 4bytes(number of components) + 4bytes(data)
+                        * orientation kind(0x03) of data is unsigned short */
+                        uint32_t dirc = TRANS_16_VALUE(is_big_endian, ifd + 2 + 2 + 4);
+                        res = (dirc >= IMAGE_CLOCKWISE_0 && dirc <= IMAGE_CLOCKWISE_270) ? (image_orientation_t)dirc : IMAGE_CLOCKWISE_NONE;
                     }
-                    ifd = app1_data + entry_offset;
-                    unsigned short num_entries = TRANS_16_VALUE(is_big_endian, ifd - 2);
-                    if(entry_offset + num_entries * 12 >= marker->data_length) {
-                        return res;
-                    }
-                    for(int i = 0; i < num_entries; i++) {
-                        unsigned short tag = TRANS_16_VALUE(is_big_endian, ifd);
-                        if(tag == ORIENTATION_TAG) {
-                            /* ifd entry: 12bytes = 2bytes(tag number) + 2bytes(kind of data) + 4bytes(number of components) + 4bytes(data)
-                            * orientation kind(0x03) of data is unsigned short */
-                            uint32_t dirc = TRANS_16_VALUE(is_big_endian, ifd + 2 + 2 + 4);
-                            res = (dirc >= IMAGE_CLOCKWISE_0 && dirc <= IMAGE_CLOCKWISE_270) ? (image_orientation_t)dirc : IMAGE_CLOCKWISE_NONE;
-                        }
-                        ifd += 12;
-                    }
-                    offset = TRANS_32_VALUE(is_big_endian, ifd);
-                } while(offset != 0);
+                    ifd += 12;
+                }
             }
             break;
         }
