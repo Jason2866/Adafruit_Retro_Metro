@@ -481,7 +481,17 @@ static void GBASetActiveRegion(struct ARMCore* cpu, uint32_t address) {
 		if (gba->yankedRomSize || !gba->hardCrash) {
 			mLOG(GBA_MEM, GAME_ERROR, "Jumped to invalid address: %08X", address);
 		} else {
-			mLOG(GBA_MEM, FATAL, "Jumped to invalid address: %08X", address);
+			mLOG(GBA_MEM, FATAL,
+			     "Invalid PC %08X (ROM size=%08X mask=%08X CPSR=%08X LR=%08X SP=%08X prefetch=%08X/%08X)",
+			     address, (uint32_t) memory->romSize, memory->romMask,
+			     cpu->cpsr.packed, cpu->gprs[ARM_LR], cpu->gprs[ARM_SP],
+			     cpu->prefetch[0], cpu->prefetch[1]);
+			// A fatal invalid fetch cannot recover by executing the _deadbeef
+			// buffer. Stop the emulated CPU here; otherwise each step remaps the
+			// same invalid region and floods the serial log indefinitely.
+			cpu->cpsr.i = 1;
+			gba->memory.io[GBA_REG(IME)] = 0;
+			GBAHalt(gba);
 		}
 		return;
 	}
