@@ -124,14 +124,25 @@ static void flush_cb(lv_display_t *d, const lv_area_t *a, uint8_t *) {
     uint32_t t0 = rm_micros();
     hal_display_back_ready();  // the last switch done: the back buffer is free
     uint32_t t1 = rm_micros();
+    lv_area_t box = g_dirty;
+    bool have = g_have_dirty;
+    if (g_have_prev) area_join(&box, &have, &g_dirty_prev);
+    else box = {0, 0, RM_SCREEN_W - 1, RM_SCREEN_H - 1};  // the first refresh: everything
     if (g_panel_scaled) {
-      hal_blit_rgb565(g_canvas, RM_SCREEN_W, RM_SCREEN_H, 0, 0, RM_SCREEN_W, RM_SCREEN_H,
-                      hal_display_back_buffer(), g_ui_dx, g_ui_dy, g_ui_dw, g_ui_dh);
+      int sx = box.x1 & ~15;
+      int sy = box.y1 & ~15;
+      int sx2 = (box.x2 + 1 + 15) & ~15;
+      int sy2 = (box.y2 + 1 + 15) & ~15;
+      if (sx2 > RM_SCREEN_W) sx2 = RM_SCREEN_W;
+      if (sy2 > RM_SCREEN_H) sy2 = RM_SCREEN_H;
+      uint16_t dx = (uint16_t)(g_ui_dx + (sx * (int)g_ui_dw) / RM_SCREEN_W);
+      uint16_t dy = (uint16_t)(g_ui_dy + (sy * (int)g_ui_dh) / RM_SCREEN_H);
+      uint16_t dx2 = (uint16_t)(g_ui_dx + (sx2 * (int)g_ui_dw) / RM_SCREEN_W);
+      uint16_t dy2 = (uint16_t)(g_ui_dy + (sy2 * (int)g_ui_dh) / RM_SCREEN_H);
+      hal_blit_rgb565(g_canvas, RM_SCREEN_W, RM_SCREEN_H, (uint16_t)sx, (uint16_t)sy,
+                      (uint16_t)(sx2 - sx), (uint16_t)(sy2 - sy),
+                      hal_display_back_buffer(), dx, dy, (uint16_t)(dx2 - dx), (uint16_t)(dy2 - dy));
     } else {
-      lv_area_t box = g_dirty;
-      bool have = g_have_dirty;
-      if (g_have_prev) area_join(&box, &have, &g_dirty_prev);
-      else box = {0, 0, RM_SCREEN_W - 1, RM_SCREEN_H - 1};  // the first refresh: everything
       hal_blit_rgb565(g_canvas, RM_SCREEN_W, RM_SCREEN_H, box.x1, box.y1, lv_area_get_width(&box), lv_area_get_height(&box),
                       hal_display_back_buffer(), box.x1, box.y1, lv_area_get_width(&box), lv_area_get_height(&box));
     }
