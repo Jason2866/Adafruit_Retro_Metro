@@ -137,7 +137,9 @@ static void in_done_cb(usb_transfer_t *x) {
   } else {
     logf_("[usb] slot %d: IN transfer status %d", (int)(p - s_pads), (int)x->status);
     if (x->status == USB_TRANSFER_STATUS_STALL) {
-      if (p->closing || usb_host_endpoint_clear(p->dev, p->ep_in) != ESP_OK) return;
+      // Do not immediately resubmit: clearing the host pipe does not clear
+      // the controller's endpoint halt. Leave recovery to device teardown.
+      return;
     }
   }
   if (!p->closing && p->dev && usb_host_transfer_submit(x) == ESP_OK) p->in_busy = true;
