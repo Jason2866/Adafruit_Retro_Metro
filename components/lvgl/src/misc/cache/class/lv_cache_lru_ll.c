@@ -415,7 +415,18 @@ static uint32_t size_get_data_size_cb(const void * data)
 
 static lv_iter_t * cache_iter_create_cb(lv_cache_t * cache)
 {
-    return lv_iter_create(cache, lv_cache_entry_get_size(cache->node_size), 0, cache_iter_next_cb);
+    lv_iter_t * iter = lv_iter_create(cache, lv_cache_entry_get_size(cache->node_size), sizeof(void *), cache_iter_next_cb);
+    if(iter == NULL) {
+        return NULL;
+    }
+
+    /* lv_iter_create() may return an iterator even if its context allocation failed. */
+    if(lv_iter_get_context(iter) == NULL) {
+        lv_iter_destroy(iter);
+        return NULL;
+    }
+
+    return iter;
 }
 
 static lv_result_t cache_iter_next_cb(void * instance, void * context, void * elem)
