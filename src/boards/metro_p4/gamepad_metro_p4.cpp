@@ -2,11 +2,10 @@
 //
 // SPDX-License-Identifier: MIT
 
-// hal_gamepad_* for the Metro ESP32-P4: USB HID gamepads, and Xbox 360
-// wired (XInput) controllers, on the USB-A port
-// (the P4's high-speed OTG controller), straight or through hubs, using
-// ESP-IDF's USB host library as compiled into arduino-esp32. No sdkconfig
-// changes: hub support is already on (DEVNOTES #1).
+// hal_gamepad_* for ESP32-P4: HID gamepads (DualSense / Edge, DualShock 4,
+// generic) and wired Xbox 360 (XInput), on the high-speed OTG host port,
+// directly or through hubs, using ESP-IDF's USB host library. Hub support
+// is enabled in the project sdkconfig.
 //
 // Two FreeRTOS tasks:
 //   usb_lib     runs usb_host_lib_handle_events() -- enumeration, hubs
@@ -480,10 +479,9 @@ static void usb_client_task(void *arg) {
   }
 }
 
-// Where the prebuilt core enables the enumeration filter (arduino-esp32
-// 3.3.11 and later), a NULL filter refuses every device without a word: the
-// pad gets power, the port sees it, and it never enumerates. Accept all,
-// keeping the stack's choice of configuration.
+// When the ESP-IDF build enables the enumeration-filter callback, provide an
+// accept-all filter. A NULL filter can prevent otherwise valid devices from
+// enumerating; the host stack still chooses the active configuration.
 #ifdef CONFIG_USB_HOST_ENABLE_ENUM_FILTER_CALLBACK
 static bool enum_filter_accept_all(const usb_device_desc_t *dev_desc, uint8_t *bConfigurationValue) {
   (void)dev_desc;

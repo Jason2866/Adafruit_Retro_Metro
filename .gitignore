@@ -39,3 +39,4 @@ extras/tools/audio_ring_test/audio_ring_test_tsan
 extras/tools/catalog_job_test/catalog_job_test
 extras/tools/catalog_job_test/catalog_job_test_tsan
 extras/tools/game_runner_test/game_runner_test
+SelfTest/usb_gamepad_selftest/CMakeLists.txt
