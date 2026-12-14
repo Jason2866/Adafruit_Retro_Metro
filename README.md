@@ -80,12 +80,10 @@ src/machines/<system>/         each system; core/ holds its vendored emulator (s
 src/cpu/                       CPU cores for the arcade machines
 src/launcher/                  the launcher (LVGL)
 src/catalog/ src/net/ ...      the card scan, Wi-Fi, scraper, web page, settings
-examples/RetroMetro/           the console
+RetroMetro/                    the console
 examples/SelfTest/             one sketch per part
 extras/tools/                  computer tools: preview, card preparation, theme and bezel converters, release_bin.sh
 extras/themes/                 themes to copy to the card
-extras/DEVNOTES.md             numbered notes on what we found and why things are the way they are
-retro_metro_plan.md            the plan: what's done and what's next
 ```
 
 ## Licenses
