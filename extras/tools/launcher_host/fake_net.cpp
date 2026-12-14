@@ -71,12 +71,14 @@ int hal_net_scan(hal_net_ap_t *out, int max) {
     out[n].rssi = (int8_t)f.rssi;
     out[n].channel = 6;
     out[n].open = f.open;
+    out[n].auth = f.open ? HAL_NET_AUTH_OPEN : HAL_NET_AUTH_UNKNOWN;
     n++;
   }
   return n;
 }
 
-bool hal_net_connect(const char *ssid, const char *password) {
+bool hal_net_connect(const char *ssid, const char *password, hal_net_auth_t auth) {
+  (void)auth;
   if (!s_on) return false;
   s_ssid = ssid;
   s_pass = password ? password : "";
