@@ -498,6 +498,8 @@ static void GBASetActiveRegion(struct ARMCore* cpu, uint32_t address, bool prefe
 			// same invalid region and floods the serial log indefinitely.
 			cpu->cpsr.i = 1;
 			gba->memory.io[GBA_REG(IME)] = 0;
+			gba->memory.io[GBA_REG(IE)] = 0;
+			mTimingDeschedule(&gba->timing, &gba->irqEvent);
 			GBAHalt(gba);
 		}
 		return;
