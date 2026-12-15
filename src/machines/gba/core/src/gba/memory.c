@@ -475,8 +475,8 @@ static void GBASetActiveRegion(struct ARMCore* cpu, uint32_t address, bool prefe
 		cpu->memory.activeMask = 0;
 
 		// A cache-page prefetch may cross the end of the ROM even though the
-		// captured instruction is valid. Defer the fatal path until an invalid
-		// address is actually installed as the CPU's execution address.
+		// captured instruction is valid. activeMask=0 marks this deferred fetch;
+		// ARM step revalidates the captured instruction before dispatch.
 		if (prefetchOnly) {
 			return;
 		}
