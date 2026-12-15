@@ -39,11 +39,11 @@ uint32_t g_rom_cache_check_mask = 0;
 // Cache is enabled only when a paged ROM is in use; full in-memory ROMs read
 // directly from memory->rom for zero overhead.
 #define MGBA_ROM_READ32(addr) \
-	(g_rom_cache_fast_mask ? rom_cache_load32(addr) : ({ uint32_t _v; LOAD_32(_v, (addr), memory->rom); _v; }))
+	(g_rom_cache_fast_mask ? rom_cache_load32_fast(addr) : ({ uint32_t _v; LOAD_32(_v, (addr), memory->rom); _v; }))
 #define MGBA_ROM_READ16(addr) \
-	(g_rom_cache_fast_mask ? rom_cache_load16(addr) : ({ uint16_t _v; LOAD_16(_v, (addr), memory->rom); _v; }))
+	(g_rom_cache_fast_mask ? rom_cache_load16_fast(addr) : ({ uint16_t _v; LOAD_16(_v, (addr), memory->rom); _v; }))
 #define MGBA_ROM_READ8(addr) \
-	(g_rom_cache_fast_mask ? rom_cache_load8(addr) : ((const uint8_t*)memory->rom)[(addr)])
+	(g_rom_cache_fast_mask ? rom_cache_load8_fast(addr) : ((const uint8_t*)memory->rom)[(addr)])
 #define MGBA_ROM_BACKED      (g_rom_cache_fast_mask || memory->rom != NULL)
 #else
 #define MGBA_ROM_READ32(addr) ({ uint32_t _v; LOAD_32(_v, (addr), memory->rom); _v; })

@@ -74,6 +74,52 @@ uint32_t rom_cache_load32(uint32_t rom_offset);
 uint16_t rom_cache_load16(uint32_t rom_offset);
 uint8_t  rom_cache_load8 (uint32_t rom_offset);
 
+// Last ROM page resolved by a data load. Repeated reads of that page (the
+// common case for a lookup table or a run of LDR) skip the slot walk and the
+// LRU update. Invalidated whenever a page is faulted in, so an eviction
+// cannot leave a stale pointer. ROM_CACHE_PAGE_NONE means "no page cached".
+#define ROM_CACHE_PAGE_NONE UINT32_MAX
+extern uint32_t g_rom_cache_fast_page;
+extern const uint8_t *g_rom_cache_fast_base;
+extern uint64_t g_rom_cache_fast_hits;
+
+// Bump the cached page's LRU timestamp. Called every 64th repeat hit so a
+// page that stays hot is not treated as the eviction victim.
+void rom_cache_touch_fast(void);
+
+static inline const uint8_t *rom_cache_fast_page(uint32_t rom_offset) {
+    uint32_t page = rom_offset >> ROM_CACHE_PAGE_SHIFT;
+    const uint8_t *base = g_rom_cache_fast_base;
+    if (__builtin_expect(page != g_rom_cache_fast_page, 0)) {
+        base = rom_cache_page_for_addr(rom_offset);
+        g_rom_cache_fast_page = page;
+        g_rom_cache_fast_base = base;
+    } else if (__builtin_expect((++g_rom_cache_fast_hits & 63u) == 0, 0)) {
+        rom_cache_touch_fast();
+        if (g_rom_cache_fast_page != page) {
+            base = rom_cache_page_for_addr(rom_offset);
+            g_rom_cache_fast_page = page;
+            g_rom_cache_fast_base = base;
+        }
+    }
+    return base;
+}
+
+static inline uint32_t rom_cache_load32_fast(uint32_t rom_offset) {
+    const uint8_t *base = rom_cache_fast_page(rom_offset);
+    return *(const uint32_t *)(base + (rom_offset & ROM_CACHE_PAGE_MASK));
+}
+
+static inline uint16_t rom_cache_load16_fast(uint32_t rom_offset) {
+    const uint8_t *base = rom_cache_fast_page(rom_offset);
+    return *(const uint16_t *)(base + (rom_offset & ROM_CACHE_PAGE_MASK));
+}
+
+static inline uint8_t rom_cache_load8_fast(uint32_t rom_offset) {
+    const uint8_t *base = rom_cache_fast_page(rom_offset);
+    return base[rom_offset & ROM_CACHE_PAGE_MASK];
+}
+
 // Stats for debug.
 void rom_cache_stats(uint64_t *hits, uint64_t *misses);
 
