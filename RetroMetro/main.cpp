@@ -215,12 +215,19 @@ static uint32_t pads_held() {
 }
 
 // Translates capacitive touch gestures into LAUNCHER_* button pulses.
+static bool g_disable_touch_polling_for_gba;
+
 static uint32_t touch_held(uint32_t now) {
   static struct {
     bool down = false, dragged = false, long_fired = false, two_finger = false;
     int16_t start_x = 0, start_y = 0, anchor_x = 0, anchor_y = 0;
     uint32_t down_ms = 0, last_poll_ms = 0;
   } s;
+
+  if (g_disable_touch_polling_for_gba) {
+    s.down = false;
+    return 0;
+  }
 
   if (now - s.last_poll_ms < 20) return 0;
   s.last_poll_ms = now;
@@ -555,6 +562,8 @@ static bool game_start_now(const rm_system_t *sys, const rm_entry_t *entry, char
          (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
          (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
   g_s.on = true;
+  g_disable_touch_polling_for_gba = !strcmp(sys->info->id, "gba");
+  if (g_disable_touch_polling_for_gba) printf("touch: polling disabled for GBA session\n");
   rm_game_runner_begin();  // the game task has it from here
   return true;
 }
@@ -598,6 +607,7 @@ static void game_stop() {  // the UI owns the game (from the in-game menu)
   if (!g_stage_from_arena) free(g_stage);  // (an arena's is given back with it, below)
   g_stage = nullptr;
   g_s.on = false;
+  g_disable_touch_polling_for_gba = false;
   g_s.has_bezel = false;
   // Reloading the launcher's city takes a few seconds: say so over the still.
   show_note(g_s.layer, "Quitting...");
@@ -671,6 +681,9 @@ static void on_play(const rm_system_t *sys, const rm_entry_t *game, void *) {
     launcher_message("Not yet", "There's no emulator for this system yet.");
     return;
   }
+  UBaseType_t free_stack_words = uxTaskGetStackHighWaterMark(nullptr);
+  printf("launcher stack before game start: %u bytes minimum free\n",
+         (unsigned)(free_stack_words * sizeof(StackType_t)));
   char err[128];
   if (!game_start(sys, game, err, sizeof(err))) launcher_message("Can't start this game", err);
 }
@@ -932,7 +945,7 @@ extern "C" void app_main(void) {
     nvs_flash_init();
   }
 
-  static const uint32_t LAUNCHER_STACK = 24 * 1024;
+  static const uint32_t LAUNCHER_STACK = 32 * 1024;
 #if defined(CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY)
   BaseType_t ok = xTaskCreatePinnedToCoreWithCaps(launcher_task, "rm_launcher", LAUNCHER_STACK, nullptr, 1, nullptr, 1,
                                                   MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
