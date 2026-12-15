@@ -42,7 +42,7 @@ static inline IRAM_ATTR bool rom_cache_validate_captured_instruction(struct ARMC
 	}
 	// setActiveRegion may leave a deadbeef mapping after a speculative fetch
 	// beyond the ROM. Validate the opcode being dispatched, not that prefetch.
-	cpu->memory.setActiveRegion(cpu, cpu->gprs[ARM_PC] - 3 * width, false);
+	cpu->memory.setActiveRegion(cpu, cpu->gprs[ARM_PC] - 2 * width, false);
 	return cpu->memory.activeMask != 0;
 }
 #else
