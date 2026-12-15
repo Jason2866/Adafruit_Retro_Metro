@@ -14,6 +14,7 @@
 #include <esp_timer.h>
 #include <esp_vfs_fat.h>
 #include <freertos/FreeRTOS.h>
+#include <freertos/queue.h>
 #include <freertos/semphr.h>
 #include <freertos/task.h>
 #include <nvs_flash.h>
@@ -68,6 +69,15 @@ static const uint32_t GAME_STACK = 32768;  // internal RAM
 static const uint32_t NET_STACK = 32768;  // network worker stack in PSRAM
 #else
 static const uint32_t NET_STACK = 8192;   // the Wi-Fi manager (src/net/rm_net.cpp)
+#endif
+
+#ifdef RM_BOARD_ESP32_P4_EV
+struct TouchSample {
+  int count;
+  uint16_t xs[2], ys[2];
+};
+static QueueHandle_t g_touch_samples;
+static void touch_poll_start();
 #endif
 
 // The launcher's button bits are the cores' (rm_machine.h).
@@ -198,8 +208,15 @@ static void screen_begin() {
       },
       LV_EVENT_REFR_START, nullptr);
   hal_display_set_backlight((uint8_t)rm_settings_get("system.brightness"));
+#ifdef RM_BOARD_ESP32_P4_EV
+  bool touch_ok = hal_touch_init();
+#else
   hal_touch_init();
+#endif
   printf("touch: %s\n", hal_touch_last_error());
+#ifdef RM_BOARD_ESP32_P4_EV
+  if (touch_ok) touch_poll_start();
+#endif
 }
 
 // ---- Input: every USB pad, by position, through the Button layout ----------------
@@ -214,9 +231,30 @@ static uint32_t pads_held() {
   return m;
 }
 
-// Translates capacitive touch gestures into LAUNCHER_* button pulses.
-static bool g_disable_touch_polling_for_gba;
+#ifdef RM_BOARD_ESP32_P4_EV
+// Poll from an internal-RAM stack, not rm_launcher's PSRAM stack. The I2C
+// driver's critical-section/interrupt path can run while the GBA is active.
+static void touch_poll_task(void *) {
+  for (;;) {
+    TouchSample sample{};
+    sample.count = hal_touch_read(sample.xs, sample.ys, 2);
+    if (sample.count >= 0) xQueueOverwrite(g_touch_samples, &sample);
+    vTaskDelay(pdMS_TO_TICKS(20));
+  }
+}
 
+static void touch_poll_start() {
+  g_touch_samples = xQueueCreate(1, sizeof(TouchSample));
+  if (!g_touch_samples ||
+      xTaskCreatePinnedToCore(touch_poll_task, "rm_touch", 4096, nullptr, 2, nullptr, 0) != pdPASS) {
+    if (g_touch_samples) vQueueDelete(g_touch_samples);
+    g_touch_samples = nullptr;
+    printf("touch: couldn't start internal-stack poller\n");
+  }
+}
+#endif
+
+// Translates capacitive touch gestures into LAUNCHER_* button pulses.
 static uint32_t touch_held(uint32_t now) {
   static struct {
     bool down = false, dragged = false, long_fired = false, two_finger = false;
@@ -224,16 +262,21 @@ static uint32_t touch_held(uint32_t now) {
     uint32_t down_ms = 0, last_poll_ms = 0;
   } s;
 
-  if (g_disable_touch_polling_for_gba) {
-    s.down = false;
-    return 0;
-  }
-
+#ifndef RM_BOARD_ESP32_P4_EV
   if (now - s.last_poll_ms < 20) return 0;
   s.last_poll_ms = now;
+#endif
 
   uint16_t xs[2], ys[2];
+#ifdef RM_BOARD_ESP32_P4_EV
+  TouchSample sample;
+  if (!g_touch_samples || xQueueReceive(g_touch_samples, &sample, 0) != pdTRUE) return 0;
+  int n = sample.count;
+  memcpy(xs, sample.xs, sizeof(xs));
+  memcpy(ys, sample.ys, sizeof(ys));
+#else
   int n = hal_touch_read(xs, ys, 2);
+#endif
   if (n < 0) return 0;
 
   if (n > 0) {
@@ -562,8 +605,6 @@ static bool game_start_now(const rm_system_t *sys, const rm_entry_t *entry, char
          (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
          (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
   g_s.on = true;
-  g_disable_touch_polling_for_gba = !strcmp(sys->info->id, "gba");
-  if (g_disable_touch_polling_for_gba) printf("touch: polling disabled for GBA session\n");
   rm_game_runner_begin();  // the game task has it from here
   return true;
 }
@@ -607,7 +648,6 @@ static void game_stop() {  // the UI owns the game (from the in-game menu)
   if (!g_stage_from_arena) free(g_stage);  // (an arena's is given back with it, below)
   g_stage = nullptr;
   g_s.on = false;
-  g_disable_touch_polling_for_gba = false;
   g_s.has_bezel = false;
   // Reloading the launcher's city takes a few seconds: say so over the still.
   show_note(g_s.layer, "Quitting...");
