@@ -40,6 +40,15 @@ static inline IRAM_ATTR void rom_cache_check_pc(struct ARMCore *cpu) {
 	cpu->memory.setActiveRegion(cpu, pc, true);
 }
 #define MGBA_ROM_CACHE_CHECK_PC(cpu) rom_cache_check_pc(cpu)
+static inline IRAM_ATTR bool rom_cache_validate_captured_instruction(struct ARMCore *cpu, uint32_t width) {
+	if (cpu->memory.activeMask) {
+		return true;
+	}
+	// setActiveRegion may leave a deadbeef mapping after a speculative fetch
+	// beyond the ROM. Validate the opcode being dispatched, not that prefetch.
+	cpu->memory.setActiveRegion(cpu, cpu->gprs[ARM_PC] - 2 * width, false);
+	return cpu->memory.activeMask != 0;
+}
 #else
 #define MGBA_ROM_CACHE_CHECK_PC(cpu) ((void)0)
 #endif
@@ -238,6 +247,11 @@ static inline void ARMStep(struct ARMCore* cpu) {
 	cpu->prefetch[0] = cpu->prefetch[1];
 	cpu->gprs[ARM_PC] += WORD_SIZE_ARM;
 	MGBA_ROM_CACHE_CHECK_PC(cpu);
+#ifdef MGBA_ROM_CACHE
+	if (!rom_cache_validate_captured_instruction(cpu, WORD_SIZE_ARM)) {
+		return;
+	}
+#endif
 	LOAD_32(cpu->prefetch[1], cpu->gprs[ARM_PC] & cpu->memory.activeMask, cpu->memory.activeRegion);
 
 	unsigned condition = opcode >> 28;
@@ -258,6 +272,11 @@ static inline void ThumbStep(struct ARMCore* cpu) {
 	cpu->prefetch[0] = cpu->prefetch[1];
 	cpu->gprs[ARM_PC] += WORD_SIZE_THUMB;
 	MGBA_ROM_CACHE_CHECK_PC(cpu);
+#ifdef MGBA_ROM_CACHE
+	if (!rom_cache_validate_captured_instruction(cpu, WORD_SIZE_THUMB)) {
+		return;
+	}
+#endif
 	LOAD_16(cpu->prefetch[1], cpu->gprs[ARM_PC] & cpu->memory.activeMask, cpu->memory.activeRegion);
 	ThumbInstruction instruction = _thumbTable[opcode >> 6];
 	instruction(cpu, opcode);

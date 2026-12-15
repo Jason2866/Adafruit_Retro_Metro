@@ -935,6 +935,10 @@ static void app_setup() {
 
   splash_and_scan();
   launcher_create(ART, &g_platform);
+#ifdef RM_BOARD_ESP32_P4_EV
+  if (g_touch_samples) xQueueReset(g_touch_samples);
+  g_touch_ready.store(true, std::memory_order_release);
+#endif
   printf("ready: free internal %u KB, PSRAM %u KB\n",
                 (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
                 (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
