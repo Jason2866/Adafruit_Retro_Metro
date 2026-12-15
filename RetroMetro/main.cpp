@@ -18,6 +18,7 @@
 #include <freertos/semphr.h>
 #include <freertos/task.h>
 #include <nvs_flash.h>
+#include <atomic>
 #if __has_include("freertos/idf_additions.h")
 #include "freertos/idf_additions.h"
 #endif
@@ -77,6 +78,7 @@ struct TouchSample {
   uint16_t xs[2], ys[2];
 };
 static QueueHandle_t g_touch_samples;
+static std::atomic<bool> g_touch_enabled{true};
 static void touch_poll_start();
 #endif
 
@@ -237,13 +239,19 @@ static uint32_t pads_held() {
 static void touch_poll_task(void *) {
   for (;;) {
     TouchSample sample{};
-    if (rm_settings_get("input.touch")) sample.count = hal_touch_read(sample.xs, sample.ys, 2);
-    if (sample.count >= 0) xQueueOverwrite(g_touch_samples, &sample);
+    if (g_touch_enabled.load(std::memory_order_relaxed)) sample.count = hal_touch_read(sample.xs, sample.ys, 2);
+    if (sample.count >= 0) {
+      TouchSample pending;
+      bool unread_press = sample.count == 0 &&
+                          xQueuePeek(g_touch_samples, &pending, 0) == pdTRUE && pending.count > 0;
+      if (!unread_press) xQueueOverwrite(g_touch_samples, &sample);
+    }
     vTaskDelay(pdMS_TO_TICKS(20));
   }
 }
 
 static void touch_poll_start() {
+  g_touch_enabled.store(rm_settings_get("input.touch") != 0, std::memory_order_relaxed);
   g_touch_samples = xQueueCreate(1, sizeof(TouchSample));
   if (!g_touch_samples ||
       xTaskCreatePinnedToCore(touch_poll_task, "rm_touch", 4096, nullptr, 2, nullptr, 0) != pdPASS) {
@@ -262,7 +270,11 @@ static uint32_t touch_held(uint32_t now) {
     uint32_t down_ms = 0, last_poll_ms = 0;
   } s;
 
-  if (!rm_settings_get("input.touch")) {
+  bool touch_enabled = rm_settings_get("input.touch") != 0;
+#ifdef RM_BOARD_ESP32_P4_EV
+  g_touch_enabled.store(touch_enabled, std::memory_order_relaxed);
+#endif
+  if (!touch_enabled) {
     s.down = false;
 #ifdef RM_BOARD_ESP32_P4_EV
     if (g_touch_samples) xQueueReset(g_touch_samples);
