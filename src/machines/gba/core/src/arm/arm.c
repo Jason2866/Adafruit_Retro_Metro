@@ -16,6 +16,10 @@
 #define MGBA_HOT
 #endif
 
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC optimize ("O3")
+#endif
+
 #ifdef MGBA_ROM_CACHE
 // Defined in gba/memory.c. While PC stays in [lo, hi) the prefetch path
 // can dereference cpu->memory.activeRegion directly; once PC crosses out of

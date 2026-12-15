@@ -89,8 +89,16 @@ struct GBAVideoSoftwareRenderer {
 
 	GBARegisterDISPCNT dispcnt;
 
+	// On the board these point at internal SRAM (video-software.c). The
+	// renderer object itself is a large allocation in PSRAM, and every
+	// pixel of every layer reads and writes `row` and the live palettes.
+#ifdef MGBA_STANDALONE
+	uint32_t* row;
+	uint32_t* spriteLayer;
+#else
 	uint32_t row[GBA_VIDEO_HORIZONTAL_PIXELS];
 	uint32_t spriteLayer[GBA_VIDEO_HORIZONTAL_PIXELS];
+#endif
 	int32_t spriteCyclesRemaining;
 
 	// BLDCNT
@@ -100,8 +108,13 @@ struct GBAVideoSoftwareRenderer {
 	unsigned target2Bd;
 	bool blendDirty;
 	enum GBAVideoBlendEffect blendEffect;
+#ifdef MGBA_STANDALONE
+	mColor* normalPalette;
+	mColor* variantPalette;
+#else
 	mColor normalPalette[512];
 	mColor variantPalette[512];
+#endif
 	mColor highlightPalette[512];
 	mColor highlightVariantPalette[512];
 
