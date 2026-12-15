@@ -1,0 +1,584 @@
+# This file was generated using idf.py save-defconfig or menuconfig [D] key. It can be edited manually.
+# Espressif IoT Development Framework (ESP-IDF) 6.1.1 Project Minimal Configuration
+#
+# default:
+CONFIG_IDF_TARGET="esp32p4"
+
+#
+# Bootloader config
+#
+
+#
+# Log
+#
+CONFIG_BOOTLOADER_LOG_LEVEL_ERROR=y
+# end of Log
+
+#
+# Serial Flash Configurations
+#
+CONFIG_BOOTLOADER_FLASH_DC_AWARE=y
+CONFIG_BOOTLOADER_FLASH_XMC_SUPPORT=n
+# end of Serial Flash Configurations
+
+CONFIG_BOOTLOADER_REGION_PROTECTION_ENABLE=n
+CONFIG_BOOTLOADER_SKIP_VALIDATE_ALWAYS=y
+# end of Bootloader config
+
+#
+# Serial flasher config
+#
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_120M=y
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_ESPTOOLPY_HEADER_FLASHSIZE_UPDATE=y
+# end of Serial flasher config
+
+#
+# Compiler options
+#
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+CONFIG_COMPILER_ENABLE_RISCV_ZCMP=y
+CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_DISABLE=y
+CONFIG_COMPILER_OPTIMIZATION_CHECKS_SILENT=y
+CONFIG_COMPILER_CXX_EXCEPTIONS=y
+CONFIG_COMPILER_SAVE_RESTORE_LIBCALLS=y
+CONFIG_COMPILER_DISABLE_DEFAULT_ERRORS=y
+CONFIG_COMPILER_DISABLE_GCC12_WARNINGS=y
+CONFIG_COMPILER_DISABLE_GCC13_WARNINGS=y
+CONFIG_COMPILER_DISABLE_GCC14_WARNINGS=y
+CONFIG_COMPILER_DISABLE_GCC15_WARNINGS=y
+# end of Compiler options
+
+#
+# Component config
+#
+
+#
+# ESP-TLS
+#
+CONFIG_ESP_TLS_PSK_VERIFICATION=y
+# end of ESP-TLS
+
+#
+# Common ESP-related
+#
+CONFIG_ESP_ERR_TO_NAME_LOOKUP=n
+# end of Common ESP-related
+
+#
+# ESP-Driver:Analog Comparator Configurations
+#
+CONFIG_ANA_CMPR_ISR_HANDLER_IN_IRAM=n
+# end of ESP-Driver:Analog Comparator Configurations
+
+#
+# ESP-Driver:GPTimer Configurations
+#
+CONFIG_GPTIMER_ISR_HANDLER_IN_IRAM=n
+# end of ESP-Driver:GPTimer Configurations
+
+#
+# ESP-Driver:I2C Configurations
+#
+CONFIG_I2C_ISR_IRAM_SAFE=y
+# end of ESP-Driver:I2C Configurations
+
+#
+# ESP-Driver:I2S Configurations
+#
+CONFIG_I2S_ISR_IRAM_SAFE=y
+CONFIG_I2S_CTRL_FUNC_IN_IRAM=y
+# end of ESP-Driver:I2S Configurations
+
+#
+# ESP-Driver:MCPWM Configurations
+#
+CONFIG_MCPWM_ISR_HANDLER_IN_IRAM=n
+# end of ESP-Driver:MCPWM Configurations
+
+#
+# ESP-Driver:Parallel IO Configurations
+#
+CONFIG_PARLIO_TX_ISR_HANDLER_IN_IRAM=n
+CONFIG_PARLIO_RX_ISR_HANDLER_IN_IRAM=n
+# end of ESP-Driver:Parallel IO Configurations
+
+#
+# ESP-Driver:RMT Configurations
+#
+CONFIG_RMT_ENCODER_FUNC_IN_IRAM=n
+CONFIG_RMT_TX_ISR_HANDLER_IN_IRAM=n
+CONFIG_RMT_RX_ISR_HANDLER_IN_IRAM=n
+# end of ESP-Driver:RMT Configurations
+
+#
+# ESP-Driver:SD Host SDMMC Controller Configurations
+#
+CONFIG_SD_HOST_SDMMC_ISR_CACHE_SAFE=y
+# end of ESP-Driver:SD Host SDMMC Controller Configurations
+
+#
+# Ethernet
+#
+CONFIG_ETH_USE_ESP32_EMAC=n
+CONFIG_ETH_USE_SPI_ETHERNET=n
+# end of Ethernet
+
+#
+# ESP HTTP client
+#
+CONFIG_ESP_HTTP_CLIENT_ENABLE_BASIC_AUTH=y
+# end of ESP HTTP client
+
+#
+# Hardware Settings
+#
+
+#
+# Chip revision
+#
+CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y
+CONFIG_ESP32P4_REV_MIN_1=y
+# end of Chip revision
+# end of Hardware Settings
+
+#
+# ESP-Driver:LCD Controller Configurations
+#
+CONFIG_LCD_DSI_ISR_CACHE_SAFE=y
+# end of ESP-Driver:LCD Controller Configurations
+
+#
+# LibC
+#
+CONFIG_LIBC_NEWLIB=y
+CONFIG_LIBC_LOCKS_PLACE_IN_IRAM=n
+# end of LibC
+
+#
+# ESP NETIF Adapter
+#
+CONFIG_ESP_NETIF_REPORT_DATA_TRAFFIC=n
+# end of ESP NETIF Adapter
+
+#
+# Power Management
+#
+CONFIG_PM_SLP_SPIRAM_HALFSLEEP_ENABLED=n
+# end of Power Management
+
+#
+# ESP PSRAM
+#
+CONFIG_SPIRAM=y
+
+#
+# PSRAM config
+#
+CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=256
+CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
+CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=0
+CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
+CONFIG_SPIRAM_ALLOW_NOINIT_SEG_EXTERNAL_MEMORY=y
+# end of PSRAM config
+# end of ESP PSRAM
+
+#
+# ESP Ringbuf
+#
+CONFIG_RINGBUF_PLACE_ISR_FUNCTIONS_INTO_FLASH=y
+# end of ESP Ringbuf
+
+#
+# ESP System Settings
+#
+
+#
+# Cache config
+#
+CONFIG_CACHE_L2_CACHE_256KB=y
+CONFIG_CACHE_L2_CACHE_LINE_128B=y
+# end of Cache config
+
+CONFIG_ESP_SYSTEM_MEMPROT=n
+CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE=2048
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096
+CONFIG_ESP_INT_WDT_TIMEOUT_MS=300
+CONFIG_ESP_TASK_WDT_PANIC=y
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=10
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1=n
+CONFIG_ESP_DEBUG_OCDAWARE=n
+CONFIG_ESP_SYSTEM_HW_STACK_GUARD=n
+CONFIG_ESP_SYSTEM_HW_PC_RECORD=n
+# end of ESP System Settings
+
+#
+# IPC (Inter-Processor Call)
+#
+CONFIG_ESP_IPC_TASK_STACK_SIZE=2048
+# end of IPC (Inter-Processor Call)
+
+#
+# Wi-Fi Remote
+#
+
+#
+# Wi-Fi configuration
+#
+CONFIG_WIFI_RMT_STATIC_RX_BUFFER_NUM=10
+CONFIG_WIFI_RMT_TX_BA_WIN=32
+CONFIG_WIFI_RMT_ENABLE_WPA3_SAE=y
+CONFIG_WIFI_RMT_ENABLE_WPA3_OWE_STA=n
+CONFIG_WIFI_RMT_GCMP_SUPPORT=y
+CONFIG_WIFI_RMT_SOFTAP_SUPPORT=n
+CONFIG_WIFI_RMT_WAPI_PSK=y
+CONFIG_WIFI_RMT_MBO_SUPPORT=y
+CONFIG_WIFI_RMT_ENTERPRISE_SUPPORT=n
+# end of Wi-Fi configuration
+# end of Wi-Fi Remote
+
+#
+# FAT Filesystem support
+#
+CONFIG_FATFS_LFN_STACK=y
+CONFIG_FATFS_CODEPAGE_850=y
+CONFIG_FATFS_API_ENCODING_UTF_8=y
+CONFIG_FATFS_USE_LABEL=y
+# end of FAT Filesystem support
+
+#
+# FreeRTOS
+#
+
+#
+# Kernel
+#
+CONFIG_FREERTOS_HZ=1000
+CONFIG_FREERTOS_IDLE_TASK_STACKSIZE=1024
+CONFIG_FREERTOS_TIMER_TASK_AFFINITY_CPU0=y
+# end of Kernel
+
+#
+# Port
+#
+CONFIG_FREERTOS_ISR_STACKSIZE=2096
+CONFIG_FREERTOS_INTERRUPT_BACKTRACE=n
+# end of Port
+# end of FreeRTOS
+
+#
+# Hardware Abstraction Layer (HAL) and Low Level (LL)
+#
+CONFIG_HAL_ASSERTION_DISABLE=y
+# end of Hardware Abstraction Layer (HAL) and Low Level (LL)
+
+#
+# Heap memory debugging
+#
+CONFIG_HEAP_PLACE_FUNCTION_INTO_FLASH=y
+# end of Heap memory debugging
+
+#
+# Log
+#
+
+#
+# Log Level
+#
+CONFIG_LOG_DEFAULT_LEVEL_ERROR=y
+# end of Log Level
+# end of Log
+
+#
+# LWIP
+#
+CONFIG_LWIP_DNS_SUPPORT_MDNS_QUERIES=n
+CONFIG_LWIP_MAX_SOCKETS=8
+CONFIG_LWIP_TCPIP_RECVMBOX_SIZE=64
+CONFIG_LWIP_DHCP_OPTIONS_LEN=128
+CONFIG_LWIP_IPV6=n
+
+#
+# TCP
+#
+CONFIG_LWIP_TCP_SYNMAXRTX=6
+CONFIG_LWIP_TCP_MSS=1436
+CONFIG_LWIP_TCP_SND_BUF_DEFAULT=65534
+CONFIG_LWIP_TCP_WND_DEFAULT=65534
+CONFIG_LWIP_TCP_OOSEQ_MAX_PBUFS=8
+CONFIG_LWIP_TCP_SACK_OUT=y
+CONFIG_LWIP_TCP_RTO_TIME=3000
+# end of TCP
+
+CONFIG_LWIP_TCPIP_TASK_AFFINITY_CPU0=y
+
+#
+# SNTP
+#
+CONFIG_LWIP_SNTP_UPDATE_DELAY=10800000
+# end of SNTP
+
+#
+# Hooks
+#
+CONFIG_LWIP_HOOK_NETCONN_EXT_RESOLVE_DEFAULT=y
+# end of Hooks
+# end of LWIP
+
+#
+# mbedTLS
+#
+
+#
+# Core Configuration
+#
+CONFIG_MBEDTLS_ERROR_STRINGS=n
+CONFIG_MBEDTLS_VERSION_C=n
+CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
+CONFIG_MBEDTLS_ASYMMETRIC_CONTENT_LEN=n
+CONFIG_MBEDTLS_SELF_TEST=n
+# end of Core Configuration
+
+#
+# Certificates
+#
+
+#
+# Certificate Bundle Configuration
+#
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_CMN=y
+# end of Certificate Bundle Configuration
+# end of Certificates
+
+#
+# TLS Protocol Configuration
+#
+CONFIG_MBEDTLS_TLS_CLIENT_ONLY=y
+CONFIG_MBEDTLS_SSL_ALPN=n
+# end of TLS Protocol Configuration
+
+#
+# Asymmetric Ciphers
+#
+
+#
+# Elliptic Curve Ciphers Configuration
+#
+CONFIG_MBEDTLS_ECP_NIST_OPTIM=n
+CONFIG_MBEDTLS_PK_PARSE_EC_COMPRESSED=n
+CONFIG_MBEDTLS_ECDSA_DETERMINISTIC=n
+# end of Elliptic Curve Ciphers Configuration
+# end of Asymmetric Ciphers
+
+#
+# Entropy and Random Number Generation
+#
+CONFIG_MBEDTLS_CTR_DRBG_C=n
+CONFIG_MBEDTLS_HMAC_DRBG_C=n
+# end of Entropy and Random Number Generation
+
+#
+# Encoding/Decoding
+#
+CONFIG_MBEDTLS_PKCS5_C=n
+# end of Encoding/Decoding
+# end of mbedTLS
+
+#
+# Protocomm
+#
+CONFIG_ESP_PROTOCOMM_SUPPORT_SECURITY_VERSION_2=n
+# end of Protocomm
+
+#
+# PThreads
+#
+CONFIG_PTHREAD_TASK_STACK_SIZE_DEFAULT=2048
+# end of PThreads
+
+#
+# Main Flash configuration
+#
+
+#
+# SPI Flash behavior when brownout
+#
+CONFIG_SPI_FLASH_BROWNOUT_RESET_XMC=n
+# end of SPI Flash behavior when brownout
+# end of Main Flash configuration
+
+#
+# SPI Flash driver
+#
+CONFIG_SPI_FLASH_ERASE_YIELD_DURATION_MS=10
+CONFIG_SPI_FLASH_ERASE_YIELD_TICKS=2
+CONFIG_SPI_FLASH_WRITE_CHUNK_SIZE=4096
+CONFIG_SPI_FLASH_ENABLE_ENCRYPTED_READ_WRITE=n
+# end of SPI Flash driver
+
+#
+# SPIFFS Configuration
+#
+CONFIG_SPIFFS_MAX_PARTITIONS=1
+
+#
+# SPIFFS Cache Configuration
+#
+CONFIG_SPIFFS_CACHE=n
+# end of SPIFFS Cache Configuration
+
+CONFIG_SPIFFS_PAGE_CHECK=n
+CONFIG_SPIFFS_USE_MAGIC=n
+# end of SPIFFS Configuration
+
+#
+# TCP Transport
+#
+
+#
+# Websocket
+#
+CONFIG_WS_TRANSPORT=n
+# end of Websocket
+# end of TCP Transport
+
+#
+# Unity unit testing library
+#
+CONFIG_UNITY_ENABLE_IDF_TEST_RUNNER=n
+# end of Unity unit testing library
+
+#
+# LVGL
+#
+
+#
+# Memory and Standard Library
+#
+CONFIG_LV_USE_CLIB_MALLOC=y
+CONFIG_LV_USE_CLIB_STRING=y
+CONFIG_LV_USE_CLIB_SPRINTF=y
+# end of Memory and Standard Library
+
+#
+# Operating System (OS)
+#
+CONFIG_LV_OS_FREERTOS=y
+# end of Operating System (OS)
+
+#
+# Rendering Configuration
+#
+CONFIG_LV_DEF_REFR_PERIOD=16
+CONFIG_LV_DRAW_BUF_ALIGN=128
+
+#
+# SW
+#
+
+#
+# Supported color formats
+#
+CONFIG_LV_DRAW_SW_SUPPORT_L8=n
+CONFIG_LV_DRAW_SW_SUPPORT_AL88=n
+CONFIG_LV_DRAW_SW_SUPPORT_A8=n
+CONFIG_LV_DRAW_SW_SUPPORT_I1=n
+# end of Supported color formats
+# end of SW
+
+#
+# PPA
+#
+CONFIG_LV_USE_PPA=y
+CONFIG_LV_USE_PPA_IMG=y
+# end of PPA
+# end of Rendering Configuration
+
+#
+# Image Settings
+#
+CONFIG_LV_CACHE_DEF_SIZE=16777216
+CONFIG_LV_IMAGE_HEADER_CACHE_DEF_CNT=256
+CONFIG_LV_USE_LIBPNG=y
+CONFIG_LV_USE_LIBJPEG_TURBO=y
+# end of Image Settings
+
+#
+# Text & Font Settings
+#
+
+#
+# Built-in Fonts
+#
+CONFIG_LV_FONT_MONTSERRAT_16=y
+CONFIG_LV_FONT_MONTSERRAT_24=y
+CONFIG_LV_FONT_MONTSERRAT_28=y
+CONFIG_LV_FONT_MONTSERRAT_40=y
+CONFIG_LV_FONT_MONTSERRAT_48=y
+# end of Built-in Fonts
+
+CONFIG_LV_FONT_DEFAULT_MONTSERRAT_20=y
+CONFIG_LV_USE_TINY_TTF=y
+# end of Text & Font Settings
+
+#
+# Widgets
+#
+CONFIG_LV_USE_CALENDAR=n
+# end of Widgets
+
+#
+# File System
+#
+CONFIG_LV_USE_FS_STDIO=y
+CONFIG_LV_FS_STDIO_LETTER=65
+# end of File System
+
+#
+# Examples
+#
+CONFIG_LV_BUILD_EXAMPLES=n
+# end of Examples
+
+#
+# Demos
+#
+CONFIG_LV_BUILD_DEMOS=n
+# end of Demos
+# end of LVGL
+
+#
+# ESP-Hosted config
+#
+
+#
+# Task defaults
+#
+CONFIG_ESP_HOSTED_DFLT_TASK_FROM_SPIRAM=y
+# end of Task defaults
+
+CONFIG_ESP_HOSTED_MEM_MONITOR=n
+CONFIG_ESP_HOSTED_ENABLE_ITWT=n
+CONFIG_ESP_HOSTED_USE_MEMPOOL=n
+CONFIG_ESP_HOSTED_MEMPOOL_PREFER_SPIRAM=y
+CONFIG_ESP_HOSTED_CLI_ENABLED=n
+# end of ESP-Hosted config
+
+#
+# USB-OTG
+#
+CONFIG_USB_HOST_CONTROL_TRANSFER_MAX_SIZE=3000
+
+#
+# Hub Driver Configuration
+#
+CONFIG_USB_HOST_HUBS_SUPPORTED=y
+# end of Hub Driver Configuration
+
+CONFIG_USB_HOST_ENABLE_ENUM_FILTER_CALLBACK=y
+CONFIG_USB_HOST_DWC_DMA_CAP_MEMORY_IN_PSRAM=y
+# end of USB-OTG
+# end of Component config
+
+CONFIG_IDF_EXPERIMENTAL_FEATURES=y
