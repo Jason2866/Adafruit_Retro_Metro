@@ -62,7 +62,7 @@ static int16_t  _agbPrintLoad(struct GBA* gba, uint32_t address);
 static uint8_t _deadbeef[4] = { 0x10, 0xB7, 0x10, 0xE7 }; // Illegal instruction on both ARM and Thumb
 static const uint32_t _agbPrintFunc = 0x4770DFFA; // swi 0xFA; bx lr
 
-static MGBA_HOT void GBASetActiveRegion(struct ARMCore* cpu, uint32_t region);
+static MGBA_HOT void GBASetActiveRegion(struct ARMCore* cpu, uint32_t region, bool prefetchOnly);
 int32_t GBAMemoryStall(struct ARMCore* cpu, int32_t wait);
 int32_t GBAMemoryStallVRAM(struct GBA* gba, int32_t wait, int extra);
 
@@ -329,7 +329,7 @@ static void _analyzeForIdleLoop(struct GBA* gba, struct ARMCore* cpu, uint32_t a
 	}
 }
 
-static void GBASetActiveRegion(struct ARMCore* cpu, uint32_t address) {
+static void GBASetActiveRegion(struct ARMCore* cpu, uint32_t address, bool prefetchOnly) {
 	struct GBA* gba = (struct GBA*) cpu->master;
 	struct GBAMemory* memory = &gba->memory;
 
@@ -473,6 +473,13 @@ static void GBASetActiveRegion(struct ARMCore* cpu, uint32_t address) {
 		memory->activeRegion = -1;
 		cpu->memory.activeRegion = (uint32_t*) _deadbeef;
 		cpu->memory.activeMask = 0;
+
+		// A cache-page prefetch may cross the end of the ROM even though the
+		// captured instruction is valid. Defer the fatal path until an invalid
+		// address is actually installed as the CPU's execution address.
+		if (prefetchOnly) {
+			return;
+		}
 
 		if (!gba->yankedRomSize && mCoreCallbacksListSize(&gba->coreCallbacks)) {
 			mCALLBACKS_INVOKE(gba, coreCrashed);

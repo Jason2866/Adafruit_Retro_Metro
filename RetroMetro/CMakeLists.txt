@@ -10,6 +10,3 @@ idf_component_register(
   INCLUDE_DIRS "."
   REQUIRES lvgl
 )
-
-# Keep mGBA's instruction dispatch loop at the ESP-IDF performance default
-# (O2) while investigating the GBA save-time heap-corruption panic.

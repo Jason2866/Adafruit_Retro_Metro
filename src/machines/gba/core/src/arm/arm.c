@@ -33,7 +33,7 @@ static inline IRAM_ATTR void rom_cache_check_pc(struct ARMCore *cpu) {
 	if (__builtin_expect(pc >= g_rom_cache_pc_lo && pc < g_rom_cache_pc_hi, 1)) {
 		return;
 	}
-	cpu->memory.setActiveRegion(cpu, pc);
+	cpu->memory.setActiveRegion(cpu, pc, true);
 }
 #define MGBA_ROM_CACHE_CHECK_PC(cpu) rom_cache_check_pc(cpu)
 #else
