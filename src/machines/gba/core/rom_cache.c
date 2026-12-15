@@ -18,6 +18,9 @@ bool g_rom_cache_active;
 static uint32_t s_exec_page = PAGE_INVALID;
 extern uint32_t g_rom_cache_fast_mask;
 extern uint32_t g_rom_cache_check_mask;
+uint32_t g_rom_cache_fast_page = ROM_CACHE_PAGE_NONE;
+const uint8_t *g_rom_cache_fast_base;
+uint64_t g_rom_cache_fast_hits;
 #define s_active g_rom_cache_active
 
 // Slot 0 is permanently pinned to ROM page 0 (cartridge header).
@@ -46,6 +49,9 @@ static IRAM_ATTR uint32_t evict_lru_slot(void)
 
 static uint32_t IRAM_ATTR load_page(uint32_t page_idx)
 {
+    // A slot is about to be reused. Drop the data-load shortcut first so it
+    // cannot keep a pointer into the slot we are overwriting.
+    g_rom_cache_fast_page = ROM_CACHE_PAGE_NONE;
     uint32_t slot = evict_lru_slot();
     uint16_t old_page = s_cache.slot_to_page[slot];
     if (old_page != SLOT_INVALID) {
@@ -97,6 +103,21 @@ const uint8_t *IRAM_ATTR rom_cache_page_for_addr(uint32_t rom_offset)
 void IRAM_ATTR rom_cache_set_exec_page(uint32_t rom_offset)
 {
     s_exec_page = rom_offset >> ROM_CACHE_PAGE_SHIFT;
+}
+
+void IRAM_ATTR rom_cache_touch_fast(void)
+{
+    uint32_t page = g_rom_cache_fast_page;
+    if (page >= s_cache.rom_pages) {
+        return;
+    }
+    uint16_t slot = s_cache.page_to_slot[page];
+    if (slot == SLOT_INVALID) {
+        g_rom_cache_fast_page = ROM_CACHE_PAGE_NONE;
+        g_rom_cache_fast_base = NULL;
+        return;
+    }
+    s_cache.slot_last_used[slot] = ++s_cache.lru_counter;
 }
 
 uint32_t IRAM_ATTR rom_cache_load32(uint32_t rom_offset)
@@ -218,6 +239,9 @@ bool rom_cache_init(const char *path, size_t cache_bytes)
     s_cache.hit_count = 0;
     s_cache.miss_count = 0;
     s_exec_page = PAGE_INVALID;
+    g_rom_cache_fast_page = ROM_CACHE_PAGE_NONE;
+    g_rom_cache_fast_base = NULL;
+    g_rom_cache_fast_hits = 0;
     s_active = true;
     g_rom_cache_fast_mask = 0xFFFFFFFFu;
     g_rom_cache_check_mask = 0xFFFFFFFFu;
@@ -270,6 +294,9 @@ void rom_cache_deinit(void)
     free(s_cache.slot_last_used);
     memset(&s_cache, 0, sizeof(s_cache));
     s_exec_page = PAGE_INVALID;
+    g_rom_cache_fast_page = ROM_CACHE_PAGE_NONE;
+    g_rom_cache_fast_base = NULL;
+    g_rom_cache_fast_hits = 0;
     s_active = false;
     g_rom_cache_fast_mask = 0;
     g_rom_cache_check_mask = 0;
@@ -284,7 +311,7 @@ size_t rom_cache_size(void)
 void rom_cache_stats(uint64_t *hits, uint64_t *misses)
 {
     if (hits) {
-        *hits = s_cache.hit_count;
+        *hits = s_cache.hit_count + g_rom_cache_fast_hits;
     }
     if (misses) {
         *misses = s_cache.miss_count;

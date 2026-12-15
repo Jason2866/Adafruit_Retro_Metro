@@ -14,6 +14,10 @@
 #include <mgba/internal/gba/audio.h>
 #endif
 
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC optimize ("O3")
+#endif
+
 #define AUDIO_BUFFER_SAMPLES 0x4000
 #define FRAME_CYCLES (DMG_SM83_FREQUENCY >> 9)
 

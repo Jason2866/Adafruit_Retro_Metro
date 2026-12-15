@@ -37,6 +37,21 @@ uint64_t g_gba_scanline_us = 0;
 #define CLEAN_SCANLINE(R, Y) R->scanlineDirty[Y >> 5] &= ~(1U << (Y & 0x1F))
 #define SOFTWARE_MAGIC 0x6E727773
 
+#ifdef MGBA_STANDALONE
+// Kept out of the PSRAM-backed renderer object. One GBA is active at a time.
+static DRAM_ATTR uint32_t s_scanline_row[GBA_VIDEO_HORIZONTAL_PIXELS];
+static DRAM_ATTR uint32_t s_scanline_sprite[GBA_VIDEO_HORIZONTAL_PIXELS];
+static DRAM_ATTR mColor s_palette_normal[512];
+static DRAM_ATTR mColor s_palette_variant[512];
+
+static void bind_scanline_sram(struct GBAVideoSoftwareRenderer* renderer) {
+	renderer->row = s_scanline_row;
+	renderer->spriteLayer = s_scanline_sprite;
+	renderer->normalPalette = s_palette_normal;
+	renderer->variantPalette = s_palette_variant;
+}
+#endif
+
 static void GBAVideoSoftwareRendererInit(struct GBAVideoRenderer* renderer);
 static void GBAVideoSoftwareRendererDeinit(struct GBAVideoRenderer* renderer);
 static void GBAVideoSoftwareRendererReset(struct GBAVideoRenderer* renderer);
@@ -73,6 +88,9 @@ static void _breakWindowInner(struct GBAVideoSoftwareRenderer* softwareRenderer,
 
 void GBAVideoSoftwareRendererCreate(struct GBAVideoSoftwareRenderer* renderer) {
 	memset(renderer, 0, sizeof(*renderer));
+#ifdef MGBA_STANDALONE
+	bind_scanline_sram(renderer);
+#endif
 	renderer->d.init = GBAVideoSoftwareRendererInit;
 	renderer->d.reset = GBAVideoSoftwareRendererReset;
 	renderer->d.deinit = GBAVideoSoftwareRendererDeinit;
@@ -128,6 +146,9 @@ static void GBAVideoSoftwareRendererInit(struct GBAVideoRenderer* renderer) {
 
 static void GBAVideoSoftwareRendererReset(struct GBAVideoRenderer* renderer) {
 	struct GBAVideoSoftwareRenderer* softwareRenderer = (struct GBAVideoSoftwareRenderer*) renderer;
+#ifdef MGBA_STANDALONE
+	bind_scanline_sram(softwareRenderer);
+#endif
 	int i;
 
 	softwareRenderer->dispcnt = 0x0080;
@@ -742,11 +763,14 @@ MGBA_HOT static void GBAVideoSoftwareRendererDrawScanline(struct GBAVideoRendere
 		}
 	} else {
 #ifdef COLOR_16_BIT
-		for (x = 0; x < GBA_VIDEO_HORIZONTAL_PIXELS; x += 4) {
-			row[x] = softwareRenderer->row[x];
-			row[x + 1] = softwareRenderer->row[x + 1];
-			row[x + 2] = softwareRenderer->row[x + 2];
-			row[x + 3] = softwareRenderer->row[x + 3];
+		// Two RGB565 pixels per store. Flags live in the top half of each
+		// composited sample and are discarded here.
+		{
+			const uint32_t* src = softwareRenderer->row;
+			uint32_t* dst32 = (uint32_t*) row;
+			for (x = 0; x < GBA_VIDEO_HORIZONTAL_PIXELS; x += 2) {
+				dst32[x >> 1] = (src[x] & 0xFFFFu) | ((src[x + 1] & 0xFFFFu) << 16);
+			}
 		}
 #else
 		memcpy(row, softwareRenderer->row, GBA_VIDEO_HORIZONTAL_PIXELS * sizeof(*row));
