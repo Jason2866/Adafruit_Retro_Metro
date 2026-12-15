@@ -79,6 +79,7 @@ struct TouchSample {
 };
 static QueueHandle_t g_touch_samples;
 static std::atomic<bool> g_touch_enabled{true};
+static std::atomic<bool> g_touch_ready{false};
 static void touch_poll_start();
 #endif
 
@@ -244,7 +245,9 @@ static void touch_poll_task(void *) {
       TouchSample pending;
       bool unread_press = sample.count == 0 &&
                           xQueuePeek(g_touch_samples, &pending, 0) == pdTRUE && pending.count > 0;
-      if (!unread_press) xQueueOverwrite(g_touch_samples, &sample);
+      if (g_touch_ready.load(std::memory_order_acquire) && !unread_press) {
+        xQueueOverwrite(g_touch_samples, &sample);
+      }
     }
     vTaskDelay(pdMS_TO_TICKS(20));
   }
