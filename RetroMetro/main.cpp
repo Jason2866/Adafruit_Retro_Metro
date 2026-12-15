@@ -14,9 +14,11 @@
 #include <esp_timer.h>
 #include <esp_vfs_fat.h>
 #include <freertos/FreeRTOS.h>
+#include <freertos/queue.h>
 #include <freertos/semphr.h>
 #include <freertos/task.h>
 #include <nvs_flash.h>
+#include <atomic>
 #if __has_include("freertos/idf_additions.h")
 #include "freertos/idf_additions.h"
 #endif
@@ -68,6 +70,17 @@ static const uint32_t GAME_STACK = 32768;  // internal RAM
 static const uint32_t NET_STACK = 32768;  // network worker stack in PSRAM
 #else
 static const uint32_t NET_STACK = 8192;   // the Wi-Fi manager (src/net/rm_net.cpp)
+#endif
+
+#ifdef RM_BOARD_ESP32_P4_EV
+struct TouchSample {
+  int count;
+  uint16_t xs[2], ys[2];
+};
+static QueueHandle_t g_touch_samples;
+static std::atomic<bool> g_touch_enabled{true};
+static std::atomic<bool> g_touch_ready{false};
+static void touch_poll_start();
 #endif
 
 // The launcher's button bits are the cores' (rm_machine.h).
@@ -198,8 +211,15 @@ static void screen_begin() {
       },
       LV_EVENT_REFR_START, nullptr);
   hal_display_set_backlight((uint8_t)rm_settings_get("system.brightness"));
+#ifdef RM_BOARD_ESP32_P4_EV
+  bool touch_ok = hal_touch_init();
+#else
   hal_touch_init();
+#endif
   printf("touch: %s\n", hal_touch_last_error());
+#ifdef RM_BOARD_ESP32_P4_EV
+  if (touch_ok) touch_poll_start();
+#endif
 }
 
 // ---- Input: every USB pad, by position, through the Button layout ----------------
@@ -214,6 +234,37 @@ static uint32_t pads_held() {
   return m;
 }
 
+#ifdef RM_BOARD_ESP32_P4_EV
+// Poll from an internal-RAM stack, not rm_launcher's PSRAM stack. The I2C
+// driver's critical-section/interrupt path can run while the GBA is active.
+static void touch_poll_task(void *) {
+  for (;;) {
+    TouchSample sample{};
+    if (g_touch_enabled.load(std::memory_order_relaxed)) sample.count = hal_touch_read(sample.xs, sample.ys, 2);
+    if (sample.count >= 0) {
+      TouchSample pending;
+      bool unread_press = sample.count == 0 &&
+                          xQueuePeek(g_touch_samples, &pending, 0) == pdTRUE && pending.count > 0;
+      if (g_touch_ready.load(std::memory_order_acquire) && !unread_press) {
+        xQueueOverwrite(g_touch_samples, &sample);
+      }
+    }
+    vTaskDelay(pdMS_TO_TICKS(20));
+  }
+}
+
+static void touch_poll_start() {
+  g_touch_enabled.store(rm_settings_get("input.touch") != 0, std::memory_order_relaxed);
+  g_touch_samples = xQueueCreate(1, sizeof(TouchSample));
+  if (!g_touch_samples ||
+      xTaskCreatePinnedToCore(touch_poll_task, "rm_touch", 4096, nullptr, 2, nullptr, 0) != pdPASS) {
+    if (g_touch_samples) vQueueDelete(g_touch_samples);
+    g_touch_samples = nullptr;
+    printf("touch: couldn't start internal-stack poller\n");
+  }
+}
+#endif
+
 // Translates capacitive touch gestures into LAUNCHER_* button pulses.
 static uint32_t touch_held(uint32_t now) {
   static struct {
@@ -222,11 +273,33 @@ static uint32_t touch_held(uint32_t now) {
     uint32_t down_ms = 0, last_poll_ms = 0;
   } s;
 
+  bool touch_enabled = rm_settings_get("input.touch") != 0;
+#ifdef RM_BOARD_ESP32_P4_EV
+  g_touch_enabled.store(touch_enabled, std::memory_order_relaxed);
+#endif
+  if (!touch_enabled) {
+    s.down = false;
+#ifdef RM_BOARD_ESP32_P4_EV
+    if (g_touch_samples) xQueueReset(g_touch_samples);
+#endif
+    return 0;
+  }
+
+#ifndef RM_BOARD_ESP32_P4_EV
   if (now - s.last_poll_ms < 20) return 0;
   s.last_poll_ms = now;
+#endif
 
   uint16_t xs[2], ys[2];
+#ifdef RM_BOARD_ESP32_P4_EV
+  TouchSample sample;
+  if (!g_touch_samples || xQueueReceive(g_touch_samples, &sample, 0) != pdTRUE) return 0;
+  int n = sample.count;
+  memcpy(xs, sample.xs, sizeof(xs));
+  memcpy(ys, sample.ys, sizeof(ys));
+#else
   int n = hal_touch_read(xs, ys, 2);
+#endif
   if (n < 0) return 0;
 
   if (n > 0) {
@@ -671,6 +744,9 @@ static void on_play(const rm_system_t *sys, const rm_entry_t *game, void *) {
     launcher_message("Not yet", "There's no emulator for this system yet.");
     return;
   }
+  UBaseType_t free_stack_words = uxTaskGetStackHighWaterMark(nullptr);
+  printf("launcher stack before game start: %u bytes minimum free\n",
+         (unsigned)(free_stack_words * sizeof(StackType_t)));
   char err[128];
   if (!game_start(sys, game, err, sizeof(err))) launcher_message("Can't start this game", err);
 }
@@ -862,6 +938,10 @@ static void app_setup() {
 
   splash_and_scan();
   launcher_create(ART, &g_platform);
+#ifdef RM_BOARD_ESP32_P4_EV
+  if (g_touch_samples) xQueueReset(g_touch_samples);
+  g_touch_ready.store(true, std::memory_order_release);
+#endif
   printf("ready: free internal %u KB, PSRAM %u KB\n",
                 (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
                 (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
@@ -932,7 +1012,7 @@ extern "C" void app_main(void) {
     nvs_flash_init();
   }
 
-  static const uint32_t LAUNCHER_STACK = 24 * 1024;
+  static const uint32_t LAUNCHER_STACK = 32 * 1024;
 #if defined(CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY)
   BaseType_t ok = xTaskCreatePinnedToCoreWithCaps(launcher_task, "rm_launcher", LAUNCHER_STACK, nullptr, 1, nullptr, 1,
                                                   MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);

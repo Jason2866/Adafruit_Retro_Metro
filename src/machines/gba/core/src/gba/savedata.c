@@ -159,9 +159,17 @@ bool GBASavedataClone(struct GBASavedata* savedata, struct VFile* out) {
 		savedata->vf->seek(savedata->vf, 0, SEEK_SET);
 		do {
 			read = savedata->vf->read(savedata->vf, buffer, sizeof(buffer));
-			out->write(out, buffer, read);
+			// VFile::read returns a signed value. Never pass an error (-1)
+			// through the size_t write API: that would become a huge length
+			// and can overrun the destination buffer during autosave.
+			if (read < 0 || read > (off_t) sizeof(buffer)) {
+				return false;
+			}
+			if (read && out->write(out, buffer, (size_t) read) != read) {
+				return false;
+			}
 		} while (read == sizeof(buffer));
-		return read >= 0;
+		return true;
 	}
 	return true;
 }
@@ -185,7 +193,8 @@ size_t GBASavedataSize(const struct GBASavedata* savedata) {
 	case GBA_SAVEDATA_AUTODETECT:
 	default:
 		if (savedata->vf) {
-			return savedata->vf->size(savedata->vf);
+			ssize_t size = savedata->vf->size(savedata->vf);
+			return size > 0 ? (size_t) size : 0;
 		}
 		return 0;
 	}

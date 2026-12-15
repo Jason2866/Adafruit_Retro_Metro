@@ -64,6 +64,10 @@ const uint8_t *rom_cache_buffer_base(void);
 // Always returns non-NULL while the cache is active.
 const uint8_t *rom_cache_page_for_addr(uint32_t rom_offset);
 
+// Mark the ROM page currently mapped for instruction fetches. The cache must
+// not evict this page while mGBA holds a direct pointer to its slot.
+void rom_cache_set_exec_page(uint32_t rom_offset);
+
 // Convenience: load 32/16/8-bit values from ROM at the given offset.
 // rom_offset must be < rom_size; the caller is responsible for masking.
 uint32_t rom_cache_load32(uint32_t rom_offset);

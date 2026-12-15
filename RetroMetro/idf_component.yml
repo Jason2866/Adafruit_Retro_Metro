@@ -1,6 +1,6 @@
 dependencies:
   # Required IDF version
-  idf: ">=5.5"
+  idf: ">=5.5.5"
   espressif/esp_wifi_remote:
     version: "==1.6.5"
     rules:

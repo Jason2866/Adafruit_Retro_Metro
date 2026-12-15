@@ -174,6 +174,7 @@ const std::vector<Menu> &menu_templates() {
     {MI::INFO, "", "Player 2", "pad.2", 0, nullptr},
     {MI::INFO, "", "Player 3", "pad.3", 0, nullptr},
     {MI::INFO, "", "Player 4", "pad.4", 0, nullptr},
+    {MI::SET, "", "Touch input", "input.touch", 0, nullptr},
     {MI::SET, "", "Button layout", "input.layout", 0, nullptr},
     {MI::SUB, "", "Button mapping", "", M_REMAP_SYS, nullptr},
     {MI::SET, "", "Hotkey (in-game menu)", "input.hotkey", 0, nullptr},

@@ -60,6 +60,7 @@ const rm_setting_def_t RM_SETTINGS[] = {
   {"game.autosave", RM_SET_BOOL, 1, 0, 1, 1, nullptr, nullptr},
   {"game.autoload", RM_SET_BOOL, 0, 0, 1, 1, nullptr, nullptr},
   // Controllers
+  {"input.touch", RM_SET_BOOL, 1, 0, 1, 1, nullptr, nullptr},
   {"input.layout", RM_SET_CHOICE, 0, 0, 0, 0, LAYOUT, nullptr},
   {"input.hotkey", RM_SET_CHOICE, 0, 0, 0, 0, HOTKEY, nullptr},
   // User interface

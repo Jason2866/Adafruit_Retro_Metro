@@ -62,7 +62,7 @@ static int16_t  _agbPrintLoad(struct GBA* gba, uint32_t address);
 static uint8_t _deadbeef[4] = { 0x10, 0xB7, 0x10, 0xE7 }; // Illegal instruction on both ARM and Thumb
 static const uint32_t _agbPrintFunc = 0x4770DFFA; // swi 0xFA; bx lr
 
-static MGBA_HOT void GBASetActiveRegion(struct ARMCore* cpu, uint32_t region);
+static MGBA_HOT void GBASetActiveRegion(struct ARMCore* cpu, uint32_t region, bool prefetchOnly);
 int32_t GBAMemoryStall(struct ARMCore* cpu, int32_t wait);
 int32_t GBAMemoryStallVRAM(struct GBA* gba, int32_t wait, int extra);
 
@@ -329,7 +329,7 @@ static void _analyzeForIdleLoop(struct GBA* gba, struct ARMCore* cpu, uint32_t a
 	}
 }
 
-static void GBASetActiveRegion(struct ARMCore* cpu, uint32_t address) {
+static void GBASetActiveRegion(struct ARMCore* cpu, uint32_t address, bool prefetchOnly) {
 	struct GBA* gba = (struct GBA*) cpu->master;
 	struct GBAMemory* memory = &gba->memory;
 
@@ -441,6 +441,9 @@ static void GBASetActiveRegion(struct ARMCore* cpu, uint32_t address) {
 #ifdef MGBA_ROM_CACHE
 		if (g_rom_cache_fast_mask) {
 			uint32_t rom_off = address & memory->romMask;
+			// The CPU fetch path keeps this slot mapped directly in
+			// cpu->memory.activeRegion. Protect it from data-read cache misses.
+			rom_cache_set_exec_page(rom_off);
 			const uint8_t *slot = rom_cache_page_for_addr(rom_off);
 			// Point activeRegion directly at the cached page; use PAGE_MASK so
 			// LOAD_32(pc & PAGE_MASK, activeRegion) = slot + offset_within_page.
@@ -471,6 +474,13 @@ static void GBASetActiveRegion(struct ARMCore* cpu, uint32_t address) {
 		cpu->memory.activeRegion = (uint32_t*) _deadbeef;
 		cpu->memory.activeMask = 0;
 
+		// A cache-page prefetch may cross the end of the ROM even though the
+		// captured instruction is valid. activeMask=0 marks this deferred fetch;
+		// ARM step revalidates the captured instruction before dispatch.
+		if (prefetchOnly) {
+			return;
+		}
+
 		if (!gba->yankedRomSize && mCoreCallbacksListSize(&gba->coreCallbacks)) {
 			mCALLBACKS_INVOKE(gba, coreCrashed);
 		}
@@ -478,7 +488,19 @@ static void GBASetActiveRegion(struct ARMCore* cpu, uint32_t address) {
 		if (gba->yankedRomSize || !gba->hardCrash) {
 			mLOG(GBA_MEM, GAME_ERROR, "Jumped to invalid address: %08X", address);
 		} else {
-			mLOG(GBA_MEM, FATAL, "Jumped to invalid address: %08X", address);
+			mLOG(GBA_MEM, FATAL,
+			     "Invalid PC %08X (ROM size=%08X mask=%08X CPSR=%08X LR=%08X SP=%08X prefetch=%08X/%08X)",
+			     address, (uint32_t) memory->romSize, memory->romMask,
+			     cpu->cpsr.packed, cpu->gprs[ARM_LR], cpu->gprs[ARM_SP],
+			     cpu->prefetch[0], cpu->prefetch[1]);
+			// A fatal invalid fetch cannot recover by executing the _deadbeef
+			// buffer. Stop the emulated CPU here; otherwise each step remaps the
+			// same invalid region and floods the serial log indefinitely.
+			cpu->cpsr.i = 1;
+			gba->memory.io[GBA_REG(IME)] = 0;
+			gba->memory.io[GBA_REG(IE)] = 0;
+			mTimingDeschedule(&gba->timing, &gba->irqEvent);
+			GBAHalt(gba);
 		}
 		return;
 	}
