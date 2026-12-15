@@ -29,21 +29,26 @@ namespace {
 i2c_master_dev_handle_t s_dev = nullptr;
 uint8_t s_addr = 0;
 char s_err[64] = "not initialised";
+// The launcher task's stack is in PSRAM. Keep every buffer passed to the
+// I2C driver in internal DRAM (the RX buffer is also required there when
+// CONFIG_I2C_ISR_IRAM_SAFE is enabled).
+static DRAM_ATTR uint8_t s_tx[3];
+static DRAM_ATTR uint8_t s_rx[16];
 
 bool gt_read(i2c_master_dev_handle_t dev, uint16_t reg, uint8_t *buf, size_t len) {
-  // With CONFIG_I2C_ISR_IRAM_SAFE=y, i2c_master requires read_buffer in internal RAM,
-  // while callers on rm_launcher have stacks in PSRAM.
-  static DRAM_ATTR uint8_t s_rx[16];
   if (len > sizeof(s_rx)) return false;
-  uint8_t r[2] = {(uint8_t)(reg >> 8), (uint8_t)(reg & 0xFF)};
-  if (i2c_master_transmit_receive(dev, r, sizeof(r), s_rx, len, 50) != ESP_OK) return false;
+  s_tx[0] = (uint8_t)(reg >> 8);
+  s_tx[1] = (uint8_t)reg;
+  if (i2c_master_transmit_receive(dev, s_tx, 2, s_rx, len, 50) != ESP_OK) return false;
   std::memcpy(buf, s_rx, len);
   return true;
 }
 
 bool gt_write8(i2c_master_dev_handle_t dev, uint16_t reg, uint8_t val) {
-  uint8_t buf[3] = {(uint8_t)(reg >> 8), (uint8_t)(reg & 0xFF), val};
-  return i2c_master_transmit(dev, buf, sizeof(buf), 20) == ESP_OK;
+  s_tx[0] = (uint8_t)(reg >> 8);
+  s_tx[1] = (uint8_t)reg;
+  s_tx[2] = val;
+  return i2c_master_transmit(dev, s_tx, sizeof(s_tx), 20) == ESP_OK;
 }
 
 }  // namespace
