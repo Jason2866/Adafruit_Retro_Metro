@@ -237,7 +237,7 @@ static uint32_t pads_held() {
 static void touch_poll_task(void *) {
   for (;;) {
     TouchSample sample{};
-    sample.count = hal_touch_read(sample.xs, sample.ys, 2);
+    if (rm_settings_get("input.touch")) sample.count = hal_touch_read(sample.xs, sample.ys, 2);
     if (sample.count >= 0) xQueueOverwrite(g_touch_samples, &sample);
     vTaskDelay(pdMS_TO_TICKS(20));
   }
@@ -261,6 +261,14 @@ static uint32_t touch_held(uint32_t now) {
     int16_t start_x = 0, start_y = 0, anchor_x = 0, anchor_y = 0;
     uint32_t down_ms = 0, last_poll_ms = 0;
   } s;
+
+  if (!rm_settings_get("input.touch")) {
+    s.down = false;
+#ifdef RM_BOARD_ESP32_P4_EV
+    if (g_touch_samples) xQueueReset(g_touch_samples);
+#endif
+    return 0;
+  }
 
 #ifndef RM_BOARD_ESP32_P4_EV
   if (now - s.last_poll_ms < 20) return 0;
