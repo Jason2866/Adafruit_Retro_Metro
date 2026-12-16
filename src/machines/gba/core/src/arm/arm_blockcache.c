@@ -13,9 +13,11 @@
 
 #ifdef MGBA_STANDALONE
 #include <esp_attr.h>
+#include <esp_heap_caps.h>
 #define BC_HOT IRAM_ATTR
 #define BC_DATA DRAM_ATTR
 #else
+#include <stdlib.h>
 #define BC_HOT
 #define BC_DATA
 #endif
@@ -27,13 +29,10 @@ extern uint32_t g_rom_cache_check_mask;
 #endif
 
 #define BC_MAX_BLOCK_LEN 16u
-#define BC_POOL_CAP      2048u
-#define BC_TABLE_SIZE    512u
-#define BC_TABLE_MASK    (BC_TABLE_SIZE - 1u)
-
-// 4096 EWRAM 64B pages + 512 IWRAM 64B pages = 4608 bits = 144 uint32_t words (576 bytes).
-uint32_t g_arm_bc_wram_pages[144];
-static uint32_t s_wram_epoch = 1;
+#define BC_POOL_CAP      32768u
+#define BC_SETS          2048u
+#define BC_SET_MASK      (BC_SETS - 1u)
+#define BC_WAYS          2u
 
 typedef struct {
 	void* fn;
@@ -48,9 +47,18 @@ typedef struct {
 	uint8_t is_wram;  // 1 if EWRAM/IWRAM
 } ARMBlockHeader;
 
-static ARMBlockInsn s_pool[BC_POOL_CAP];
-static ARMBlockHeader s_table[BC_TABLE_SIZE];
-static uint32_t s_pool_used = 0;
+// 4096 EWRAM 64B pages + 512 IWRAM 64B pages = 4608 bits = 144 uint32_t words (576 bytes).
+// Kept in internal DRAM so GBAStore* never touches PSRAM on normal data writes.
+uint32_t g_arm_bc_wram_pages[144];
+
+// Group small globals into one struct (>8 bytes) so RISC-V doesn't place them in .sdata/.sbss.
+static struct {
+	ARMBlockInsn* pool;
+	ARMBlockHeader* table;
+	uint8_t* mru;
+	uint32_t pool_used;
+	uint32_t wram_epoch;
+} s_bc;
 
 static BC_DATA const uint16_t s_condition_lut[16] = {
 	0xF0F0, // EQ
@@ -191,8 +199,8 @@ static BC_HOT void bc_thumb_ldr_pc(struct ARMCore* cpu, unsigned arg) {
 }
 
 static inline uint32_t bc_hash(uint32_t pc, enum ExecutionMode mode) {
-	uint32_t x = (pc >> 1) ^ (pc >> 11) ^ ((uint32_t) mode << 8);
-	return x & BC_TABLE_MASK;
+	uint32_t x = (pc >> 1) ^ (pc >> 12) ^ ((uint32_t) mode << 9);
+	return x & BC_SET_MASK;
 }
 
 static inline bool bc_is_cacheable_region(uint32_t region) {
@@ -270,16 +278,40 @@ static inline void bc_mark_wram_pages(uint32_t start_pc, uint32_t bytes) {
 	}
 }
 
+static bool bc_ensure_alloc(void) {
+	if (s_bc.pool && s_bc.table && s_bc.mru) {
+		return true;
+	}
+#ifdef MGBA_STANDALONE
+	s_bc.pool = (ARMBlockInsn*) heap_caps_calloc(BC_POOL_CAP, sizeof(ARMBlockInsn), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+	s_bc.table = (ARMBlockHeader*) heap_caps_calloc(BC_SETS * BC_WAYS, sizeof(ARMBlockHeader), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+	s_bc.mru = (uint8_t*) heap_caps_calloc(BC_SETS, sizeof(uint8_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+#else
+	s_bc.pool = (ARMBlockInsn*) calloc(BC_POOL_CAP, sizeof(ARMBlockInsn));
+	s_bc.table = (ARMBlockHeader*) calloc(BC_SETS * BC_WAYS, sizeof(ARMBlockHeader));
+	s_bc.mru = (uint8_t*) calloc(BC_SETS, sizeof(uint8_t));
+#endif
+	if (s_bc.wram_epoch == 0) {
+		s_bc.wram_epoch = 1;
+	}
+	return s_bc.pool && s_bc.table && s_bc.mru;
+}
+
 void ARMBlockCacheFlush(void) {
-	memset(s_table, 0, sizeof(s_table));
+	if (s_bc.table) {
+		memset(s_bc.table, 0, BC_SETS * BC_WAYS * sizeof(ARMBlockHeader));
+	}
+	if (s_bc.mru) {
+		memset(s_bc.mru, 0, BC_SETS * sizeof(uint8_t));
+	}
 	memset(g_arm_bc_wram_pages, 0, sizeof(g_arm_bc_wram_pages));
-	s_pool_used = 0;
-	s_wram_epoch = 1;
+	s_bc.pool_used = 0;
+	s_bc.wram_epoch = 1;
 }
 
 void ARMBlockCacheInvalidateWRAM(void) {
-	++s_wram_epoch;
-	if (s_wram_epoch == 0) {
+	++s_bc.wram_epoch;
+	if (s_bc.wram_epoch == 0) {
 		ARMBlockCacheFlush();
 		return;
 	}
@@ -370,13 +402,18 @@ static const ARMBlockHeader* bc_build_block(struct ARMCore* cpu, uint32_t start_
 		return NULL;
 	}
 
-	if (s_pool_used + BC_MAX_BLOCK_LEN > BC_POOL_CAP) {
-		memset(s_table, 0, sizeof(s_table));
-		memset(g_arm_bc_wram_pages, 0, sizeof(g_arm_bc_wram_pages));
-		s_pool_used = 0;
+	if (!bc_ensure_alloc()) {
+		return NULL;
 	}
 
-	uint16_t offset = (uint16_t) s_pool_used;
+	if (s_bc.pool_used + BC_MAX_BLOCK_LEN > BC_POOL_CAP) {
+		memset(s_bc.table, 0, BC_SETS * BC_WAYS * sizeof(ARMBlockHeader));
+		memset(s_bc.mru, 0, BC_SETS * sizeof(uint8_t));
+		memset(g_arm_bc_wram_pages, 0, sizeof(g_arm_bc_wram_pages));
+		s_bc.pool_used = 0;
+	}
+
+	uint16_t offset = (uint16_t) s_bc.pool_used;
 	uint32_t step = (mode == MODE_THUMB) ? WORD_SIZE_THUMB : WORD_SIZE_ARM;
 	uint32_t active_mask = cpu->memory.activeMask;
 	uint32_t count = 0;
@@ -403,14 +440,14 @@ static const ARMBlockHeader* bc_build_block(struct ARMCore* cpu, uint32_t start_
 			uint16_t op;
 			LOAD_16(op, cur_pc & active_mask, cpu->memory.activeRegion);
 			++raw_insns;
-			if (prev_fusible && bc_try_fuse_thumb(&s_pool[offset + count - 1u], prev_op, op)) {
+			if (prev_fusible && bc_try_fuse_thumb(&s_bc.pool[offset + count - 1u], prev_op, op)) {
 				prev_fusible = false;
 				if (bc_thumb_ends_block(op)) {
 					break;
 				}
 				continue;
 			}
-			bc_encode_thumb(&s_pool[offset + count], op, cur_pc);
+			bc_encode_thumb(&s_bc.pool[offset + count], op, cur_pc);
 			++count;
 			prev_op = op;
 			prev_fusible = true;
@@ -420,8 +457,8 @@ static const ARMBlockHeader* bc_build_block(struct ARMCore* cpu, uint32_t start_
 		} else {
 			uint32_t op;
 			LOAD_32(op, cur_pc & active_mask, cpu->memory.activeRegion);
-			s_pool[offset + count].fn = (void*) _armTable[((op >> 16) & 0xFF0u) | ((op >> 4) & 0x00Fu)];
-			s_pool[offset + count].arg = op;
+			s_bc.pool[offset + count].fn = (void*) _armTable[((op >> 16) & 0xFF0u) | ((op >> 4) & 0x00Fu)];
+			s_bc.pool[offset + count].arg = op;
 			++count;
 			++raw_insns;
 			if (bc_arm_ends_block(op)) {
@@ -434,16 +471,27 @@ static const ARMBlockHeader* bc_build_block(struct ARMCore* cpu, uint32_t start_
 		return NULL;
 	}
 
-	s_pool_used += count;
+	s_bc.pool_used += count;
 	bool is_wram = bc_is_wram_region(region);
 	if (is_wram) {
 		bc_mark_wram_pages(start_pc, raw_insns * step);
 	}
 
-	uint32_t idx = bc_hash(start_pc, mode);
-	ARMBlockHeader* hdr = &s_table[idx];
+	uint32_t set = bc_hash(start_pc, mode);
+	ARMBlockHeader* way0 = &s_bc.table[set * BC_WAYS];
+	ARMBlockHeader* way1 = way0 + 1;
+	uint32_t victim;
+	if (way0->count == 0 || (way0->is_wram && way0->epoch != s_bc.wram_epoch)) {
+		victim = 0;
+	} else if (way1->count == 0 || (way1->is_wram && way1->epoch != s_bc.wram_epoch)) {
+		victim = 1;
+	} else {
+		victim = s_bc.mru[set] ^ 1u;
+	}
+	s_bc.mru[set] = (uint8_t) victim;
+	ARMBlockHeader* hdr = &way0[victim];
 	hdr->tag = (start_pc & ~1u) | (uint32_t) mode;
-	hdr->epoch = is_wram ? s_wram_epoch : 0u;
+	hdr->epoch = is_wram ? s_bc.wram_epoch : 0u;
 	hdr->offset = offset;
 	hdr->count = (uint8_t) count;
 	hdr->is_wram = is_wram ? 1u : 0u;
@@ -471,25 +519,39 @@ BC_HOT void ARMBlockCacheRunLoop(struct ARMCore* cpu) {
 		uint32_t start_pc = (cpu->gprs[ARM_PC] - step) & ~(step - 1u);
 		uint32_t tag = start_pc | (uint32_t) mode;
 
-		uint32_t idx = bc_hash(start_pc, mode);
-		const ARMBlockHeader* hdr = &s_table[idx];
+		uint32_t set = bc_hash(start_pc, mode);
+		const ARMBlockHeader* hdr = NULL;
+		if (__builtin_expect(s_bc.table != NULL, 1)) {
+			const ARMBlockHeader* way0 = &s_bc.table[set * BC_WAYS];
+			if (way0->count != 0 && way0->tag == tag && (!way0->is_wram || way0->epoch == s_bc.wram_epoch)) {
+				hdr = way0;
+				s_bc.mru[set] = 0;
+			} else {
+				const ARMBlockHeader* way1 = way0 + 1;
+				if (way1->count != 0 && way1->tag == tag && (!way1->is_wram || way1->epoch == s_bc.wram_epoch)) {
+					hdr = way1;
+					s_bc.mru[set] = 1;
+				}
+			}
+		}
 
-		if (__builtin_expect(hdr->count == 0 || hdr->tag != tag || (hdr->is_wram && hdr->epoch != s_wram_epoch), 0)) {
+		if (__builtin_expect(!hdr, 0)) {
 			hdr = bc_build_block(cpu, start_pc, mode);
 			if (__builtin_expect(!hdr, 0)) {
 				bc_sync_prefetch(cpu);
 				ARMRun(cpu);
 				return;
 			}
-		}
+		} else {
 #ifdef MGBA_ROM_CACHE
-		else if (__builtin_expect(start_pc >= 0x08000000u && g_rom_cache_check_mask &&
-		                          (start_pc < g_rom_cache_pc_lo || start_pc >= g_rom_cache_pc_hi), 0)) {
-			cpu->memory.setActiveRegion(cpu, start_pc, false);
-		}
+			if (__builtin_expect(start_pc >= 0x08000000u && g_rom_cache_check_mask &&
+			                     (start_pc < g_rom_cache_pc_lo || start_pc >= g_rom_cache_pc_hi), 0)) {
+				cpu->memory.setActiveRegion(cpu, start_pc, false);
+			}
 #endif
+		}
 
-		const ARMBlockInsn* insns = &s_pool[hdr->offset];
+		const ARMBlockInsn* insns = &s_bc.pool[hdr->offset];
 		uint32_t count = hdr->count;
 
 		if (mode == MODE_THUMB) {
