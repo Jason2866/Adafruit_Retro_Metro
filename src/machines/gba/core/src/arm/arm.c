@@ -9,6 +9,12 @@
 #include <mgba/internal/arm/isa-inlines.h>
 #include <mgba/internal/arm/isa-thumb.h>
 
+#ifdef ESP_PLATFORM
+// Retro_Metro: GBA-core cycle profiler (gba/core/gba_prof.h). Only the
+// GBA uses this ARM core here, so the buckets live in gba_prof.
+#include "gba_prof.h"
+#endif
+
 #ifdef MGBA_STANDALONE
 #include <esp_attr.h>
 #define MGBA_HOT IRAM_ATTR
@@ -31,15 +37,30 @@ static inline IRAM_ATTR void rom_cache_check_pc(struct ARMCore *cpu) {
 	}
 	uint32_t pc = cpu->gprs[ARM_PC];
 	if (__builtin_expect(pc >= g_rom_cache_pc_lo && pc < g_rom_cache_pc_hi, 1)) {
+#ifdef ESP_PLATFORM
+		if (g_gba_prof_on) {
+			++g_rom_cache_checks;
+			if (!g_rom_cache_pc_lo) ++g_rom_cache_open_checks;
+		}
+#endif
 		return;
 	}
+#ifdef ESP_PLATFORM
+	if (g_gba_prof_on) ++g_rom_cache_checks;
+#endif
 	cpu->memory.setActiveRegion(cpu, pc, true);
 }
 #define MGBA_ROM_CACHE_CHECK_PC(cpu) rom_cache_check_pc(cpu)
 static inline IRAM_ATTR bool rom_cache_validate_captured_instruction(struct ARMCore *cpu, uint32_t width) {
 	if (cpu->memory.activeMask) {
+#ifdef ESP_PLATFORM
+		if (g_gba_prof_on) ++g_rom_cache_validates;
+#endif
 		return true;
 	}
+#ifdef ESP_PLATFORM
+	if (g_gba_prof_on) { ++g_rom_cache_validates; ++g_rom_cache_validate_fails; }
+#endif
 	// setActiveRegion may leave a deadbeef mapping after a speculative fetch
 	// beyond the ROM. Validate the opcode being dispatched, not that prefetch.
 	cpu->memory.setActiveRegion(cpu, cpu->gprs[ARM_PC] - 2 * width, false);
@@ -308,6 +329,78 @@ static inline void ThumbStepNoCache(struct ARMCore* cpu) {
 }
 #endif
 
+#ifdef ESP_PLATFORM
+// Timed variants of ARMStep/ThumbStep, run while g_gba_prof_on: same work,
+// with fetch / dispatch / handler split into acc[] (CPU cycles). Data-memory
+// time is tracked inside memory.c into g_gba_prof_cycles[GBA_PROF_MEM] and
+// subtracted here so HANDLER stays compute-only.
+static void ARMStepTimed(struct ARMCore* cpu, uint64_t acc[GBA_PROF_N]) {
+	uint32_t t0 = gba_prof_now();
+	uint32_t opcode = cpu->prefetch[0];
+	cpu->prefetch[0] = cpu->prefetch[1];
+	cpu->gprs[ARM_PC] += WORD_SIZE_ARM;
+	MGBA_ROM_CACHE_CHECK_PC(cpu);
+#ifdef MGBA_ROM_CACHE
+	if (g_rom_cache_check_mask && !rom_cache_validate_captured_instruction(cpu, WORD_SIZE_ARM)) {
+		acc[GBA_PROF_FETCH] += (uint32_t)(gba_prof_now() - t0);
+		return;
+	}
+#endif
+	uint32_t tl = gba_prof_now();
+	LOAD_32(cpu->prefetch[1], cpu->gprs[ARM_PC] & cpu->memory.activeMask, cpu->memory.activeRegion);
+	uint32_t t1 = gba_prof_now();
+	acc[GBA_PROF_FETCHLOAD] += t1 - tl;
+
+	unsigned condition = opcode >> 28;
+	if (condition != 0xE) {
+		unsigned flags = cpu->cpsr.flags >> 4;
+		bool conditionMet = conditionLut[condition] & (1 << flags);
+		if (!conditionMet) {
+			cpu->cycles += ARM_PREFETCH_CYCLES;
+			acc[GBA_PROF_FETCH] += t1 - t0 - (t1 - tl);
+			acc[GBA_PROF_DISPATCH] += (uint32_t)(gba_prof_now() - t1);
+			return;
+		}
+	}
+	ARMInstruction instruction = _armTable[((opcode >> 16) & 0xFF0) | ((opcode >> 4) & 0x00F)];
+	uint32_t tc = gba_prof_now();
+	uint64_t m0 = g_gba_prof_cycles[GBA_PROF_MEM];
+	instruction(cpu, opcode);
+	uint32_t t2 = gba_prof_now();
+	uint64_t m1 = g_gba_prof_cycles[GBA_PROF_MEM];
+	acc[GBA_PROF_FETCH] += (t1 - t0) - (t1 - tl);
+	acc[GBA_PROF_DISPATCH] += tc - t1;
+	acc[GBA_PROF_HANDLER] += (uint32_t)(t2 - tc) - (uint32_t)(m1 - m0);
+}
+
+static void ThumbStepTimed(struct ARMCore* cpu, uint64_t acc[GBA_PROF_N]) {
+	uint32_t t0 = gba_prof_now();
+	uint32_t opcode = cpu->prefetch[0];
+	cpu->prefetch[0] = cpu->prefetch[1];
+	cpu->gprs[ARM_PC] += WORD_SIZE_THUMB;
+	MGBA_ROM_CACHE_CHECK_PC(cpu);
+#ifdef MGBA_ROM_CACHE
+	if (g_rom_cache_check_mask && !rom_cache_validate_captured_instruction(cpu, WORD_SIZE_THUMB)) {
+		acc[GBA_PROF_FETCH] += (uint32_t)(gba_prof_now() - t0);
+		return;
+	}
+#endif
+	uint32_t tl = gba_prof_now();
+	LOAD_16(cpu->prefetch[1], cpu->gprs[ARM_PC] & cpu->memory.activeMask, cpu->memory.activeRegion);
+	uint32_t t1 = gba_prof_now();
+	acc[GBA_PROF_FETCHLOAD] += t1 - tl;
+	ThumbInstruction instruction = _thumbTable[opcode >> 6];
+	uint32_t tc = gba_prof_now();
+	uint64_t m0 = g_gba_prof_cycles[GBA_PROF_MEM];
+	instruction(cpu, opcode);
+	uint32_t t2 = gba_prof_now();
+	uint64_t m1 = g_gba_prof_cycles[GBA_PROF_MEM];
+	acc[GBA_PROF_FETCH] += (t1 - t0) - (t1 - tl);
+	acc[GBA_PROF_DISPATCH] += tc - t1;
+	acc[GBA_PROF_HANDLER] += (uint32_t)(t2 - tc) - (uint32_t)(m1 - m0);
+}
+#endif
+
 MGBA_HOT void ARMRun(struct ARMCore* cpu) {
 	while (cpu->cycles >= cpu->nextEvent) {
 		cpu->irqh.processEvents(cpu);
@@ -336,6 +429,29 @@ MGBA_HOT void ARMRun(struct ARMCore* cpu) {
 }
 
 MGBA_HOT void ARMRunLoop(struct ARMCore* cpu) {
+#ifdef ESP_PLATFORM
+	if (__builtin_expect(g_gba_prof_on, 0)) {
+		// Profiled run: accumulate fetch/dispatch/handler cycles in locals
+		// (flushed once per call); processEvents goes to GBA_PROF_EVENTS.
+		uint64_t acc[GBA_PROF_N] = {};
+		if (cpu->executionMode == MODE_THUMB) {
+			while (cpu->cycles < cpu->nextEvent) {
+				ThumbStepTimed(cpu, acc);
+			}
+		} else {
+			while (cpu->cycles < cpu->nextEvent) {
+				ARMStepTimed(cpu, acc);
+			}
+		}
+		uint32_t e0 = gba_prof_now();
+		cpu->irqh.processEvents(cpu);
+		acc[GBA_PROF_EVENTS] += (uint32_t)(gba_prof_now() - e0);
+		for (int i = 0; i < GBA_PROF_N; ++i) {
+			g_gba_prof_cycles[i] += acc[i];
+		}
+		return;
+	}
+#endif
 #ifdef MGBA_ROM_CACHE
 	if (__builtin_expect(!g_rom_cache_check_mask, 1)) {
 		if (cpu->executionMode == MODE_THUMB) {

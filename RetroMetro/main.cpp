@@ -47,6 +47,7 @@
 #include "launcher/rm_fonts.h"
 #include "machines/rm_machine.h"
 #include "machines/gba/rm_gba.h"  // gba_perf_stats() for the game log
+#include "gba_prof.h"            // the GBA core's cycle buckets (gba/core/gba_prof.h)
 #include "rom/rm_rom_loader.h"
 #include "settings/rm_settings.h"
 #include "theme/rm_theme.h"
@@ -384,6 +385,10 @@ static Session g_s;
 // The game's frame rate, for the log: frames presented, and time spent presenting.
 static std::atomic<uint32_t> g_gt_frames{0}, g_gt_present_us{0};
 static std::atomic<uint32_t> g_gt_emulated{0};  // frames emulated: the audio hand-off comes once a frame
+static std::atomic<uint32_t> g_gt_skips{0};     // frames dropped because the presenter was still busy
+// Game-task execution vs descheduled time (us): rm_game_runner_step() vs the
+// vTaskDelay around it. Preemption inside step() counts as execution.
+static std::atomic<uint32_t> g_gt_run_us{0}, g_gt_delay_us{0};
 static bool g_wait_release;  // after the hotkey or quitting: ignore buttons until all are up
 
 // A frame onto the screen: scaled (and turned, on the Pi display) onto the
@@ -474,7 +479,10 @@ static const rm_game_platform_t g_game_platform = {
       return;
     }
     if (refit) g_pending_refit = true;
-    if (g_pbusy) return;  // still on the last one: skip this frame
+    if (g_pbusy) {  // still on the last one: skip this frame
+      g_gt_skips.fetch_add(1, std::memory_order_relaxed);
+      return;
+    }
     memcpy(g_stage, frame, bytes);
     g_job.fmt = *fmt;
     g_job.rect = *r;
@@ -512,7 +520,12 @@ static void game_task(void *) {
                     (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024),
                     (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM) / 1024));
     }
-    vTaskDelay(rm_game_runner_step() ? 1 : pdMS_TO_TICKS(5));
+    uint32_t t0 = rm_micros();
+    bool stepping = rm_game_runner_step();
+    uint32_t t1 = rm_micros();
+    vTaskDelay(stepping ? 1 : pdMS_TO_TICKS(5));
+    g_gt_run_us.fetch_add(t1 - t0, std::memory_order_relaxed);
+    g_gt_delay_us.fetch_add(rm_micros() - t1, std::memory_order_relaxed);
   }
 }
 
@@ -603,6 +616,9 @@ static bool game_start_now(const rm_system_t *sys, const rm_entry_t *entry, char
   if (!g_stage) g_stage = (uint16_t *)heap_caps_aligned_alloc(128, STAGE_CAP, MALLOC_CAP_SPIRAM);
   g_pbusy = false;
   g_pending_refit = false;
+  g_gt_skips = 0;
+  g_gt_run_us = 0;
+  g_gt_delay_us = 0;
   g_s.frame = nullptr;
   g_s.clear = 2;
   // The still for the in-game menu, on LVGL's top layer (drawn only then).
@@ -720,7 +736,7 @@ static void drive(uint32_t held, uint32_t now) {
       g_wait_release = true;  // the hotkey's own buttons don't drive the menu
       return;
     }
-    if (rm_game_runner_playing()) return;
+    if (rm_game_runner_playing()) return;  // the profiler toggle lives in the in-game menu now
     if (!launcher_game_menu_is_open()) {  // the menu closed: back to the game task
       wipe_still();
       rm_game_runner_resume();
@@ -949,9 +965,10 @@ static void app_setup() {
 
 // Every 10 s, for bring-up: free and lowest-ever internal RAM, free PSRAM.
 static void log_memory() {
-  static uint32_t last;
+  static uint32_t last, shown_frames;
   if (rm_millis() - last < 10000) return;
   last = rm_millis();
+  shown_frames = 0;
   // Not the largest free block: heap_caps_get_largest_free_block() walks the
   // whole heap with interrupts off on this core, and in a game (a fragmented
   // PSRAM heap) that held off the display's frame interrupt: the 7" flashed
@@ -962,9 +979,17 @@ static void log_memory() {
          (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
          (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
   if (uint32_t n = g_gt_frames.load(std::memory_order_relaxed)) {
+    shown_frames = n;
     uint32_t e = g_gt_emulated.load(std::memory_order_relaxed);
-    printf("game: %.1f frames/s emulated, %.1f shown; per frame shown: %.1f ms presenting\n", e / 10.0,
-           n / 10.0, g_gt_present_us.load(std::memory_order_relaxed) / 1000.0 / n);
+    uint32_t skips = g_gt_skips.exchange(0, std::memory_order_relaxed);
+    uint32_t run = g_gt_run_us.exchange(0, std::memory_order_relaxed);
+    uint32_t dly = g_gt_delay_us.exchange(0, std::memory_order_relaxed);
+    uint64_t catchup = 0, pacing_skips = 0;
+    rm_game_frame_stats(&catchup, &pacing_skips);
+    printf("game: %.1f frames/s emulated, %.1f shown; catch-up %lu, presenter skips %u, pacing skips %lu; "
+           "task %.0f ms run / %.0f ms idle; per frame shown: %.1f ms presenting\n",
+           e / 10.0, n / 10.0, (unsigned long)catchup, skips, (unsigned long)pacing_skips,
+           run / 1000.0, dly / 1000.0, g_gt_present_us.load(std::memory_order_relaxed) / 1000.0 / n);
     g_gt_frames.store(0, std::memory_order_relaxed);
     g_gt_present_us.store(0, std::memory_order_relaxed);
     g_gt_emulated.store(0, std::memory_order_relaxed);
@@ -975,6 +1000,51 @@ static void log_memory() {
     gba_perf_stats(&f, &us, &rus, &mx, &ch, &cm);
     if (f) printf("gba: %.2f ms/frame avg (max %.2f, render %.2f), rom cache %lu hit / %lu miss\n",
                   us / 1000.0 / f, mx / 1000.0, rus / 1000.0 / f, (unsigned long)ch, (unsigned long)cm);
+    // Cycle buckets (gba_prof.h). The non-overlapping top level is
+    // fetch+dispatch+handler+mem (the instruction stream) plus events; audio,
+    // render, dma, romfill and post-buffer are subsets reported as shares of
+    // the same total. "other events" is events minus its measured parts.
+    uint64_t pc[GBA_PROF_N], rendered = 0;
+    gba_prof_take(pc, &rendered);
+    double mhz = gba_prof_mhz();
+    uint64_t tot = pc[GBA_PROF_FETCH] + pc[GBA_PROF_FETCHLOAD] + pc[GBA_PROF_DISPATCH] + pc[GBA_PROF_HANDLER] +
+                   pc[GBA_PROF_MEM] + pc[GBA_PROF_EVENTS];
+    if (mhz > 0 && tot && f) {
+      double frame_ms = tot / mhz / 1000.0 / f;
+      uint64_t ev_parts = pc[GBA_PROF_AUDIO] + pc[GBA_PROF_RENDER] + pc[GBA_PROF_DMA];
+      uint64_t ev_other = pc[GBA_PROF_EVENTS] > ev_parts ? pc[GBA_PROF_EVENTS] - ev_parts : 0;
+      printf("gba-prof: %.2f ms/frame of core work: fetch %.1f%% (prefetch-load %.1f%%), dispatch %.1f%%, handlers %.1f%% "
+             "(mem %.1f%%, romfill %.1f%%), events %.1f%% [audio %.1f%%, render %.1f%%, dma %.1f%% (upd %.1f%%), "
+             "other %.1f%%], post-buffer %.1f%%\n",
+             frame_ms,
+             pc[GBA_PROF_FETCH] * 100.0 / tot, pc[GBA_PROF_FETCHLOAD] * 100.0 / tot,
+             pc[GBA_PROF_DISPATCH] * 100.0 / tot,
+             pc[GBA_PROF_HANDLER] * 100.0 / tot, pc[GBA_PROF_MEM] * 100.0 / tot,
+             pc[GBA_PROF_ROMFILL] * 100.0 / tot, pc[GBA_PROF_EVENTS] * 100.0 / tot,
+             pc[GBA_PROF_AUDIO] * 100.0 / tot, pc[GBA_PROF_RENDER] * 100.0 / tot,
+             pc[GBA_PROF_DMA] * 100.0 / tot, pc[GBA_PROF_DMAUPD] * 100.0 / tot, ev_other * 100.0 / tot,
+             pc[GBA_PROF_APB] * 100.0 / tot);
+      uint64_t dma_svc[4];
+      gba_prof_take_dma(dma_svc);
+      printf("gba-dma: %lu/%lu/%lu/%lu units per frame (ch0-3)\n",
+             (unsigned long)(dma_svc[0] / f), (unsigned long)(dma_svc[1] / f),
+             (unsigned long)(dma_svc[2] / f), (unsigned long)(dma_svc[3] / f));
+      // Drawn vs emulated vs shown: frameskip skips scanline drawing, but only
+      // the last emulated frame per tick is presented — drawn-but-unshown and
+      // shown-but-stale frames are both possible.
+      printf("gba-prof: rendered %lu of %lu emulated frames (shown %u)\n",
+             (unsigned long)rendered, (unsigned long)f, shown_frames);
+      uint64_t rc[5];
+      gba_prof_take_romcache(rc);
+      printf("gba-romcache: %.0f page-checks/frame (%.2f%% open-window/non-ROM), "
+             "%.0f fetch-remaps/frame, %.0f validate-calls/frame (%lu past-ROM rescues)\n",
+             rc[0] / (double)f,
+             rc[0] ? rc[4] * 100.0 / rc[0] : 0.0,
+             rc[1] / (double)f,
+             rc[2] / (double)f, (unsigned long)rc[3]);
+    } else if (f) {
+      printf("gba-prof: off (L+R+X+Y toggles)\n");
+    }
   }
   if (g_ft.frames) {
     uint32_t n = g_ft.frames;

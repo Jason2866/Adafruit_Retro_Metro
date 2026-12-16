@@ -20,6 +20,13 @@
 #define MGBA_HOT
 #endif
 
+#ifdef ESP_PLATFORM
+// Retro_Metro: the audio sample event's cost goes to GBA_PROF_AUDIO
+// (gba_prof.h); audio_post_buffer() inside it is timed separately as
+// GBA_PROF_APB by rm_gba.cpp.
+#include "gba_prof.h"
+#endif
+
 #define MP2K_LOCK_MAX 8
 
 mLOG_DEFINE_CATEGORY(GBA_AUDIO, "GBA Audio", "gba.audio");
@@ -440,6 +447,9 @@ MGBA_HOT static void _sample(struct mTiming* timing, void* user, uint32_t cycles
 	mTimingSchedule(timing, &audio->sampleEvent, (SAMPLE_INTERVAL << 4) - cyclesLate);
 	return;
 #endif
+#ifdef ESP_PLATFORM
+	uint32_t _pt0 = g_gba_prof_on ? gba_prof_now() : 0;
+#endif
 	GBAAudioSample(audio, mTimingCurrentTime(&audio->p->timing) - cyclesLate);
 
 	int samples = 2 << GBARegisterSOUNDBIASGetResolution(audio->soundbias);
@@ -447,6 +457,9 @@ MGBA_HOT static void _sample(struct mTiming* timing, void* user, uint32_t cycles
 	memset(audio->chB.samples, audio->chB.samples[samples - 1], sizeof(audio->chB.samples));
 	if (UNLIKELY(audio->masterVolume == 0)) {
 		mTimingSchedule(timing, &audio->sampleEvent, (SAMPLE_INTERVAL << 4) - cyclesLate);
+#ifdef ESP_PLATFORM
+		if (_pt0) g_gba_prof_cycles[GBA_PROF_AUDIO] += (uint32_t)(gba_prof_now() - _pt0);
+#endif
 		return;
 	}
 
@@ -472,6 +485,9 @@ MGBA_HOT static void _sample(struct mTiming* timing, void* user, uint32_t cycles
 		GBAInterrupt(audio->p);
 	}
 	mTimingSchedule(timing, &audio->sampleEvent, SAMPLE_INTERVAL - cyclesLate);
+#ifdef ESP_PLATFORM
+	if (_pt0) g_gba_prof_cycles[GBA_PROF_AUDIO] += (uint32_t)(gba_prof_now() - _pt0);
+#endif
 }
 
 void GBAAudioSerialize(const struct GBAAudio* audio, struct GBASerializedState* state) {

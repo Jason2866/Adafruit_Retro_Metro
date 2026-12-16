@@ -871,6 +871,16 @@ static void _GBACoreRunLoop(struct mCore* core) {
 	ARMRunLoop(core->cpu);
 }
 
+// Retro_Metro: per-frame render skip aligned to the host's presentation
+// (rm_gba.cpp gba_skip_video). Unlike opts.frameskip — a render-every-Nth
+// rate whose phase drifts from what the host actually shows — this sets
+// frameskipCounter for exactly the next emulated frame: 1 skips its
+// scanline drawing, 0 draws it. Called before every runFrame().
+void GBACoreSkipFrameDraw(struct mCore* core, int skip) {
+	struct GBA* gba = core->board;
+	gba->video.frameskipCounter = skip;
+}
+
 static void _GBACoreStep(struct mCore* core) {
 	ARMRun(core->cpu);
 }

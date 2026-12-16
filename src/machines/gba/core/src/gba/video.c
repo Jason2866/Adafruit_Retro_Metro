@@ -16,6 +16,13 @@
 
 #include <mgba-util/memory.h>
 
+#ifdef ESP_PLATFORM
+// Retro_Metro: count frames that actually reach finishFrame (gba_prof.h) —
+// frameskipCounter <= 0 at vblank — so the log can compare drawn frames
+// against emulated and shown frames.
+#include "gba_prof.h"
+#endif
+
 mLOG_DEFINE_CATEGORY(GBA_VIDEO, "GBA Video", "gba.video");
 
 static void GBAVideoDummyRendererInit(struct GBAVideoRenderer* renderer);
@@ -189,6 +196,9 @@ MGBA_HOT void _startHdraw(struct mTiming* timing, void* context, uint32_t cycles
 		video->p->memory.io[GBA_REG(DISPSTAT)] = GBARegisterDISPSTATFillInVblank(dispstat);
 		if (video->frameskipCounter <= 0) {
 			video->renderer->finishFrame(video->renderer);
+#ifdef ESP_PLATFORM
+			++g_gba_frames_rendered;
+#endif
 		}
 		GBADMARunVblank(video->p, -cyclesLate);
 		if (GBARegisterDISPSTATIsVblankIRQ(dispstat)) {

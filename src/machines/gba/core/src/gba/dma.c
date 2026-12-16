@@ -17,6 +17,12 @@
 #define MGBA_HOT
 #endif
 
+#ifdef ESP_PLATFORM
+// Retro_Metro: DMA transfer time goes to GBA_PROF_DMA (gba_prof.h), a
+// subset of the EVENTS bucket it runs inside.
+#include "gba_prof.h"
+#endif
+
 mLOG_DEFINE_CATEGORY(GBA_DMA, "GBA DMA", "gba.dma");
 
 static MGBA_HOT void _dmaEvent(struct mTiming* timing, void* context, uint32_t cyclesLate);
@@ -264,6 +270,9 @@ MGBA_HOT void GBADMAUpdate(struct GBA* gba) {
 }
 
 void GBADMAService(struct GBA* gba, int number, struct GBADMA* info) {
+#ifdef ESP_PLATFORM
+	uint32_t _dt0 = g_gba_prof_on ? gba_prof_now() : 0;
+#endif
 	struct GBAMemory* memory = &gba->memory;
 	struct ARMCore* cpu = gba->cpu;
 	uint32_t width = 2 << GBADMARegisterGetWidth(info->reg);
@@ -344,24 +353,63 @@ void GBADMAService(struct GBA* gba, int number, struct GBADMA* info) {
 	gba->performingDMA = 0;
 	cpu->memory.accessSource = oldAccess;
 
+#ifdef ESP_PLATFORM
+	// The tail below — per-channel when-fixup plus GBADMAUpdate's 4-channel
+	// rescan and timing reschedule — runs once per transferred unit, so its
+	// cost scales with DMA volume, not DMA starts. Timed separately as
+	// GBA_PROF_DMAUPD (a subset of GBA_PROF_DMA).
+	uint32_t _du = g_gba_prof_on ? gba_prof_now() : 0;
+	if (g_gba_prof_on && (unsigned)number < 4) ++g_dma_services[number];
+#endif
+
 	int i;
+	// Fast path: this channel still has units queued this round (nextCount
+	// stays positive until the 0x80000000 end-of-round flag) and no other
+	// channel is enabled — the next DMA event is simply info->when, so skip
+	// the per-channel when-fixup scan and GBADMAUpdate's 4-channel rescan +
+	// deschedule/schedule. This tail runs once per transferred unit, so on
+	// FIFO-heavy games it was a large share of emulation time.
+	bool others_pending = false;
 	for (i = 0; i < 4; ++i) {
+		if (i == number) {
+			continue;
+		}
 		struct GBADMA* dma = &memory->dma[i];
 		if (GBADMARegisterIsEnable(dma->reg) && dma->nextCount) {
-			int32_t time = dma->when - info->when;
-			if (time < 0) {
-				dma->when = info->when;
+			others_pending = true;
+			break;
+		}
+	}
+	if (!others_pending && info->nextCount > 0) {
+		memory->activeDMA = number;
+		mTimingSchedule(&gba->timing, &memory->dmaEvent,
+		                info->when - mTimingCurrentTime(&gba->timing));
+	} else {
+		for (i = 0; i < 4; ++i) {
+			struct GBADMA* dma = &memory->dma[i];
+			if (GBADMARegisterIsEnable(dma->reg) && dma->nextCount) {
+				int32_t time = dma->when - info->when;
+				if (time < 0) {
+					dma->when = info->when;
+				}
 			}
 		}
-	}
 
-	if (!info->nextCount) {
-		info->nextCount |= 0x80000000;
-		if (sourceRegion < GBA_REGION_ROM0 || destRegion < GBA_REGION_ROM0) {
-			info->when += 2;
+		if (!info->nextCount) {
+			info->nextCount |= 0x80000000;
+			if (sourceRegion < GBA_REGION_ROM0 || destRegion < GBA_REGION_ROM0) {
+				info->when += 2;
+			}
 		}
+		GBADMAUpdate(gba);
 	}
-	GBADMAUpdate(gba);
+#ifdef ESP_PLATFORM
+	if (_dt0) {
+		uint32_t _dn = gba_prof_now();
+		g_gba_prof_cycles[GBA_PROF_DMAUPD] += _dn - _du;
+		g_gba_prof_cycles[GBA_PROF_DMA] += _dn - _dt0;
+	}
+#endif
 }
 
 MGBA_HOT void GBADMARecalculateCycles(struct GBA* gba) {

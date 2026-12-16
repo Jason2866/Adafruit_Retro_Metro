@@ -22,6 +22,7 @@
 
 #include "rom/rm_rom_loader.h"
 #include "rom_cache.h"
+#include "gba_prof.h"  // GBA_PROF_APB: audio_post_buffer()'s share of the frame
 
 extern "C" {
 #include <mgba/core/core.h>
@@ -29,6 +30,10 @@ extern "C" {
 #include <mgba/gba/core.h>
 #include <mgba-util/audio-buffer.h>
 #include <mgba-util/vfs.h>
+
+// core.c: set GBAVideo.frameskipCounter for exactly the next emulated frame
+// (1 = skip scanline drawing, 0 = draw). See gba_skip_video below.
+extern "C" void GBACoreSkipFrameDraw(struct mCore *core, int skip);
 }
 
 #ifdef ESP_PLATFORM
@@ -84,6 +89,9 @@ void audio_rate_changed(struct mAVStream *, unsigned rate) {
 
 void audio_post_buffer(struct mAVStream *, struct mAudioBuffer *buf) {
   if (!buf || !s_audio_buf) return;
+#ifdef ESP_PLATFORM
+  uint32_t _pt0 = gba_prof_now();  // aggregated per log interval, not logged per call
+#endif
   int16_t tmp[512 * 2];
   while (mAudioBufferAvailable(buf) > 0) {
     size_t n = mAudioBufferRead(buf, tmp, 512);
@@ -103,6 +111,9 @@ void audio_post_buffer(struct mAVStream *, struct mAudioBuffer *buf) {
       s_prev_mono = cur;
     }
   }
+#ifdef ESP_PLATFORM
+  g_gba_prof_cycles[GBA_PROF_APB] += (uint32_t)(gba_prof_now() - _pt0);
+#endif
 }
 
 bool ends_with_ci(const char *s, const char *suf) {
@@ -383,12 +394,15 @@ void gba_reset(void) {
 const char *gba_info(void) { return s_info; }
 
 void gba_skip_video(bool skip) {
-  if (!s_core) return;
-  int want = skip ? 1 : 0;
-  if (s_core->opts.frameskip != want) {
-    s_core->opts.frameskip = want;
-    s_core->reloadConfigOption(s_core, nullptr, nullptr);
-  }
+  if (!s_core || !s_core->board) return;
+  // opts.frameskip is a render-every-Nth-frame rate whose phase isn't aligned
+  // to the tick: it still rasterized ~half of all frames — including catch-up
+  // frames that are never presented — and could skip the frame that IS
+  // presented. frameskipCounter is checked per scanline (<= 0 draws) and
+  // decremented once per frame at vblank, so this skips/draws exactly the
+  // frame about to run: only the last frame of each rm_game_tick batch, the
+  // one that gets presented, is rendered.
+  GBACoreSkipFrameDraw(s_core, skip ? 1 : 0);
 }
 
 const rm_machine_t GBA_M = {
