@@ -382,8 +382,8 @@ struct Session {
 };
 static Session g_s;
 // The game's frame rate, for the log: frames presented, and time spent presenting.
-static volatile uint32_t g_gt_frames, g_gt_present_us;
-static volatile uint32_t g_gt_emulated;  // frames emulated: the audio hand-off comes once a frame
+static std::atomic<uint32_t> g_gt_frames{0}, g_gt_present_us{0};
+static std::atomic<uint32_t> g_gt_emulated{0};  // frames emulated: the audio hand-off comes once a frame
 static bool g_wait_release;  // after the hotkey or quitting: ignore buttons until all are up
 
 // A frame onto the screen: scaled (and turned, on the Pi display) onto the
@@ -430,8 +430,8 @@ static void present_now(const uint16_t *frame, const rm_video_format_t *fmt, con
 static uint16_t *g_stage;          // the frame being presented
 static const size_t STAGE_CAP = 512 * 480 * 2;  // the largest frame (SNES hi-res, interlaced)
 static bool g_stage_from_arena;
-static volatile bool g_pbusy;      // a frame handed over and not yet on screen
-static bool g_pending_refit;       // a refit asked for while a frame was skipped
+static std::atomic<bool> g_pbusy{false};  // a frame handed over and not yet on screen
+static std::atomic<bool> g_pending_refit{false};  // a refit asked for while a frame was skipped
 static SemaphoreHandle_t g_psem;
 static struct {
   rm_video_format_t fmt;
@@ -444,8 +444,8 @@ static void presenter_task(void *) {
     xSemaphoreTake(g_psem, portMAX_DELAY);
     uint32_t t0 = rm_micros();
     present_now(g_stage, &g_job.fmt, &g_job.rect, g_job.refit);
-    g_gt_present_us += rm_micros() - t0;
-    g_gt_frames++;
+    g_gt_present_us.fetch_add(rm_micros() - t0, std::memory_order_relaxed);
+    g_gt_frames.fetch_add(1, std::memory_order_relaxed);
     g_pbusy = false;
   }
 }
@@ -466,8 +466,8 @@ static const rm_game_platform_t g_game_platform = {
       uint32_t t0 = rm_micros();
       present_now(frame, fmt, r, refit || g_pending_refit);
       g_pending_refit = false;
-      g_gt_present_us += rm_micros() - t0;
-      g_gt_frames++;
+      g_gt_present_us.fetch_add(rm_micros() - t0, std::memory_order_relaxed);
+      g_gt_frames.fetch_add(1, std::memory_order_relaxed);
       g_s.frame = frame;
       g_s.fmt = *fmt;
       g_s.rect = *r;
@@ -488,7 +488,7 @@ static const rm_game_platform_t g_game_platform = {
   },
   [](const int16_t *samples, uint32_t n, void *) {
     rm_audio_ring_push(samples, n);
-    g_gt_emulated++;
+    g_gt_emulated.fetch_add(1, std::memory_order_relaxed);
     rm_fps_emulated();  // the core hands over audio once a frame
   },
   [](void *) { rm_audio_ring_pause(); },
@@ -961,11 +961,13 @@ static void log_memory() {
          (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
          (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
          (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
-  if (uint32_t n = g_gt_frames) {
-    uint32_t e = g_gt_emulated;
+  if (uint32_t n = g_gt_frames.load(std::memory_order_relaxed)) {
+    uint32_t e = g_gt_emulated.load(std::memory_order_relaxed);
     printf("game: %.1f frames/s emulated, %.1f shown; per frame shown: %.1f ms presenting\n", e / 10.0,
-           n / 10.0, g_gt_present_us / 1000.0 / n);
-    g_gt_frames = g_gt_present_us = g_gt_emulated = 0;
+           n / 10.0, g_gt_present_us.load(std::memory_order_relaxed) / 1000.0 / n);
+    g_gt_frames.store(0, std::memory_order_relaxed);
+    g_gt_present_us.store(0, std::memory_order_relaxed);
+    g_gt_emulated.store(0, std::memory_order_relaxed);
   }
   if (rm_game_active() && !strcmp(rm_game_system(), "gba")) {
     uint64_t f, us, rus, ch, cm;

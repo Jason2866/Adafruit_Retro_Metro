@@ -1622,7 +1622,9 @@ void m_text(lv_obj_t *l, const char *t) {
 void m_text_fmt(lv_obj_t *l, const char *fmt, ...) {
   char buf[160];
   va_list ap;
-  va_start(ap, fmt);
+  // __builtin_va_start, not va_start: GCC 16 headers map va_start to
+  // __builtin_c23_va_start under -std=gnu++26, which clangd (clang) lacks.
+  __builtin_va_start(ap, fmt);
   vsnprintf(buf, sizeof(buf), fmt, ap);
   va_end(ap);
   m_text(l, buf);
