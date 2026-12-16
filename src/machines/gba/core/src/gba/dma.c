@@ -362,7 +362,7 @@ void GBADMAService(struct GBA* gba, int number, struct GBADMA* info) {
 			break;
 		}
 	}
-	if (!others_pending && info->nextCount > 0) {
+	if (!others_pending && GBADMARegisterIsEnable(info->reg) && info->nextCount > 0) {
 		memory->activeDMA = number;
 		mTimingSchedule(&gba->timing, &memory->dmaEvent,
 		                info->when - mTimingCurrentTime(&gba->timing));

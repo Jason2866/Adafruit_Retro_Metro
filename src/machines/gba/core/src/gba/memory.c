@@ -1389,10 +1389,16 @@ void GBAPatch32(struct ARMCore* cpu, uint32_t address, int32_t value, int32_t* o
 	case GBA_REGION_EWRAM:
 		LOAD_32(oldValue, address & (GBA_SIZE_EWRAM - 4), memory->wram);
 		STORE_32(value, address & (GBA_SIZE_EWRAM - 4), memory->wram);
+#ifndef MGBA_DISABLE_BLOCKCACHE
+		ARMBlockCacheNotifyWRAMWrite(address);
+#endif
 		break;
 	case GBA_REGION_IWRAM:
 		LOAD_32(oldValue, address & (GBA_SIZE_IWRAM - 4), memory->iwram);
 		STORE_32(value, address & (GBA_SIZE_IWRAM - 4), memory->iwram);
+#ifndef MGBA_DISABLE_BLOCKCACHE
+		ARMBlockCacheNotifyWRAMWrite(address);
+#endif
 		break;
 	case GBA_REGION_IO:
 		mLOG(GBA_MEM, STUB, "Unimplemented memory Patch32: 0x%08X", address);
@@ -1435,6 +1441,9 @@ void GBAPatch32(struct ARMCore* cpu, uint32_t address, int32_t value, int32_t* o
 		}
 		LOAD_32(oldValue, address & (GBA_SIZE_ROM0 - 4), gba->memory.rom);
 		STORE_32(value, address & (GBA_SIZE_ROM0 - 4), gba->memory.rom);
+#ifndef MGBA_DISABLE_BLOCKCACHE
+		ARMBlockCacheFlush();
+#endif
 		break;
 	case GBA_REGION_SRAM:
 	case GBA_REGION_SRAM_MIRROR:
@@ -1463,10 +1472,16 @@ void GBAPatch16(struct ARMCore* cpu, uint32_t address, int16_t value, int16_t* o
 	case GBA_REGION_EWRAM:
 		LOAD_16(oldValue, address & (GBA_SIZE_EWRAM - 2), memory->wram);
 		STORE_16(value, address & (GBA_SIZE_EWRAM - 2), memory->wram);
+#ifndef MGBA_DISABLE_BLOCKCACHE
+		ARMBlockCacheNotifyWRAMWrite(address);
+#endif
 		break;
 	case GBA_REGION_IWRAM:
 		LOAD_16(oldValue, address & (GBA_SIZE_IWRAM - 2), memory->iwram);
 		STORE_16(value, address & (GBA_SIZE_IWRAM - 2), memory->iwram);
+#ifndef MGBA_DISABLE_BLOCKCACHE
+		ARMBlockCacheNotifyWRAMWrite(address);
+#endif
 		break;
 	case GBA_REGION_IO:
 		mLOG(GBA_MEM, STUB, "Unimplemented memory Patch16: 0x%08X", address);
@@ -1545,10 +1560,16 @@ void GBAPatch8(struct ARMCore* cpu, uint32_t address, int8_t value, int8_t* old)
 	case GBA_REGION_EWRAM:
 		oldValue = ((int8_t*) memory->wram)[address & (GBA_SIZE_EWRAM - 1)];
 		((int8_t*) memory->wram)[address & (GBA_SIZE_EWRAM - 1)] = value;
+#ifndef MGBA_DISABLE_BLOCKCACHE
+		ARMBlockCacheNotifyWRAMWrite(address);
+#endif
 		break;
 	case GBA_REGION_IWRAM:
 		oldValue = ((int8_t*) memory->iwram)[address & (GBA_SIZE_IWRAM - 1)];
 		((int8_t*) memory->iwram)[address & (GBA_SIZE_IWRAM - 1)] = value;
+#ifndef MGBA_DISABLE_BLOCKCACHE
+		ARMBlockCacheNotifyWRAMWrite(address);
+#endif
 		break;
 	case GBA_REGION_IO:
 		mLOG(GBA_MEM, STUB, "Unimplemented memory Patch8: 0x%08X", address);
@@ -1790,19 +1811,24 @@ MGBA_HOT uint32_t GBAStoreMultiple(struct ARMCore* cpu, uint32_t address, int ma
 	if (region < GBA_REGION_SRAM) {
 		address &= 0xFFFFFFFC;
 	}
+	uint32_t storeAddress = address;
+	uint32_t storeWords = popcount ? (uint32_t) popcount : (uint32_t) popcount32(mask);
+	if (!storeWords) {
+		storeWords = 1;
+	}
 	int wait = memory->waitstatesSeq32[region] - memory->waitstatesNonseq32[region];
 
 	switch (region) {
 	case GBA_REGION_EWRAM:
 		STM_LOOP(STORE_EWRAM);
 #ifndef MGBA_DISABLE_BLOCKCACHE
-		ARMBlockCacheNotifyWRAMRange(address, (uint32_t) (popcount ? popcount : popcount32(mask)) << 2);
+		ARMBlockCacheNotifyWRAMRange(storeAddress, storeWords << 2);
 #endif
 		break;
 	case GBA_REGION_IWRAM:
 		STM_LOOP(STORE_IWRAM);
 #ifndef MGBA_DISABLE_BLOCKCACHE
-		ARMBlockCacheNotifyWRAMRange(address, (uint32_t) (popcount ? popcount : popcount32(mask)) << 2);
+		ARMBlockCacheNotifyWRAMRange(storeAddress, storeWords << 2);
 #endif
 		break;
 	case GBA_REGION_IO:
@@ -2064,6 +2090,9 @@ void GBAMemorySerialize(const struct GBAMemory* memory, struct GBASerializedStat
 void GBAMemoryDeserialize(struct GBAMemory* memory, const struct GBASerializedState* state) {
 	memcpy(memory->wram, state->wram, GBA_SIZE_EWRAM);
 	memcpy(memory->iwram, state->iwram, GBA_SIZE_IWRAM);
+#ifndef MGBA_DISABLE_BLOCKCACHE
+	ARMBlockCacheFlush();
+#endif
 }
 
 void _pristineCow(struct GBA* gba) {

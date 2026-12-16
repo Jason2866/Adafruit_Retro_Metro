@@ -18,8 +18,12 @@ if idf_path:
     if os.path.isfile(candidate):
         header = candidate
 if header is None:
-    candidate = os.path.expanduser(
-        "~/.platformio/packages/framework-espidf/components/riscv/include/riscv/rv_utils.h"
+    core_dir = os.environ.get(
+        "PLATFORMIO_CORE_DIR", os.path.expanduser("~/.platformio")
+    )
+    candidate = os.path.join(
+        core_dir, "packages", "framework-espidf",
+        "components/riscv/include/riscv/rv_utils.h",
     )
     if os.path.isfile(candidate):
         header = candidate

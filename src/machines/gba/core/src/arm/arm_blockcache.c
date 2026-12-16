@@ -85,10 +85,7 @@ static inline BC_HOT bool bc_check_cond(const struct ARMCore* cpu, uint8_t cond)
 // arg = target (28-bit halfword-aligned)
 static BC_HOT void bc_thumb_b(struct ARMCore* cpu, unsigned arg) {
 	uint32_t target = arg;
-	uint32_t cur_region = (cpu->gprs[ARM_PC] - 4u) >> 24;
-	if (__builtin_expect((target >> 24) != cur_region, 0)) {
-		cpu->memory.setActiveRegion(cpu, target, false);
-	}
+	cpu->memory.setActiveRegion(cpu, target, false);
 	cpu->gprs[ARM_PC] = target + WORD_SIZE_THUMB;
 	cpu->cycles += 3 + 2 * (int32_t) cpu->memory.activeSeqCycles16 + (int32_t) cpu->memory.activeNonseqCycles16;
 }
@@ -98,10 +95,7 @@ static BC_HOT void bc_thumb_bcc(struct ARMCore* cpu, unsigned arg) {
 	uint8_t cond = (uint8_t) (arg >> 28);
 	if (bc_check_cond(cpu, cond)) {
 		uint32_t target = arg & 0x0FFFFFFEu;
-		uint32_t cur_region = (cpu->gprs[ARM_PC] - 4u) >> 24;
-		if (__builtin_expect((target >> 24) != cur_region, 0)) {
-			cpu->memory.setActiveRegion(cpu, target, false);
-		}
+		cpu->memory.setActiveRegion(cpu, target, false);
 		cpu->gprs[ARM_PC] = target + WORD_SIZE_THUMB;
 		cpu->cycles += 3 + 2 * (int32_t) cpu->memory.activeSeqCycles16 + (int32_t) cpu->memory.activeNonseqCycles16;
 	} else {
@@ -124,10 +118,7 @@ static BC_HOT void bc_thumb_cmp_imm_bcc(struct ARMCore* cpu, unsigned arg) {
 	if (bc_check_cond(cpu, cond)) {
 		int8_t simm8 = (int8_t) ((arg >> 15) & 0xFFu);
 		uint32_t target = (cpu->gprs[ARM_PC] + WORD_SIZE_THUMB) + (uint32_t) ((int32_t) simm8 << 1);
-		uint32_t cur_region = (cpu->gprs[ARM_PC] - 4u) >> 24;
-		if (__builtin_expect((target >> 24) != cur_region, 0)) {
-			cpu->memory.setActiveRegion(cpu, target, false);
-		}
+		cpu->memory.setActiveRegion(cpu, target, false);
 		cpu->gprs[ARM_PC] = target + WORD_SIZE_THUMB;
 		cpu->cycles += 4 + 3 * (int32_t) cpu->memory.activeSeqCycles16 + (int32_t) cpu->memory.activeNonseqCycles16;
 	} else {
@@ -152,10 +143,7 @@ static BC_HOT void bc_thumb_cmp_reg_bcc(struct ARMCore* cpu, unsigned arg) {
 	if (bc_check_cond(cpu, cond)) {
 		int8_t simm8 = (int8_t) ((arg >> 10) & 0xFFu);
 		uint32_t target = (cpu->gprs[ARM_PC] + WORD_SIZE_THUMB) + (uint32_t) ((int32_t) simm8 << 1);
-		uint32_t cur_region = (cpu->gprs[ARM_PC] - 4u) >> 24;
-		if (__builtin_expect((target >> 24) != cur_region, 0)) {
-			cpu->memory.setActiveRegion(cpu, target, false);
-		}
+		cpu->memory.setActiveRegion(cpu, target, false);
 		cpu->gprs[ARM_PC] = target + WORD_SIZE_THUMB;
 		cpu->cycles += 4 + 3 * (int32_t) cpu->memory.activeSeqCycles16 + (int32_t) cpu->memory.activeNonseqCycles16;
 	} else {
@@ -172,10 +160,10 @@ static BC_HOT void bc_thumb_extend(struct ARMCore* cpu, unsigned arg) {
 	int32_t src = cpu->gprs[rm];
 	int32_t d;
 	if (arg & 0x80u) {
-		cpu->cpsr.c = ((uint32_t) src >> 7) & 1u;
+		cpu->cpsr.c = 0;
 		d = (arg & 0x40u) ? (int32_t) (int8_t) src : (int32_t) (uint8_t) src;
 	} else {
-		cpu->cpsr.c = ((uint32_t) src >> 15) & 1u;
+		cpu->cpsr.c = 0;
 		d = (arg & 0x40u) ? (int32_t) (int16_t) src : (int32_t) (uint16_t) src;
 	}
 	cpu->gprs[rd] = d;
