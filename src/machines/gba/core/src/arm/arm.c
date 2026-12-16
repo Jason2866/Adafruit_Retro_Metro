@@ -8,6 +8,7 @@
 #include <mgba/internal/arm/isa-arm.h>
 #include <mgba/internal/arm/isa-inlines.h>
 #include <mgba/internal/arm/isa-thumb.h>
+#include "arm_blockcache.h"
 
 #ifdef MGBA_STANDALONE
 #include <esp_attr.h>
@@ -159,6 +160,9 @@ void ARMReset(struct ARMCore* cpu) {
 	cpu->halted = 0;
 
 	cpu->irqh.reset(cpu);
+#ifndef MGBA_DISABLE_BLOCKCACHE
+	ARMBlockCacheFlush();
+#endif
 }
 
 void ARMRaiseIRQ(struct ARMCore* cpu) {
@@ -336,6 +340,10 @@ MGBA_HOT void ARMRun(struct ARMCore* cpu) {
 }
 
 MGBA_HOT void ARMRunLoop(struct ARMCore* cpu) {
+#ifndef MGBA_DISABLE_BLOCKCACHE
+	ARMBlockCacheRunLoop(cpu);
+	return;
+#endif
 #ifdef MGBA_ROM_CACHE
 	if (__builtin_expect(!g_rom_cache_check_mask, 1)) {
 		if (cpu->executionMode == MODE_THUMB) {

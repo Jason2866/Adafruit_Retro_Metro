@@ -13,6 +13,9 @@
 #include <mgba/internal/gba/io.h>
 #include <mgba/internal/gba/serialize.h>
 #include "gba/hle-bios.h"
+#ifndef MGBA_DISABLE_BLOCKCACHE
+#include "arm/arm_blockcache.h"
+#endif
 
 #include <mgba-util/math.h>
 #include <mgba-util/memory.h>
@@ -974,9 +977,15 @@ MGBA_HOT void GBAStore32(struct ARMCore* cpu, uint32_t address, int32_t value, i
 	switch (address >> BASE_OFFSET) {
 	case GBA_REGION_EWRAM:
 		STORE_EWRAM;
+#ifndef MGBA_DISABLE_BLOCKCACHE
+		ARMBlockCacheNotifyWRAMWrite(address);
+#endif
 		break;
 	case GBA_REGION_IWRAM:
 		STORE_IWRAM
+#ifndef MGBA_DISABLE_BLOCKCACHE
+		ARMBlockCacheNotifyWRAMWrite(address);
+#endif
 		break;
 	case GBA_REGION_IO:
 		STORE_IO;
@@ -1026,9 +1035,15 @@ MGBA_HOT void GBAStore16(struct ARMCore* cpu, uint32_t address, int16_t value, i
 	case GBA_REGION_EWRAM:
 		STORE_16(value, address & (GBA_SIZE_EWRAM - 2), memory->wram);
 		wait = memory->waitstatesNonseq16[GBA_REGION_EWRAM];
+#ifndef MGBA_DISABLE_BLOCKCACHE
+		ARMBlockCacheNotifyWRAMWrite(address);
+#endif
 		break;
 	case GBA_REGION_IWRAM:
 		STORE_16(value, address & (GBA_SIZE_IWRAM - 2), memory->iwram);
+#ifndef MGBA_DISABLE_BLOCKCACHE
+		ARMBlockCacheNotifyWRAMWrite(address);
+#endif
 		break;
 	case GBA_REGION_IO:
 		GBAIOWrite(gba, address & (OFFSET_MASK - 1), value);
@@ -1171,9 +1186,15 @@ MGBA_HOT void GBAStore8(struct ARMCore* cpu, uint32_t address, int8_t value, int
 	case GBA_REGION_EWRAM:
 		((int8_t*) memory->wram)[address & (GBA_SIZE_EWRAM - 1)] = value;
 		wait = memory->waitstatesNonseq16[GBA_REGION_EWRAM];
+#ifndef MGBA_DISABLE_BLOCKCACHE
+		ARMBlockCacheNotifyWRAMWrite(address);
+#endif
 		break;
 	case GBA_REGION_IWRAM:
 		((int8_t*) memory->iwram)[address & (GBA_SIZE_IWRAM - 1)] = value;
+#ifndef MGBA_DISABLE_BLOCKCACHE
+		ARMBlockCacheNotifyWRAMWrite(address);
+#endif
 		break;
 	case GBA_REGION_IO:
 		GBAIOWrite8(gba, address & OFFSET_MASK, value);
@@ -1774,9 +1795,15 @@ MGBA_HOT uint32_t GBAStoreMultiple(struct ARMCore* cpu, uint32_t address, int ma
 	switch (region) {
 	case GBA_REGION_EWRAM:
 		STM_LOOP(STORE_EWRAM);
+#ifndef MGBA_DISABLE_BLOCKCACHE
+		ARMBlockCacheNotifyWRAMRange(address, (uint32_t) (popcount ? popcount : popcount32(mask)) << 2);
+#endif
 		break;
 	case GBA_REGION_IWRAM:
 		STM_LOOP(STORE_IWRAM);
+#ifndef MGBA_DISABLE_BLOCKCACHE
+		ARMBlockCacheNotifyWRAMRange(address, (uint32_t) (popcount ? popcount : popcount32(mask)) << 2);
+#endif
 		break;
 	case GBA_REGION_IO:
 		STM_LOOP(STORE_IO);
