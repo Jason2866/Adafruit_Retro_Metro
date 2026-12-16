@@ -22,7 +22,6 @@
 
 #include "rom/rm_rom_loader.h"
 #include "rom_cache.h"
-#include "gba_prof.h"  // GBA_PROF_APB: audio_post_buffer()'s share of the frame
 
 extern "C" {
 #include <mgba/core/core.h>
@@ -89,9 +88,6 @@ void audio_rate_changed(struct mAVStream *, unsigned rate) {
 
 void audio_post_buffer(struct mAVStream *, struct mAudioBuffer *buf) {
   if (!buf || !s_audio_buf) return;
-#ifdef ESP_PLATFORM
-  uint32_t _pt0 = gba_prof_now();  // aggregated per log interval, not logged per call
-#endif
   int16_t tmp[512 * 2];
   while (mAudioBufferAvailable(buf) > 0) {
     size_t n = mAudioBufferRead(buf, tmp, 512);
@@ -111,9 +107,6 @@ void audio_post_buffer(struct mAVStream *, struct mAudioBuffer *buf) {
       s_prev_mono = cur;
     }
   }
-#ifdef ESP_PLATFORM
-  g_gba_prof_cycles[GBA_PROF_APB] += (uint32_t)(gba_prof_now() - _pt0);
-#endif
 }
 
 bool ends_with_ci(const char *s, const char *suf) {

@@ -22,18 +22,12 @@
 #ifdef ESP_PLATFORM
 #include <esp_timer.h>
 #include <stdint.h>
-// Retro_Metro: same window also feeds GBA_PROF_RENDER (gba_prof.h), the
-// cycle-unit twin of g_gba_scanline_us for the profiler's percent breakdown.
-#include "gba_prof.h"
 // Total microseconds spent actually drawing scanlines (the dirty path of
 // GBAVideoSoftwareRendererDrawScanline). Read delta-wise by rm_gba's perf
 // stats; a plain global so the hot path pays no call.
 uint64_t g_gba_scanline_us = 0;
-#define RENDER_TIME_START() int64_t _rt0 = esp_timer_get_time(); uint32_t _rc0 = g_gba_prof_on ? gba_prof_now() : 0
-#define RENDER_TIME_ADD() do { \
-	g_gba_scanline_us += (uint64_t)(esp_timer_get_time() - _rt0); \
-	if (_rc0) g_gba_prof_cycles[GBA_PROF_RENDER] += (uint32_t)(gba_prof_now() - _rc0); \
-} while (0)
+#define RENDER_TIME_START() int64_t _rt0 = esp_timer_get_time()
+#define RENDER_TIME_ADD() g_gba_scanline_us += (uint64_t)(esp_timer_get_time() - _rt0)
 #else
 #define RENDER_TIME_START()
 #define RENDER_TIME_ADD()

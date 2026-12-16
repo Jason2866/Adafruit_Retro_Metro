@@ -17,12 +17,6 @@
 #define MGBA_HOT
 #endif
 
-#ifdef ESP_PLATFORM
-// Retro_Metro: DMA transfer time goes to GBA_PROF_DMA (gba_prof.h), a
-// subset of the EVENTS bucket it runs inside.
-#include "gba_prof.h"
-#endif
-
 mLOG_DEFINE_CATEGORY(GBA_DMA, "GBA DMA", "gba.dma");
 
 static MGBA_HOT void _dmaEvent(struct mTiming* timing, void* context, uint32_t cyclesLate);
@@ -270,9 +264,6 @@ MGBA_HOT void GBADMAUpdate(struct GBA* gba) {
 }
 
 void GBADMAService(struct GBA* gba, int number, struct GBADMA* info) {
-#ifdef ESP_PLATFORM
-	uint32_t _dt0 = g_gba_prof_on ? gba_prof_now() : 0;
-#endif
 	struct GBAMemory* memory = &gba->memory;
 	struct ARMCore* cpu = gba->cpu;
 	uint32_t width = 2 << GBADMARegisterGetWidth(info->reg);
@@ -353,15 +344,6 @@ void GBADMAService(struct GBA* gba, int number, struct GBADMA* info) {
 	gba->performingDMA = 0;
 	cpu->memory.accessSource = oldAccess;
 
-#ifdef ESP_PLATFORM
-	// The tail below — per-channel when-fixup plus GBADMAUpdate's 4-channel
-	// rescan and timing reschedule — runs once per transferred unit, so its
-	// cost scales with DMA volume, not DMA starts. Timed separately as
-	// GBA_PROF_DMAUPD (a subset of GBA_PROF_DMA).
-	uint32_t _du = g_gba_prof_on ? gba_prof_now() : 0;
-	if (g_gba_prof_on && (unsigned)number < 4) ++g_dma_services[number];
-#endif
-
 	int i;
 	// Fast path: this channel still has units queued this round (nextCount
 	// stays positive until the 0x80000000 end-of-round flag) and no other
@@ -403,13 +385,6 @@ void GBADMAService(struct GBA* gba, int number, struct GBADMA* info) {
 		}
 		GBADMAUpdate(gba);
 	}
-#ifdef ESP_PLATFORM
-	if (_dt0) {
-		uint32_t _dn = gba_prof_now();
-		g_gba_prof_cycles[GBA_PROF_DMAUPD] += _dn - _du;
-		g_gba_prof_cycles[GBA_PROF_DMA] += _dn - _dt0;
-	}
-#endif
 }
 
 MGBA_HOT void GBADMARecalculateCycles(struct GBA* gba) {

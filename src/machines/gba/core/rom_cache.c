@@ -8,12 +8,6 @@
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 
-#ifdef ESP_PLATFORM
-// Retro_Metro: SD->PSRAM page fills go to GBA_PROF_ROMFILL (gba_prof.h),
-// a subset of the MEM bucket the caller is already inside.
-#include "gba_prof.h"
-#endif
-
 static const char *TAG = "rom_cache";
 
 #define SLOT_INVALID 0xFFFFu
@@ -68,9 +62,6 @@ static uint32_t IRAM_ATTR load_page(uint32_t page_idx)
         want = (long)(s_cache.rom_size - offset);
     }
     uint8_t *dst = (uint8_t *)s_cache.base + (size_t)slot * ROM_CACHE_PAGE_SIZE;
-#ifdef ESP_PLATFORM
-    uint32_t _ft0 = g_gba_prof_on ? gba_prof_now() : 0;
-#endif
     fseek(fp, offset, SEEK_SET);
     size_t got = fread(dst, 1, (size_t)want, fp);
     if ((long)got < want) {
@@ -80,9 +71,6 @@ static uint32_t IRAM_ATTR load_page(uint32_t page_idx)
         // Pad the rest of the slot for safety.
         memset(dst + got, 0xFF, ROM_CACHE_PAGE_SIZE - got);
     }
-#ifdef ESP_PLATFORM
-    if (_ft0) g_gba_prof_cycles[GBA_PROF_ROMFILL] += (uint32_t)(gba_prof_now() - _ft0);
-#endif
     s_cache.miss_count++;
     return slot;
 }

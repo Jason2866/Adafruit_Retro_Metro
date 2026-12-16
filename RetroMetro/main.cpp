@@ -47,7 +47,6 @@
 #include "launcher/rm_fonts.h"
 #include "machines/rm_machine.h"
 #include "machines/gba/rm_gba.h"  // gba_perf_stats() for the game log
-#include "gba_prof.h"            // the GBA core's cycle buckets (gba/core/gba_prof.h)
 #include "rom/rm_rom_loader.h"
 #include "settings/rm_settings.h"
 #include "theme/rm_theme.h"
@@ -965,10 +964,9 @@ static void app_setup() {
 
 // Every 10 s, for bring-up: free and lowest-ever internal RAM, free PSRAM.
 static void log_memory() {
-  static uint32_t last, shown_frames;
+  static uint32_t last;
   if (rm_millis() - last < 10000) return;
   last = rm_millis();
-  shown_frames = 0;
   // Not the largest free block: heap_caps_get_largest_free_block() walks the
   // whole heap with interrupts off on this core, and in a game (a fragmented
   // PSRAM heap) that held off the display's frame interrupt: the 7" flashed
@@ -979,7 +977,6 @@ static void log_memory() {
          (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
          (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
   if (uint32_t n = g_gt_frames.load(std::memory_order_relaxed)) {
-    shown_frames = n;
     uint32_t e = g_gt_emulated.load(std::memory_order_relaxed);
     uint32_t skips = g_gt_skips.exchange(0, std::memory_order_relaxed);
     uint32_t run = g_gt_run_us.exchange(0, std::memory_order_relaxed);
@@ -1000,51 +997,6 @@ static void log_memory() {
     gba_perf_stats(&f, &us, &rus, &mx, &ch, &cm);
     if (f) printf("gba: %.2f ms/frame avg (max %.2f, render %.2f), rom cache %lu hit / %lu miss\n",
                   us / 1000.0 / f, mx / 1000.0, rus / 1000.0 / f, (unsigned long)ch, (unsigned long)cm);
-    // Cycle buckets (gba_prof.h). The non-overlapping top level is
-    // fetch+dispatch+handler+mem (the instruction stream) plus events; audio,
-    // render, dma, romfill and post-buffer are subsets reported as shares of
-    // the same total. "other events" is events minus its measured parts.
-    uint64_t pc[GBA_PROF_N], rendered = 0;
-    gba_prof_take(pc, &rendered);
-    double mhz = gba_prof_mhz();
-    uint64_t tot = pc[GBA_PROF_FETCH] + pc[GBA_PROF_FETCHLOAD] + pc[GBA_PROF_DISPATCH] + pc[GBA_PROF_HANDLER] +
-                   pc[GBA_PROF_MEM] + pc[GBA_PROF_EVENTS];
-    if (mhz > 0 && tot && f) {
-      double frame_ms = tot / mhz / 1000.0 / f;
-      uint64_t ev_parts = pc[GBA_PROF_AUDIO] + pc[GBA_PROF_RENDER] + pc[GBA_PROF_DMA];
-      uint64_t ev_other = pc[GBA_PROF_EVENTS] > ev_parts ? pc[GBA_PROF_EVENTS] - ev_parts : 0;
-      printf("gba-prof: %.2f ms/frame of core work: fetch %.1f%% (prefetch-load %.1f%%), dispatch %.1f%%, handlers %.1f%% "
-             "(mem %.1f%%, romfill %.1f%%), events %.1f%% [audio %.1f%%, render %.1f%%, dma %.1f%% (upd %.1f%%), "
-             "other %.1f%%], post-buffer %.1f%%\n",
-             frame_ms,
-             pc[GBA_PROF_FETCH] * 100.0 / tot, pc[GBA_PROF_FETCHLOAD] * 100.0 / tot,
-             pc[GBA_PROF_DISPATCH] * 100.0 / tot,
-             pc[GBA_PROF_HANDLER] * 100.0 / tot, pc[GBA_PROF_MEM] * 100.0 / tot,
-             pc[GBA_PROF_ROMFILL] * 100.0 / tot, pc[GBA_PROF_EVENTS] * 100.0 / tot,
-             pc[GBA_PROF_AUDIO] * 100.0 / tot, pc[GBA_PROF_RENDER] * 100.0 / tot,
-             pc[GBA_PROF_DMA] * 100.0 / tot, pc[GBA_PROF_DMAUPD] * 100.0 / tot, ev_other * 100.0 / tot,
-             pc[GBA_PROF_APB] * 100.0 / tot);
-      uint64_t dma_svc[4];
-      gba_prof_take_dma(dma_svc);
-      printf("gba-dma: %lu/%lu/%lu/%lu units per frame (ch0-3)\n",
-             (unsigned long)(dma_svc[0] / f), (unsigned long)(dma_svc[1] / f),
-             (unsigned long)(dma_svc[2] / f), (unsigned long)(dma_svc[3] / f));
-      // Drawn vs emulated vs shown: frameskip skips scanline drawing, but only
-      // the last emulated frame per tick is presented — drawn-but-unshown and
-      // shown-but-stale frames are both possible.
-      printf("gba-prof: rendered %lu of %lu emulated frames (shown %u)\n",
-             (unsigned long)rendered, (unsigned long)f, shown_frames);
-      uint64_t rc[5];
-      gba_prof_take_romcache(rc);
-      printf("gba-romcache: %.0f page-checks/frame (%.2f%% open-window/non-ROM), "
-             "%.0f fetch-remaps/frame, %.0f validate-calls/frame (%lu past-ROM rescues)\n",
-             rc[0] / (double)f,
-             rc[0] ? rc[4] * 100.0 / rc[0] : 0.0,
-             rc[1] / (double)f,
-             rc[2] / (double)f, (unsigned long)rc[3]);
-    } else if (f) {
-      printf("gba-prof: off (L+R+X+Y toggles)\n");
-    }
   }
   if (g_ft.frames) {
     uint32_t n = g_ft.frames;

@@ -41,7 +41,6 @@
 #include "launcher/rm_fonts.h"
 #include "theme/rm_theme.h"
 #include "video/rm_video_scale.h"
-#include "gba_prof.h"  // dev.prof: the GBA core's cycle profiler (gba/core/gba_prof.h)
 
 namespace {
 
@@ -265,7 +264,6 @@ const std::vector<Menu> &menu_templates() {
     {MI::SYSSET, "", "Palette", "game.gb_palette", 0, nullptr},
     {MI::SYSSET, "", "Screen rotation", "game.arcade_rotation", 0, nullptr},
     {MI::SUB, "", "Buttons", "this", M_REMAP, nullptr},
-    {MI::ACTION, "", "GBA profiler", "dev.prof", 0, nullptr},
     {MI::ACTION, LV_SYMBOL_CLOSE, "Quit game", "game.quit", 0, nullptr},
   }};
   // Button mapping: a row per system with a button table; each opens
@@ -443,8 +441,6 @@ bool row_applies(const MenuItem &it) {
   if (it.type == MI::SUB && it.sub == M_REMAP) return ui && cur_sys() && rm_controls_for(game_sys()->info->id);
   // The palette colors original Game Boy games; GBC games have their own.
   if (it.type == MI::SYSSET && !strcmp(it.id, "game.gb_palette")) return ui && cur_sys() && !strcmp(game_sys()->info->id, "gb");
-  // GBA profiler: only while a GBA game runs (the M_INGAME menu).
-  if (!strcmp(it.id, "dev.prof")) return ui && cur_sys() && !strcmp(game_sys()->info->id, "gba");
   if (it.type == MI::SYSSET && !strcmp(it.id, "game.arcade_rotation"))
     return ui && cur_sys() && !strcmp(game_sys()->info->id, "arcade");
   if (it.type == MI::SYSSET && !strcmp(it.id, "game.overscan") && ui && cur_sys()) {
@@ -1723,15 +1719,7 @@ void render_menu() {
     char v[96];
     switch (it.type) {
       case MI::SUB: m_text(m.value, LV_SYMBOL_RIGHT); break;
-      case MI::ACTION:
-        if (!strcmp(it.id, "dev.prof")) {  // a toggle, shown like a setting
-          const char *s = g_gba_prof_on ? "On" : "Off";
-          if (sel) m_text_fmt(m.value, LV_SYMBOL_LEFT "   %s   " LV_SYMBOL_RIGHT, s);
-          else m_text(m.value, s);
-        } else {
-          m_text(m.value, "");
-        }
-        break;
+      case MI::ACTION: m_text(m.value, ""); break;
       case MI::HEADER: {  // "NES settings", a divider the cursor skips
         m_text_fmt(m.label, "%s %s", game_sys()->info->short_name, it.label);
         m_text_color(m.label, hex(acc));
@@ -2511,14 +2499,6 @@ void ui_sound(rm_ui_sound_t s) {
   rm_audio_ui_play((rm_ui_sound_set_t)set, s, rm_audio_ring_volume_for_percent(rm_settings_get("sound.volume")));
 }
 
-// The in-game "GBA profiler" row: flips the core's cycle profiler, same as
-// main.cpp's old button combo. State shows in the row and in the serial log.
-void dev_prof_toggle() {
-  int on = !g_gba_prof_on;
-  gba_prof_set(on);
-  printf("gba-prof: %s\n", on ? "on" : "off");
-}
-
 void menu_press(uint32_t btn, bool repeat) {
   MenuLevel &lv = ui->menu.back();
   const Menu &menu = menus()[lv.menu];
@@ -2566,10 +2546,6 @@ void menu_press(uint32_t btn, bool repeat) {
     snprintf(key, sizeof(key), "%s@%s", it.id, game_sys()->info->id);
     rm_settings_step_override(it.id, game_sys()->info->id, dir, !repeat || (btn & LAUNCHER_A));
     setting_changed(key);
-    ui_sound(RM_UI_SOUND_MOVE);
-  } else if ((btn & (LAUNCHER_LEFT | LAUNCHER_RIGHT | LAUNCHER_A)) && !strcmp(it.id, "dev.prof")) {
-    if (repeat) return;  // a toggle: one flip per press
-    dev_prof_toggle();
     ui_sound(RM_UI_SOUND_MOVE);
   } else if ((btn & (LAUNCHER_LEFT | LAUNCHER_RIGHT)) && it.type == MI::REMAP) {
     rm_controls_step(it.id, (size_t)it.sub, (btn & LAUNCHER_LEFT) ? -1 : 1);

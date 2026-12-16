@@ -52,43 +52,6 @@ uint32_t g_rom_cache_check_mask = 0;
 #define MGBA_ROM_BACKED       (memory->rom != NULL)
 #endif
 
-#ifdef ESP_PLATFORM
-// Retro_Metro: time data-memory access into GBA_PROF_MEM (gba_prof.h). The
-// wrappers sit on cpu->memory.* once at init; when profiling is off they are
-// a single predictable branch on top of the real call.
-#include "gba_prof.h"
-#define GBA_PROF_MEM_WRAPPER(name, args, callargs)                        \
-	static MGBA_HOT void name args {                                     \
-		if (!g_gba_prof_on) {                                            \
-			callargs;                                                     \
-			return;                                                       \
-		}                                                                 \
-		uint32_t _t0 = gba_prof_now();                                  \
-		callargs;                                                       \
-		g_gba_prof_cycles[GBA_PROF_MEM] += (uint32_t)(gba_prof_now() - _t0); \
-	}
-#define GBA_PROF_MEM_RET(ret, name, args, callargs)                     \
-	static MGBA_HOT ret name args {                                    \
-		if (!g_gba_prof_on) {                                          \
-			return callargs;                                           \
-		}                                                             \
-		uint32_t _t0 = gba_prof_now();                                \
-		ret _r = callargs;                                            \
-		g_gba_prof_cycles[GBA_PROF_MEM] += (uint32_t)(gba_prof_now() - _t0); \
-		return _r;                                                    \
-	}
-GBA_PROF_MEM_RET(uint32_t, GBALoad32P, (struct ARMCore* cpu, uint32_t address, int* cycleCounter), GBALoad32(cpu, address, cycleCounter))
-GBA_PROF_MEM_RET(uint32_t, GBALoad16P, (struct ARMCore* cpu, uint32_t address, int* cycleCounter), GBALoad16(cpu, address, cycleCounter))
-GBA_PROF_MEM_RET(uint32_t, GBALoad8P, (struct ARMCore* cpu, uint32_t address, int* cycleCounter), GBALoad8(cpu, address, cycleCounter))
-GBA_PROF_MEM_WRAPPER(GBAStore32P, (struct ARMCore* cpu, uint32_t address, int32_t value, int* cycleCounter), GBAStore32(cpu, address, value, cycleCounter))
-GBA_PROF_MEM_WRAPPER(GBAStore16P, (struct ARMCore* cpu, uint32_t address, int16_t value, int* cycleCounter), GBAStore16(cpu, address, value, cycleCounter))
-GBA_PROF_MEM_WRAPPER(GBAStore8P, (struct ARMCore* cpu, uint32_t address, int8_t value, int* cycleCounter), GBAStore8(cpu, address, value, cycleCounter))
-GBA_PROF_MEM_RET(uint32_t, GBALoadMultipleP, (struct ARMCore* cpu, uint32_t baseAddress, int mask, enum LSMDirection direction, int* cycleCounter), GBALoadMultiple(cpu, baseAddress, mask, direction, cycleCounter))
-GBA_PROF_MEM_RET(uint32_t, GBAStoreMultipleP, (struct ARMCore* cpu, uint32_t baseAddress, int mask, enum LSMDirection direction, int* cycleCounter), GBAStoreMultiple(cpu, baseAddress, mask, direction, cycleCounter))
-#undef GBA_PROF_MEM_WRAPPER
-#undef GBA_PROF_MEM_RET
-#endif
-
 #define IDLE_LOOP_THRESHOLD 10000
 
 mLOG_DEFINE_CATEGORY(GBA_MEM, "GBA Memory", "gba.memory");
@@ -120,16 +83,6 @@ void GBAMemoryInit(struct GBA* gba) {
 		g_rom_cache_pc_hi = 0xFFFFFFFFu;
 	}
 #endif
-#ifdef ESP_PLATFORM
-	cpu->memory.load32 = GBALoad32P;
-	cpu->memory.load16 = GBALoad16P;
-	cpu->memory.load8 = GBALoad8P;
-	cpu->memory.loadMultiple = GBALoadMultipleP;
-	cpu->memory.store32 = GBAStore32P;
-	cpu->memory.store16 = GBAStore16P;
-	cpu->memory.store8 = GBAStore8P;
-	cpu->memory.storeMultiple = GBAStoreMultipleP;
-#else
 	cpu->memory.load32 = GBALoad32;
 	cpu->memory.load16 = GBALoad16;
 	cpu->memory.load8 = GBALoad8;
@@ -138,7 +91,6 @@ void GBAMemoryInit(struct GBA* gba) {
 	cpu->memory.store16 = GBAStore16;
 	cpu->memory.store8 = GBAStore8;
 	cpu->memory.storeMultiple = GBAStoreMultiple;
-#endif
 	cpu->memory.stall = GBAMemoryStall;
 
 	gba->memory.bios = (uint32_t*) hleBios;
@@ -489,12 +441,6 @@ static void GBASetActiveRegion(struct ARMCore* cpu, uint32_t address, bool prefe
 #ifdef MGBA_ROM_CACHE
 		if (g_rom_cache_fast_mask) {
 			uint32_t rom_off = address & memory->romMask;
-#ifdef ESP_PLATFORM
-			// Every full pass through here re-points the fetch slot: region
-			// re-entries (ARMWritePC on branches/exceptions) and 64 KiB page
-			// crossings alike. Counted for the fetch-path profile.
-			if (g_gba_prof_on) ++g_rom_cache_remaps;
-#endif
 			// The CPU fetch path keeps this slot mapped directly in
 			// cpu->memory.activeRegion. Protect it from data-read cache misses.
 			rom_cache_set_exec_page(rom_off);
