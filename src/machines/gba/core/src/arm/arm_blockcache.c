@@ -1,5 +1,6 @@
 /* Copyright (c) 2026
- * Direct-threaded basic block cache (Stage 1) for mGBA ARM/Thumb core.
+ * Direct-threaded + Stage 2 IRAM-resident fast handlers & superinstructions
+ * for mGBA ARM/Thumb core.
  */
 #include "arm_blockcache.h"
 
@@ -31,15 +32,12 @@ extern uint32_t g_rom_cache_check_mask;
 #define BC_TABLE_MASK    (BC_TABLE_SIZE - 1u)
 
 // 4096 EWRAM 64B pages + 512 IWRAM 64B pages = 4608 bits = 144 uint32_t words (576 bytes).
-// Mutable globals live in internal DRAM (.bss) automatically; only const tables
-// use BC_DATA (DRAM_ATTR) to avoid flash .rodata without mixing const/non-const
-// in the same .dram1.0 section under LTO.
 uint32_t g_arm_bc_wram_pages[144];
 static uint32_t s_wram_epoch = 1;
 
 typedef struct {
 	void* fn;
-	uint32_t opcode;
+	uint32_t arg;
 } ARMBlockInsn;
 
 typedef struct {
@@ -73,6 +71,125 @@ static BC_DATA const uint16_t s_condition_lut[16] = {
 	0x0000  // NV
 };
 
+static inline BC_HOT bool bc_check_cond(const struct ARMCore* cpu, uint8_t cond) {
+	unsigned flags = cpu->cpsr.flags >> 4;
+	return (s_condition_lut[cond] & (1u << flags)) != 0;
+}
+
+// --- Stage 2 IRAM-resident specialized Thumb handlers (8-byte direct-threaded) ---
+
+// arg = target (28-bit halfword-aligned)
+static BC_HOT void bc_thumb_b(struct ARMCore* cpu, unsigned arg) {
+	uint32_t target = arg;
+	uint32_t cur_region = (cpu->gprs[ARM_PC] - 4u) >> 24;
+	if (__builtin_expect((target >> 24) != cur_region, 0)) {
+		cpu->memory.setActiveRegion(cpu, target, false);
+	}
+	cpu->gprs[ARM_PC] = target + WORD_SIZE_THUMB;
+	cpu->cycles += 3 + 2 * (int32_t) cpu->memory.activeSeqCycles16 + (int32_t) cpu->memory.activeNonseqCycles16;
+}
+
+// arg = (target & 0x0FFFFFFEu) | (cond << 28)
+static BC_HOT void bc_thumb_bcc(struct ARMCore* cpu, unsigned arg) {
+	uint8_t cond = (uint8_t) (arg >> 28);
+	if (bc_check_cond(cpu, cond)) {
+		uint32_t target = arg & 0x0FFFFFFEu;
+		uint32_t cur_region = (cpu->gprs[ARM_PC] - 4u) >> 24;
+		if (__builtin_expect((target >> 24) != cur_region, 0)) {
+			cpu->memory.setActiveRegion(cpu, target, false);
+		}
+		cpu->gprs[ARM_PC] = target + WORD_SIZE_THUMB;
+		cpu->cycles += 3 + 2 * (int32_t) cpu->memory.activeSeqCycles16 + (int32_t) cpu->memory.activeNonseqCycles16;
+	} else {
+		cpu->cycles += 1 + (int32_t) cpu->memory.activeSeqCycles16;
+	}
+}
+
+// arg = rd[2:0] | cond[6:3] | imm8[14:7] | simm8[22:15]
+static BC_HOT void bc_thumb_cmp_imm_bcc(struct ARMCore* cpu, unsigned arg) {
+	uint8_t rd = arg & 7u;
+	uint8_t cond = (arg >> 3) & 0xFu;
+	int32_t n = (int32_t) ((arg >> 7) & 0xFFu);
+	int32_t m = cpu->gprs[rd];
+	int32_t d = m - n;
+	cpu->cpsr.flags = 0;
+	cpu->cpsr.n = ARM_SIGN(d);
+	cpu->cpsr.z = !d;
+	cpu->cpsr.c = ARM_BORROW_FROM(m, n, d);
+	cpu->cpsr.v = ARM_V_SUBTRACTION(m, n, d);
+	if (bc_check_cond(cpu, cond)) {
+		int8_t simm8 = (int8_t) ((arg >> 15) & 0xFFu);
+		uint32_t target = (cpu->gprs[ARM_PC] + WORD_SIZE_THUMB) + (uint32_t) ((int32_t) simm8 << 1);
+		uint32_t cur_region = (cpu->gprs[ARM_PC] - 4u) >> 24;
+		if (__builtin_expect((target >> 24) != cur_region, 0)) {
+			cpu->memory.setActiveRegion(cpu, target, false);
+		}
+		cpu->gprs[ARM_PC] = target + WORD_SIZE_THUMB;
+		cpu->cycles += 4 + 3 * (int32_t) cpu->memory.activeSeqCycles16 + (int32_t) cpu->memory.activeNonseqCycles16;
+	} else {
+		cpu->gprs[ARM_PC] += WORD_SIZE_THUMB;
+		cpu->cycles += 2 * (1 + (int32_t) cpu->memory.activeSeqCycles16);
+	}
+}
+
+// arg = rd[2:0] | rm[5:3] | cond[9:6] | simm8[17:10]
+static BC_HOT void bc_thumb_cmp_reg_bcc(struct ARMCore* cpu, unsigned arg) {
+	uint8_t rd = arg & 7u;
+	uint8_t rm = (arg >> 3) & 7u;
+	uint8_t cond = (arg >> 6) & 0xFu;
+	int32_t m = cpu->gprs[rd];
+	int32_t n = cpu->gprs[rm];
+	int32_t d = m - n;
+	cpu->cpsr.flags = 0;
+	cpu->cpsr.n = ARM_SIGN(d);
+	cpu->cpsr.z = !d;
+	cpu->cpsr.c = ARM_BORROW_FROM(m, n, d);
+	cpu->cpsr.v = ARM_V_SUBTRACTION(m, n, d);
+	if (bc_check_cond(cpu, cond)) {
+		int8_t simm8 = (int8_t) ((arg >> 10) & 0xFFu);
+		uint32_t target = (cpu->gprs[ARM_PC] + WORD_SIZE_THUMB) + (uint32_t) ((int32_t) simm8 << 1);
+		uint32_t cur_region = (cpu->gprs[ARM_PC] - 4u) >> 24;
+		if (__builtin_expect((target >> 24) != cur_region, 0)) {
+			cpu->memory.setActiveRegion(cpu, target, false);
+		}
+		cpu->gprs[ARM_PC] = target + WORD_SIZE_THUMB;
+		cpu->cycles += 4 + 3 * (int32_t) cpu->memory.activeSeqCycles16 + (int32_t) cpu->memory.activeNonseqCycles16;
+	} else {
+		cpu->gprs[ARM_PC] += WORD_SIZE_THUMB;
+		cpu->cycles += 2 * (1 + (int32_t) cpu->memory.activeSeqCycles16);
+	}
+}
+
+// arg = rd[2:0] | rm_src[5:3] | is_signed[6] | is_byte[7]
+static BC_HOT void bc_thumb_extend(struct ARMCore* cpu, unsigned arg) {
+	cpu->gprs[ARM_PC] += WORD_SIZE_THUMB;
+	uint8_t rd = arg & 7u;
+	uint8_t rm = (arg >> 3) & 7u;
+	int32_t src = cpu->gprs[rm];
+	int32_t d;
+	if (arg & 0x80u) {
+		cpu->cpsr.c = ((uint32_t) src >> 7) & 1u;
+		d = (arg & 0x40u) ? (int32_t) (int8_t) src : (int32_t) (uint8_t) src;
+	} else {
+		cpu->cpsr.c = ((uint32_t) src >> 15) & 1u;
+		d = (arg & 0x40u) ? (int32_t) (int16_t) src : (int32_t) (uint16_t) src;
+	}
+	cpu->gprs[rd] = d;
+	cpu->cpsr.n = ARM_SIGN(d);
+	cpu->cpsr.z = !d;
+	cpu->cycles += 2 * (1 + (int32_t) cpu->memory.activeSeqCycles16);
+}
+
+// arg = (literal_addr & 0x0FFFFFFCu) | (rd[2:0] << 28)
+static BC_HOT void bc_thumb_ldr_pc(struct ARMCore* cpu, unsigned arg) {
+	int cur = 1 + (int) cpu->memory.activeSeqCycles16;
+	uint8_t rd = (uint8_t) (arg >> 28);
+	uint32_t addr = arg & 0x0FFFFFFCu;
+	cpu->gprs[rd] = (int32_t) cpu->memory.load32(cpu, addr, &cur);
+	cur += (int) cpu->memory.activeNonseqCycles16 - (int) cpu->memory.activeSeqCycles16;
+	cpu->cycles += cur;
+}
+
 static inline uint32_t bc_hash(uint32_t pc, enum ExecutionMode mode) {
 	uint32_t x = (pc >> 1) ^ (pc >> 11) ^ ((uint32_t) mode << 8);
 	return x & BC_TABLE_MASK;
@@ -90,31 +207,24 @@ static inline bool bc_is_wram_region(uint32_t region) {
 }
 
 static inline bool bc_thumb_ends_block(uint16_t op) {
-	// B<cond>, UDF, SWI (0xD000..0xDFFF)
 	if ((op & 0xF000u) == 0xD000u) {
 		return true;
 	}
-	// Unconditional B (0xE000..0xE7FF)
 	if ((op & 0xF800u) == 0xE000u) {
 		return true;
 	}
-	// BL suffix (0xF800..0xFFFF) - prefix 0xF000..0xF7FF only sets LR
 	if ((op & 0xF800u) == 0xF800u) {
 		return true;
 	}
-	// BX / BLX (0x4700..0x47FF)
 	if ((op & 0xFF00u) == 0x4700u) {
 		return true;
 	}
-	// Hi-reg ops with Rd == PC (R15): 0x4400..0x46FF, D=1 (bit 7), Rd=7 (bits 2:0)
 	if ((op & 0xFC00u) == 0x4400u && (op & 0x0087u) == 0x0087u) {
 		return true;
 	}
-	// POP {..., PC} (0xBD00..0xBDFF)
 	if ((op & 0xFF00u) == 0xBD00u) {
 		return true;
 	}
-	// BKPT (0xBE00..0xBEFF)
 	if ((op & 0xFF00u) == 0xBE00u) {
 		return true;
 	}
@@ -122,35 +232,27 @@ static inline bool bc_thumb_ends_block(uint16_t op) {
 }
 
 static inline bool bc_arm_ends_block(uint32_t op) {
-	// B / BL
 	if ((op & 0x0E000000u) == 0x0A000000u) {
 		return true;
 	}
-	// BX / BLX
 	if ((op & 0x0FFFFFD0u) == 0x012FFF10u) {
 		return true;
 	}
-	// SWI
 	if ((op & 0x0F000000u) == 0x0F000000u) {
 		return true;
 	}
-	// LDM with PC (bit 15) or CPSR restore (^ with PC)
 	if ((op & 0x0E108000u) == 0x08108000u) {
 		return true;
 	}
-	// Single data transfer LDR with Rd == PC
 	if ((op & 0x0C10F000u) == 0x0410F000u) {
 		return true;
 	}
-	// Data processing with Rd == PC (includes ALU writing PC)
 	if ((op & 0x0C00F000u) == 0x0000F000u) {
 		return true;
 	}
-	// MSR (can change CPSR mode / Thumb bit)
 	if ((op & 0x0FB00000u) == 0x01200000u || (op & 0x0FB00000u) == 0x03200000u) {
 		return true;
 	}
-	// Halfword/signed load with Rd == PC
 	if ((op & 0x0E10F090u) == 0x0010F090u) {
 		return true;
 	}
@@ -175,7 +277,7 @@ void ARMBlockCacheFlush(void) {
 	s_wram_epoch = 1;
 }
 
-BC_HOT void ARMBlockCacheInvalidateWRAM(void) {
+void ARMBlockCacheInvalidateWRAM(void) {
 	++s_wram_epoch;
 	if (s_wram_epoch == 0) {
 		ARMBlockCacheFlush();
@@ -184,20 +286,91 @@ BC_HOT void ARMBlockCacheInvalidateWRAM(void) {
 	memset(g_arm_bc_wram_pages, 0, sizeof(g_arm_bc_wram_pages));
 }
 
-static BC_HOT const ARMBlockHeader* bc_build_block(struct ARMCore* cpu, uint32_t start_pc, enum ExecutionMode mode) {
+static inline void bc_encode_thumb(ARMBlockInsn* out, uint16_t op, uint32_t cur_pc) {
+	if ((op & 0xF800u) == 0xE000u) {
+		int16_t simm = (int16_t) ((op & 0x07FFu) << 5);
+		uint32_t target = (cur_pc + 4u) + (uint32_t) ((int32_t) simm >> 4);
+		out->fn = (void*) bc_thumb_b;
+		out->arg = target & 0x0FFFFFFEu;
+		return;
+	}
+	if ((op & 0xF000u) == 0xD000u) {
+		uint8_t cond = (op >> 8) & 0xFu;
+		if (cond < 14u) {
+			int8_t simm = (int8_t) (op & 0xFFu);
+			uint32_t target = (cur_pc + 4u) + (uint32_t) ((int32_t) simm << 1);
+			out->fn = (void*) bc_thumb_bcc;
+			out->arg = (target & 0x0FFFFFFEu) | ((uint32_t) cond << 28);
+			return;
+		}
+	}
+	if ((op & 0xF800u) == 0x4800u) {
+		uint32_t addr = ((cur_pc + 4u) & ~3u) + ((uint32_t) (op & 0xFFu) << 2);
+		out->fn = (void*) bc_thumb_ldr_pc;
+		out->arg = (addr & 0x0FFFFFFCu) | (((uint32_t) ((op >> 8) & 7u)) << 28);
+		return;
+	}
+	out->fn = (void*) _thumbTable[op >> 6];
+	out->arg = op;
+}
+
+static inline bool bc_try_fuse_thumb(ARMBlockInsn* prev, uint16_t prev_op, uint16_t curr_op) {
+	// Superinstruction 1: CMP Rd, #imm8 + B<cond>
+	if ((prev_op & 0xF800u) == 0x2800u && (curr_op & 0xF000u) == 0xD000u) {
+		uint8_t cond = (curr_op >> 8) & 0xFu;
+		if (cond < 14u) {
+			uint32_t rd = (prev_op >> 8) & 7u;
+			uint32_t imm8 = prev_op & 0xFFu;
+			uint32_t simm8 = curr_op & 0xFFu;
+			prev->fn = (void*) bc_thumb_cmp_imm_bcc;
+			prev->arg = rd | ((uint32_t) cond << 3) | (imm8 << 7) | (simm8 << 15);
+			return true;
+		}
+	}
+	// Superinstruction 2: CMP Rn, Rm + B<cond>
+	if ((prev_op & 0xFFC0u) == 0x4280u && (curr_op & 0xF000u) == 0xD000u) {
+		uint8_t cond = (curr_op >> 8) & 0xFu;
+		if (cond < 14u) {
+			uint32_t rd = prev_op & 7u;
+			uint32_t rm = (prev_op >> 3) & 7u;
+			uint32_t simm8 = curr_op & 0xFFu;
+			prev->fn = (void*) bc_thumb_cmp_reg_bcc;
+			prev->arg = rd | (rm << 3) | ((uint32_t) cond << 6) | (simm8 << 10);
+			return true;
+		}
+	}
+	// Superinstruction 3: LSL Rd, Rm, #16/#24 + ASR/LSR Rd, Rd, #16/#24
+	if ((prev_op & 0xF800u) == 0x0000u &&
+	    ((curr_op & 0xF800u) == 0x0800u || (curr_op & 0xF800u) == 0x1000u)) {
+		uint32_t imm1 = (prev_op >> 6) & 0x1Fu;
+		uint32_t imm2 = (curr_op >> 6) & 0x1Fu;
+		uint32_t rd1 = prev_op & 7u;
+		uint32_t rd2 = curr_op & 7u;
+		uint32_t rn2 = (curr_op >> 3) & 7u;
+		if (rd1 == rd2 && rd1 == rn2 && imm1 == imm2 && (imm1 == 16u || imm1 == 24u)) {
+			uint32_t rm_src = (prev_op >> 3) & 7u;
+			uint32_t is_signed = ((curr_op & 0xF800u) == 0x1000u) ? 1u : 0u;
+			uint32_t is_byte = (imm1 == 24u) ? 1u : 0u;
+			prev->fn = (void*) bc_thumb_extend;
+			prev->arg = rd1 | (rm_src << 3) | (is_signed << 6) | (is_byte << 7);
+			return true;
+		}
+	}
+	return false;
+}
+
+static const ARMBlockHeader* bc_build_block(struct ARMCore* cpu, uint32_t start_pc, enum ExecutionMode mode) {
 	uint32_t region = start_pc >> 24;
 	if (!bc_is_cacheable_region(region)) {
 		return NULL;
 	}
 
-	// Ensure activeRegion is valid for start_pc before decoding.
 	cpu->memory.setActiveRegion(cpu, start_pc, false);
 	if (!cpu->memory.activeMask) {
 		return NULL;
 	}
 
 	if (s_pool_used + BC_MAX_BLOCK_LEN > BC_POOL_CAP) {
-		// Arena full: reset cache cleanly in O(1) amortized.
 		memset(s_table, 0, sizeof(s_table));
 		memset(g_arm_bc_wram_pages, 0, sizeof(g_arm_bc_wram_pages));
 		s_pool_used = 0;
@@ -207,6 +380,9 @@ static BC_HOT const ARMBlockHeader* bc_build_block(struct ARMCore* cpu, uint32_t
 	uint32_t step = (mode == MODE_THUMB) ? WORD_SIZE_THUMB : WORD_SIZE_ARM;
 	uint32_t active_mask = cpu->memory.activeMask;
 	uint32_t count = 0;
+	uint32_t raw_insns = 0;
+	uint16_t prev_op = 0;
+	bool prev_fusible = false;
 
 	for (uint32_t i = 0; i < BC_MAX_BLOCK_LEN; ++i) {
 		uint32_t cur_pc = start_pc + i * step;
@@ -226,9 +402,18 @@ static BC_HOT const ARMBlockHeader* bc_build_block(struct ARMCore* cpu, uint32_t
 		if (mode == MODE_THUMB) {
 			uint16_t op;
 			LOAD_16(op, cur_pc & active_mask, cpu->memory.activeRegion);
-			s_pool[offset + count].fn = (void*) _thumbTable[op >> 6];
-			s_pool[offset + count].opcode = op;
+			++raw_insns;
+			if (prev_fusible && bc_try_fuse_thumb(&s_pool[offset + count - 1u], prev_op, op)) {
+				prev_fusible = false;
+				if (bc_thumb_ends_block(op)) {
+					break;
+				}
+				continue;
+			}
+			bc_encode_thumb(&s_pool[offset + count], op, cur_pc);
 			++count;
+			prev_op = op;
+			prev_fusible = true;
 			if (bc_thumb_ends_block(op)) {
 				break;
 			}
@@ -236,8 +421,9 @@ static BC_HOT const ARMBlockHeader* bc_build_block(struct ARMCore* cpu, uint32_t
 			uint32_t op;
 			LOAD_32(op, cur_pc & active_mask, cpu->memory.activeRegion);
 			s_pool[offset + count].fn = (void*) _armTable[((op >> 16) & 0xFF0u) | ((op >> 4) & 0x00Fu)];
-			s_pool[offset + count].opcode = op;
+			s_pool[offset + count].arg = op;
 			++count;
+			++raw_insns;
 			if (bc_arm_ends_block(op)) {
 				break;
 			}
@@ -251,7 +437,7 @@ static BC_HOT const ARMBlockHeader* bc_build_block(struct ARMCore* cpu, uint32_t
 	s_pool_used += count;
 	bool is_wram = bc_is_wram_region(region);
 	if (is_wram) {
-		bc_mark_wram_pages(start_pc, count * step);
+		bc_mark_wram_pages(start_pc, raw_insns * step);
 	}
 
 	uint32_t idx = bc_hash(start_pc, mode);
@@ -291,19 +477,17 @@ BC_HOT void ARMBlockCacheRunLoop(struct ARMCore* cpu) {
 		if (__builtin_expect(hdr->count == 0 || hdr->tag != tag || (hdr->is_wram && hdr->epoch != s_wram_epoch), 0)) {
 			hdr = bc_build_block(cpu, start_pc, mode);
 			if (__builtin_expect(!hdr, 0)) {
-				// Uncacheable region: fall back to single interpreter step.
 				bc_sync_prefetch(cpu);
 				ARMRun(cpu);
 				return;
 			}
-		} else {
-#ifdef MGBA_ROM_CACHE
-			if (__builtin_expect(start_pc >= 0x08000000u && g_rom_cache_check_mask &&
-			                     (start_pc < g_rom_cache_pc_lo || start_pc >= g_rom_cache_pc_hi), 0)) {
-				cpu->memory.setActiveRegion(cpu, start_pc, false);
-			}
-#endif
 		}
+#ifdef MGBA_ROM_CACHE
+		else if (__builtin_expect(start_pc >= 0x08000000u && g_rom_cache_check_mask &&
+		                          (start_pc < g_rom_cache_pc_lo || start_pc >= g_rom_cache_pc_hi), 0)) {
+			cpu->memory.setActiveRegion(cpu, start_pc, false);
+		}
+#endif
 
 		const ARMBlockInsn* insns = &s_pool[hdr->offset];
 		uint32_t count = hdr->count;
@@ -311,19 +495,18 @@ BC_HOT void ARMBlockCacheRunLoop(struct ARMCore* cpu) {
 		if (mode == MODE_THUMB) {
 			for (uint32_t i = 0; i < count; ++i) {
 				cpu->gprs[ARM_PC] += WORD_SIZE_THUMB;
-				((ThumbInstruction) insns[i].fn)(cpu, insns[i].opcode);
+				((ThumbInstruction) insns[i].fn)(cpu, insns[i].arg);
 				if (cpu->cycles >= cpu->nextEvent) {
 					goto exit_loop;
 				}
 			}
 		} else {
 			for (uint32_t i = 0; i < count; ++i) {
-				uint32_t op = insns[i].opcode;
+				uint32_t op = insns[i].arg;
 				cpu->gprs[ARM_PC] += WORD_SIZE_ARM;
 				unsigned cond = op >> 28;
 				if (cond != 0xEu) {
-					unsigned flags = cpu->cpsr.flags >> 4;
-					if (!(s_condition_lut[cond] & (1u << flags))) {
+					if (!bc_check_cond(cpu, (uint8_t) cond)) {
 						cpu->cycles += ARM_PREFETCH_CYCLES;
 						if (cpu->cycles >= cpu->nextEvent) {
 							goto exit_loop;
