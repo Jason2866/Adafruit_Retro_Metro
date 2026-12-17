@@ -54,6 +54,7 @@ const rm_setting_def_t RM_SETTINGS[] = {
   {"game.overscan", RM_SET_BOOL, 1, 0, 1, 1, nullptr, nullptr},
   {"game.gb_palette", RM_SET_CHOICE, 0, 0, 0, 0, GB_PALETTE, nullptr},
   {"game.arcade_rotation", RM_SET_CHOICE, 0, 0, 0, 0, ARCADE_ROTATION, nullptr},
+  {"game.gba_bios", RM_SET_BOOL, 1, 0, 1, 1, nullptr, nullptr},  // the BIOS file on the card, if there is one
   {"game.bezel", RM_SET_CHOICE, 0, 0, 0, 0, BEZELS_BUILTIN, nullptr},
   {"game.slot", RM_SET_RANGE, 1, 1, 4, 1, nullptr, nullptr},     // save-state slot  // crop overscan (NES: 8 lines top and bottom)
   {"game.show_fps", RM_SET_BOOL, 0, 0, 1, 1, nullptr, nullptr},

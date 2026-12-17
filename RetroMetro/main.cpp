@@ -705,7 +705,7 @@ static void game_stop() {  // the UI owns the game (from the in-game menu)
 }
 
 static bool game_action(const char *id) {
-  char note[64];
+  char note[160];
   switch (rm_game_action(id, note, sizeof(note))) {
     case RM_GAME_ACTION_DONE:
       printf("game: %s\n", note);
@@ -714,7 +714,7 @@ static bool game_action(const char *id) {
       // whether a save had happened.
       if (!strcmp(id, "game.save") || !strcmp(id, "game.load")) {
         lv_obj_t *n = show_note(lv_layer_top(), note);
-        rm_delay(1000);
+        rm_delay(strlen(note) > 40 ? 4000 : 1000);  // a reason to read
         lv_obj_delete(n);
       }
       launcher_game_menu_close();  // back to the game, which resumes

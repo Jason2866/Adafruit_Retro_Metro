@@ -3,6 +3,7 @@
  * for mGBA ARM/Thumb core.
  */
 #include "arm_blockcache.h"
+#include "arm_bios.h"
 #include "arm_blockprof.h"
 #include "arm_mixer.h"
 
@@ -46,7 +47,7 @@ typedef struct {
 	uint16_t offset;  // index in s_pool
 	uint8_t count;    // number of instructions in block (0 = empty)
 	uint8_t is_wram : 1; // EWRAM/IWRAM
-	uint8_t native : 2;  // ARMMixerFind(): no instructions in the pool
+	uint8_t native : 3;  // ARMMixerFind(), ARMBiosFind(): no instructions in the pool
 } ARMBlockHeader;
 
 // 4096 EWRAM 64B pages + 512 IWRAM 64B pages = 4608 bits = 144 uint32_t words (576 bytes).
@@ -389,6 +390,21 @@ static const ARMBlockHeader* bc_build_block(struct ARMCore* cpu, uint32_t start_
 		old_count = 0;
 	}
 
+#ifdef MGBA_NATIVE_BIOS
+	if (mode == MODE_ARM && region == GBA_REGION_BIOS) {
+		unsigned native = ARMBiosFind(cpu->memory.activeRegion, start_pc & cpu->memory.activeMask);
+		if (native) {
+			hdr->tag = tag;
+			hdr->epoch = 0;
+			hdr->offset = 0;
+			hdr->count = 1;
+			hdr->is_wram = 0u;
+			hdr->native = native;
+			return hdr;
+		}
+	}
+#endif
+
 #ifdef MGBA_NATIVE_MIXER
 	if (mode == MODE_ARM && region == GBA_REGION_IWRAM) {
 		unsigned native = ARMMixerFind(cpu->memory.activeRegion, start_pc & cpu->memory.activeMask);
@@ -544,9 +560,18 @@ BC_HOT void ARMBlockCacheRunLoop(struct ARMCore* cpu) {
 				}
 			}
 		} else {
-#ifdef MGBA_NATIVE_MIXER
+#if defined(MGBA_NATIVE_MIXER) || defined(MGBA_NATIVE_BIOS)
 			if (__builtin_expect(hdr->native, 0)) {
-				ARMMixerRun(cpu, hdr->native);
+#ifdef MGBA_NATIVE_BIOS
+				if (hdr->native >= ARM_BIOS_DIV_SHIFT) {
+					ARMBiosRun(cpu, hdr->native);
+				} else
+#endif
+				{
+#ifdef MGBA_NATIVE_MIXER
+					ARMMixerRun(cpu, hdr->native);
+#endif
+				}
 				BP_BLOCK_END(cpu, count);
 				continue;
 			}

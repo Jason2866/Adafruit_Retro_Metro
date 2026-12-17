@@ -55,7 +55,7 @@ pio run -e esp32_p4_ev -t upload
 
 ## The SD card
 
-See [`extras/SD_CARD_LAYOUT.md`](extras/SD_CARD_LAYOUT.md): one folder per system under `/roms` (`nes`, `snes`, `gb`, `gba`, `megadrive`, `arcade`, ...) with RetroPie's names and `gamelist.xml`, so RetroPie and Skyscraper folders copy straight over. Game Boy Advance games go in `/roms/gba` as `.gba` files or ZIPs containing one ROM. An optional real BIOS can go at `/bios/gba_bios.bin`; without it, GBA games use the built-in HLE BIOS. The console keeps its settings, saves and a cache in `/retro_metro`.
+See [`extras/SD_CARD_LAYOUT.md`](extras/SD_CARD_LAYOUT.md): one folder per system under `/roms` (`nes`, `snes`, `gb`, `gba`, `megadrive`, `arcade`, ...) with RetroPie's names and `gamelist.xml`, so RetroPie and Skyscraper folders copy straight over. Game Boy Advance games go in `/roms/gba` as `.gba` files or ZIPs containing one ROM. An optional real BIOS can go at `/bios/gba_bios.bin`; without it, GBA games use the built-in HLE BIOS. When it is there, **Game settings → Original GBA BIOS** switches between the two for the next game started. The built-in BIOS is faster, but a save state made with one BIOS often does not load with the other. The console keeps its settings, saves and a cache in `/retro_metro`.
 
 After adding games, art, themes or bezels, **prepare the card on a computer**. It converts pictures in seconds that the board would convert slowly, or not at all:
 

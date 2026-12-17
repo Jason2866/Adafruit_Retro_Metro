@@ -83,6 +83,9 @@ typedef struct {
   // game loop asks this of every frame but the last when it's catching up.
   // NULL: always drawn.
   void (*skip_video)(bool skip);
+  // Why the last state_load() failed, if the core knows ("saved with the
+  // original BIOS..."), else NULL. NULL: never known.
+  const char *(*state_load_error)(void);
 } rm_machine_t;
 
 // The machine for a Retro_Metro system id ("nes", "gb", "gbc", "mastersystem",

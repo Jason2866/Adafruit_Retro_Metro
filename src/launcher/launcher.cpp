@@ -37,6 +37,7 @@
 #include "settings/rm_time.h"
 #include "input/rm_controls.h"
 #include "settings/rm_settings.h"
+#include "hal/rm_hal_storage.h"
 #include "launcher/launcher_art.h"
 #include "launcher/rm_fonts.h"
 #include "theme/rm_theme.h"
@@ -164,6 +165,7 @@ const std::vector<Menu> &menu_templates() {
     {MI::SET, "", "Crop overscan", "game.overscan", 0, nullptr},
     {MI::SET, "", "Game Boy palette", "game.gb_palette", 0, nullptr},
     {MI::SET, "", "Arcade screen rotation", "game.arcade_rotation", 0, nullptr},
+    {MI::SET, "", "Original GBA BIOS", "game.gba_bios", 0, nullptr},
     {MI::SET, "", "Bezel", "game.bezel", 0, nullptr},
     {MI::SET, "", "Show frame rate", "game.show_fps", 0, nullptr},
     {MI::SET, "", "Save state on exit", "game.autosave", 0, nullptr},
@@ -427,6 +429,12 @@ void update_header();
 void kb_open(const std::string &title, std::function<void(const std::string &)> done);
 std::vector<hal_net_ap_t> g_wifi_aps;  // the last scan: M_WIFI's rows point at these names
 
+// Where rm_gba.cpp looks for a real Game Boy Advance BIOS.
+bool gba_bios_on_card() {
+  struct stat st;
+  return stat(HAL_STORAGE_ROOT "/gba_bios.bin", &st) == 0 || stat(HAL_STORAGE_ROOT "/bios/gba_bios.bin", &st) == 0;
+}
+
 // Rows that only some systems have: "Crop overscan" where the picture has
 // overscan to crop (NES, Master System...), not on a Game Boy; "Palette"
 // only on the Game Boy; "Screen rotation" only on Arcade.
@@ -438,6 +446,8 @@ bool row_applies(const MenuItem &it) {
   if ((it.type == MI::SYSSET || it.type == MI::HEADER || (it.type == MI::SUB && it.sub == M_REMAP)) && ui &&
       cur_sys() && rm_catalog_is_favorites(game_sys()))
     return false;
+  // Off: GBA games use mGBA's built-in BIOS, which is faster.
+  if (it.type == MI::SET && !strcmp(it.id, "game.gba_bios")) return gba_bios_on_card();
   if (it.type == MI::SUB && it.sub == M_REMAP) return ui && cur_sys() && rm_controls_for(game_sys()->info->id);
   // The palette colors original Game Boy games; GBC games have their own.
   if (it.type == MI::SYSSET && !strcmp(it.id, "game.gb_palette")) return ui && cur_sys() && !strcmp(game_sys()->info->id, "gb");

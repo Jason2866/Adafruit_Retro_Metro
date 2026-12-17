@@ -221,7 +221,11 @@ rm_game_action_t rm_game_action(const char *id, char *note, size_t cap) {
   if (!strcmp(id, "game.load")) {
     if (g.stem.empty() || !exists(slot_path())) return RM_GAME_ACTION_DECLINED;
     bool ok = g.m->state_load(slot_path().c_str());
-    snprintf(note, cap, ok ? "Loaded slot %d" : "Couldn't load slot %d", slot);
+    const char *why = ok || !g.m->state_load_error ? nullptr : g.m->state_load_error();
+    if (why)
+      snprintf(note, cap, "Couldn't load slot %d: %s", slot, why);
+    else
+      snprintf(note, cap, ok ? "Loaded slot %d" : "Couldn't load slot %d", slot);
     return RM_GAME_ACTION_DONE;
   }
   if (!strcmp(id, "game.reset")) {

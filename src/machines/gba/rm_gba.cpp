@@ -29,6 +29,7 @@
 
 #include "machines/gba/gba_resample.h"
 #include "rom/rm_rom_loader.h"
+#include "settings/rm_settings.h"
 #include "rom_cache.h"
 #include "arm/arm_blockprof.h"
 
@@ -274,9 +275,13 @@ bool gba_start_file(const char *path, uint32_t sample_rate, const char *save_pat
     if (r > 0) s_in_rate = r;
   }
 
-  // Optional real GBA BIOS on SD card; falls back to built-in HLE BIOS.
-  struct VFile *bios_vf = VFileOpen("/sdcard/gba_bios.bin", O_RDONLY);
-  if (!bios_vf) bios_vf = VFileOpen("/sdcard/bios/gba_bios.bin", O_RDONLY);
+  // Optional real GBA BIOS on SD card, unless switched off in Game settings
+  // ("Original GBA BIOS"); else the built-in HLE BIOS, which is faster.
+  struct VFile *bios_vf = NULL;
+  if (rm_settings_get("game.gba_bios")) {
+    bios_vf = VFileOpen("/sdcard/gba_bios.bin", O_RDONLY);
+    if (!bios_vf) bios_vf = VFileOpen("/sdcard/bios/gba_bios.bin", O_RDONLY);
+  }
   if (bios_vf) {
     if (s_core->loadBIOS && s_core->loadBIOS(s_core, bios_vf, 0)) {
       s_has_bios = true;
@@ -424,7 +429,24 @@ bool gba_state_save(const char *path) {
   return ok;
 }
 
+// Why the last gba_state_load() failed, if known.
+const char *s_state_error = nullptr;
+
+// mGBA refuses a state made with the other BIOS (original or built-in) when
+// the CPU was in the BIOS then, as it often is (waiting for the next frame).
+const char *state_bios_error(const void *state) {
+  uint32_t saved;
+  memcpy(&saved, (const uint8_t *)state + 4, sizeof(saved));  // after the version (mgba/internal/gba/serialize.h)
+  bool saved_original = saved == 0xBAAE187F;                   // GBA_BIOS_CHECKSUM, the official BIOS
+  if (saved_original == s_has_bios) return nullptr;
+  return saved_original ? "it was saved with the original BIOS. Switch on Game settings > Original GBA BIOS."
+                        : "it was saved with the built-in BIOS. Switch off Game settings > Original GBA BIOS.";
+}
+
+const char *gba_state_load_error(void) { return s_state_error; }
+
 bool gba_state_load(const char *path) {
+  s_state_error = nullptr;
   if (!s_core || !path) return false;
   FILE *fp = fopen(path, "rb");
   if (!fp) return false;
@@ -438,6 +460,7 @@ bool gba_state_load(const char *path) {
   bool ok = false;
   if (buf) {
     ok = fread(buf, 1, sz, fp) == sz && s_core->loadState(s_core, buf);
+    if (!ok) s_state_error = state_bios_error(buf);
     free(buf);
   }
   fclose(fp);
@@ -624,6 +647,7 @@ const rm_machine_t GBA_M = {
     nullptr,         // video_format
     gba_start_file,  // start_file
     gba_skip_video,
+    gba_state_load_error,
 };
 
 }  // namespace
