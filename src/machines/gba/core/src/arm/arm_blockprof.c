@@ -114,6 +114,7 @@ static double pct(uint64_t part, uint64_t whole) { return whole ? 100.0 * (doubl
 static void report(double seconds) {
 	static const char* const REGIONS[] = { "BIOS", "EWRAM", "IWRAM", "ROM" };
 	uint64_t region_host[4][2] = { { 0 } };
+	uint64_t region_builds[4] = { 0 };
 	uint64_t host = s_overflow.host, guest = s_overflow.guest, execs = s_overflow.execs;
 	uint64_t handlers = s_overflow.handlers, builds = s_overflow.builds, changed = 0;
 	static uint16_t top[BP_TOP];
@@ -132,6 +133,7 @@ static void report(double seconds) {
 		changed += e->changed;
 		uint32_t r = e->tag >> 24;
 		region_host[r == 0 ? 0 : r == 2 ? 1 : r == 3 ? 2 : 3][e->tag & 1u] += e->host;
+		region_builds[r == 0 ? 0 : r == 2 ? 1 : r == 3 ? 2 : 3] += e->builds;
 		uint32_t at = n_top;
 		while (at > 0 && s_table[top[at - 1u]].host < e->host) {
 			--at;
@@ -159,6 +161,8 @@ static void report(double seconds) {
 	       (unsigned long long) builds, pct(builds, execs), (unsigned long long) changed,
 	       (unsigned long) g_bp.wram_flushes, (unsigned long) g_bp.pool_flushes, (unsigned long) g_bp.fallbacks,
 	       pct(s_overflow.host, host));
+	printf("BP misses: %lu empty set, %lu other block in the set, %lu WRAM block invalidated\n",
+	       (unsigned long) g_bp.miss_cold, (unsigned long) g_bp.miss_conflict, (unsigned long) g_bp.miss_stale);
 	for (uint32_t i = 0; i < BP_EVENT_KINDS && g_bp.events[i].calls; ++i) {
 		printf("BP event %-18s %5.2f%% of all, %lu calls (%.0f per frame), %.0f host cycles each\n",
 		       g_bp.events[i].name ? g_bp.events[i].name : "?", pct(g_bp.events[i].host, all),
@@ -166,8 +170,8 @@ static void report(double seconds) {
 		       (double) g_bp.events[i].host / g_bp.events[i].calls);
 	}
 	for (int r = 0; r < 4; ++r) {
-		printf("BP region %-5s arm %5.1f%% thumb %5.1f%%\n", REGIONS[r], pct(region_host[r][0], host),
-		       pct(region_host[r][1], host));
+		printf("BP region %-5s arm %5.1f%% thumb %5.1f%% builds %llu\n", REGIONS[r], pct(region_host[r][0], host),
+		       pct(region_host[r][1], host), (unsigned long long) region_builds[r]);
 	}
 	uint64_t sum = 0;
 	for (uint32_t i = 0; i < n_top; ++i) {

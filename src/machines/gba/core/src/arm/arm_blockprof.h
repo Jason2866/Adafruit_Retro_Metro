@@ -59,6 +59,7 @@ struct ARMBlockProfState {
 		uint64_t host;
 	} events[BP_EVENT_KINDS];
 	uint32_t wram_flushes, pool_flushes, fallbacks;
+	uint32_t miss_cold, miss_conflict, miss_stale;  // why a block was built
 };
 extern struct ARMBlockProfState g_bp;
 

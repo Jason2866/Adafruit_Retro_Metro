@@ -11,6 +11,7 @@
 #include <mgba/internal/arm/isa-arm.h>
 #include <mgba/internal/arm/isa-inlines.h>
 #include <mgba/internal/arm/isa-thumb.h>
+#include <mgba/internal/gba/gba.h>
 #include <mgba/internal/gba/memory.h>
 #include <string.h>
 
@@ -38,6 +39,7 @@ extern uint32_t g_rom_cache_check_mask;
 #define BC_MAX_BLOCK_LEN 16u
 #define BC_POOL_CAP      32768u
 #define BC_SETS          8192u
+#define BC_WAYS          2u  // the newest block of a set first
 #define BC_SET_MASK      (BC_SETS - 1u)
 
 typedef struct {
@@ -47,7 +49,7 @@ typedef struct {
 
 typedef struct {
 	uint32_t tag;     // start_pc | mode (bit 0 = MODE_THUMB)
-	uint32_t epoch;   // s_wram_epoch for WRAM blocks, 0 for ROM/BIOS
+	uint32_t epoch;   // WRAM blocks: page << 16 | s_page_gen[page]; 0 for ROM/BIOS
 	uint16_t offset;  // index in s_pool
 	uint8_t count;    // number of instructions in block (0 = empty)
 	uint8_t is_wram : 1; // EWRAM/IWRAM
@@ -58,14 +60,20 @@ typedef struct {
 // Kept in internal DRAM so GBAStore* never touches PSRAM on normal data writes.
 uint32_t g_arm_bc_wram_pages[144];
 
-// In PSRAM (352 KiB): a game runs through thousands of blocks every second.
+// In PSRAM (448 KiB): a game runs through thousands of blocks every second.
 // The ones in use stay in the L1 and L2 caches; what doesn't fit costs a cache
 // miss there, far less than decoding the block again.
 static BC_LARGE ARMBlockInsn s_pool[BC_POOL_CAP];
-static BC_LARGE ARMBlockHeader s_table[BC_SETS];
+static BC_LARGE ARMBlockHeader s_table[BC_SETS * BC_WAYS];
+// A generation per WRAM page (the bits of g_arm_bc_wram_pages): a store of
+// code to a page ends the blocks over it, and only those.
+static BC_LARGE uint16_t s_page_gen[4608];
+// A block covers its first page and at most the two after it (the native
+// mixer loop, 88 bytes; other blocks 64 at most).
+#define BC_WRAM_SPAN_PAGES 3u
+
 static struct {
 	uint32_t pool_used;
-	uint32_t wram_epoch;
 	struct ARMCore* cpu;  // since ARMBlockCacheReset
 } s_bc;
 
@@ -264,6 +272,16 @@ static inline bool bc_arm_ends_block(uint32_t op) {
 	return false;
 }
 
+static inline uint32_t bc_wram_page(uint32_t address) {
+	return (address >> 24) == 2 ? ((address & 0x3FFFFu) >> 6) : (4096u + ((address & 0x7FFFu) >> 6));
+}
+
+// The epoch of a WRAM block that starts at `address`.
+static inline uint32_t bc_wram_epoch(uint32_t address) {
+	uint32_t page = bc_wram_page(address);
+	return page << 16 | s_page_gen[page];
+}
+
 static inline void bc_mark_wram_pages(uint32_t start_pc, uint32_t bytes) {
 	uint32_t region = start_pc >> 24;
 	uint32_t end = start_pc + bytes - 1u;
@@ -284,17 +302,24 @@ void ARMBlockCacheFlush(void) {
 	memset(s_table, 0, sizeof(s_table));
 	memset(g_arm_bc_wram_pages, 0, sizeof(g_arm_bc_wram_pages));
 	s_bc.pool_used = 0;
-	s_bc.wram_epoch = 1;
 }
 
-void ARMBlockCacheInvalidateWRAM(void) {
+void ARMBlockCacheInvalidateWRAM(uint32_t bit) {
 	BP_COUNT(wram_flushes);
-	++s_bc.wram_epoch;
-	if (s_bc.wram_epoch == 0) {
-		ARMBlockCacheFlush();
-		return;
+	// The blocks that start on this page or on one of the two before it (in
+	// the same RAM, which wraps). All of the blocks over this page are gone,
+	// so it needs no watching until one is built again.
+	uint32_t base = bit < 4096u ? 0u : 4096u;
+	uint32_t mask = bit < 4096u ? 4095u : 511u;
+	g_arm_bc_wram_pages[bit >> 5] &= ~(1u << (bit & 31u));
+	for (uint32_t k = 0; k < BC_WRAM_SPAN_PAGES; ++k) {
+		uint32_t page = base + ((bit - base - k) & mask);
+		if (__builtin_expect(++s_page_gen[page] == 0, 0)) {
+			// A generation came round again: an old block could match it.
+			ARMBlockCacheFlush();
+			break;
+		}
 	}
-	memset(g_arm_bc_wram_pages, 0, sizeof(g_arm_bc_wram_pages));
 	// The running block may have rewritten itself, or code later in it: end it
 	// after this instruction, so the dispatch checks the epoch before the next.
 	// No event is due then; the event check only rebases the cycle count.
@@ -377,25 +402,49 @@ static inline bool bc_try_fuse_thumb(ARMBlockInsn* prev, uint16_t prev_op, uint1
 	return false;
 }
 
-static const ARMBlockHeader* bc_build_block(struct ARMCore* cpu, uint32_t start_pc, enum ExecutionMode mode) {
+// Makes the memory at pc the active region, if it isn't. setActiveRegion() is
+// the branch bookkeeping as well (idle loop detection and halt, the ROM
+// prefetch buffer): called where the interpreter has no branch, it would make
+// the guest's timing depend on when blocks are built or left.
+static inline BC_HOT void bc_activate(struct ARMCore* cpu, uint32_t pc) {
+	const struct GBAMemory* memory = &((const struct GBA*) cpu->master)->memory;
+	uint32_t region = pc >> 24;
+	bool active = (int) region == memory->activeRegion &&
+	              (region < GBA_REGION_ROM0 || (pc & (GBA_SIZE_ROM0 - 1)) < memory->romSize);
+#ifdef MGBA_ROM_CACHE
+	if (pc >= 0x08000000u && g_rom_cache_check_mask && (pc < g_rom_cache_pc_lo || pc >= g_rom_cache_pc_hi)) {
+		active = false;
+	}
+#endif
+	if (!active) {
+		cpu->memory.setActiveRegion(cpu, pc, false);
+	}
+}
+
+// Not inlined into the run loop: IRAM is full, and this is the rare path.
+static MGBA_HOT_HIGH __attribute__((noinline)) const ARMBlockHeader* bc_build_block(struct ARMCore* cpu, uint32_t start_pc, enum ExecutionMode mode) {
 	uint32_t region = start_pc >> 24;
 	if (!bc_is_cacheable_region(region)) {
 		return NULL;
 	}
 
-	cpu->memory.setActiveRegion(cpu, start_pc, false);
+	// Only where a hit would switch too, so a miss runs the guest as a hit does.
+	bc_activate(cpu, start_pc);
 	if (!cpu->memory.activeMask) {
 		return NULL;
 	}
 
-	if (s_bc.wram_epoch == 0) {
-		s_bc.wram_epoch = 1;
-	}
-
 	// A block that was invalidated (code written to WRAM) takes its old place
-	// in the pool again if it still fits.
-	ARMBlockHeader* hdr = &s_table[bc_hash(start_pc, mode)];
+	// in the set, and in the pool if it still fits. A new one goes first in
+	// its set; the one there moves second, the second one is dropped.
+	ARMBlockHeader* ways = &s_table[bc_hash(start_pc, mode) * BC_WAYS];
 	uint32_t tag = (start_pc & ~1u) | (uint32_t) mode;
+	ARMBlockHeader* hdr = ways;
+	if (ways[1].count && ways[1].tag == tag) {
+		hdr = &ways[1];
+	} else if (ways[0].count && ways[0].tag != tag) {
+		ways[1] = ways[0];
+	}
 	uint32_t old_count = hdr->tag == tag && !hdr->native ? hdr->count : 0;
 	uint32_t old_offset = hdr->offset;
 
@@ -429,7 +478,7 @@ static const ARMBlockHeader* bc_build_block(struct ARMCore* cpu, uint32_t start_
 			uint32_t loop = native == ARM_MIXER_AT_38 ? start_pc - WORD_SIZE_ARM : start_pc;
 			bc_mark_wram_pages(loop, ARM_MIXER_BYTES);
 			hdr->tag = tag;
-			hdr->epoch = s_bc.wram_epoch;
+			hdr->epoch = bc_wram_epoch(loop);
 			hdr->offset = 0;
 			hdr->count = 1;
 			hdr->is_wram = 1u;
@@ -511,7 +560,7 @@ static const ARMBlockHeader* bc_build_block(struct ARMCore* cpu, uint32_t start_
 	}
 
 	hdr->tag = tag;
-	hdr->epoch = is_wram ? s_bc.wram_epoch : 0u;
+	hdr->epoch = is_wram ? bc_wram_epoch(start_pc) : 0u;
 	hdr->offset = offset;
 	hdr->count = (uint8_t) count;
 	hdr->is_wram = is_wram ? 1u : 0u;
@@ -522,12 +571,12 @@ static const ARMBlockHeader* bc_build_block(struct ARMCore* cpu, uint32_t start_
 static inline BC_HOT void bc_sync_prefetch(struct ARMCore* cpu) {
 	if (cpu->executionMode == MODE_THUMB) {
 		uint32_t pc = (cpu->gprs[ARM_PC] - WORD_SIZE_THUMB) & ~1u;
-		cpu->memory.setActiveRegion(cpu, pc, false);
+		bc_activate(cpu, pc);
 		LOAD_16(cpu->prefetch[0], pc & cpu->memory.activeMask, cpu->memory.activeRegion);
 		LOAD_16(cpu->prefetch[1], (pc + WORD_SIZE_THUMB) & cpu->memory.activeMask, cpu->memory.activeRegion);
 	} else {
 		uint32_t pc = (cpu->gprs[ARM_PC] - WORD_SIZE_ARM) & ~3u;
-		cpu->memory.setActiveRegion(cpu, pc, false);
+		bc_activate(cpu, pc);
 		LOAD_32(cpu->prefetch[0], pc & cpu->memory.activeMask, cpu->memory.activeRegion);
 		LOAD_32(cpu->prefetch[1], (pc + WORD_SIZE_ARM) & cpu->memory.activeMask, cpu->memory.activeRegion);
 	}
@@ -541,6 +590,11 @@ void ARMBlockCacheSyncPrefetch(struct ARMCore* cpu) {
 	}
 }
 
+static inline bool bc_miss(const ARMBlockHeader* hdr, uint32_t tag) {
+	return hdr->count == 0 || hdr->tag != tag ||
+	       (hdr->is_wram && (uint16_t) hdr->epoch != s_page_gen[hdr->epoch >> 16]);
+}
+
 BC_HOT void ARMBlockCacheRunLoop(struct ARMCore* cpu) {
 	BP_ENTER(cpu);
 	while (cpu->cycles < cpu->nextEvent) {
@@ -550,9 +604,19 @@ BC_HOT void ARMBlockCacheRunLoop(struct ARMCore* cpu) {
 		uint32_t tag = start_pc | (uint32_t) mode;
 
 		uint32_t set = bc_hash(start_pc, mode);
-		const ARMBlockHeader* hdr = &s_table[set];
+		const ARMBlockHeader* hdr = &s_table[set * BC_WAYS];
 
-		if (__builtin_expect(hdr->count == 0 || hdr->tag != tag || (hdr->is_wram && hdr->epoch != s_bc.wram_epoch), 0)) {
+		// The first way, and only if that misses the second.
+		if (__builtin_expect(bc_miss(hdr, tag), 0) && (++hdr, bc_miss(hdr, tag))) {
+#ifdef MGBA_BLOCK_PROFILE
+			if (!hdr[-1].count && !hdr[0].count) {
+				BP_COUNT(miss_cold);
+			} else if (hdr[-1].tag != tag && hdr[0].tag != tag) {
+				BP_COUNT(miss_conflict);
+			} else {
+				BP_COUNT(miss_stale);
+			}
+#endif
 			BP_BUILD_BEGIN();
 			hdr = bc_build_block(cpu, start_pc, mode);
 			if (__builtin_expect(!hdr, 0)) {

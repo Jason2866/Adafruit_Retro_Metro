@@ -22,7 +22,7 @@ void ARMBlockCacheReset(struct ARMCore* cpu);
 // Fast-path WRAM invalidation hook called on stores to EWRAM (0x02xxxxxx) or
 // IWRAM (0x03xxxxxx). Inline bitmap check keeps normal data writes ~free.
 extern uint32_t g_arm_bc_wram_pages[];
-void ARMBlockCacheInvalidateWRAM(void);
+void ARMBlockCacheInvalidateWRAM(uint32_t bit);
 void ARMBlockCacheSyncPrefetch(struct ARMCore* cpu);
 
 static inline void ARMBlockCacheNotifyWRAMWrite(uint32_t address) {
@@ -38,7 +38,7 @@ static inline void ARMBlockCacheNotifyWRAMWrite(uint32_t address) {
 		return;
 	}
 	if (__builtin_expect((g_arm_bc_wram_pages[bit >> 5] & (1u << (bit & 31u))) != 0, 0)) {
-		ARMBlockCacheInvalidateWRAM();
+		ARMBlockCacheInvalidateWRAM(bit);
 	}
 }
 
