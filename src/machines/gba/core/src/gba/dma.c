@@ -263,6 +263,67 @@ MGBA_HOT void GBADMAUpdate(struct GBA* gba) {
 	}
 }
 
+// Memory that has no say in timing: loads and stores there can't start,
+// stop or delay anything, whenever they happen. Not I/O (registers), not the
+// regions cartridges put EEPROM and SRAM in.
+static inline bool _isPlainSource(uint32_t region) {
+	return region == GBA_REGION_EWRAM || region == GBA_REGION_IWRAM ||
+	       (region >= GBA_REGION_PALETTE_RAM && region < GBA_REGION_ROM2);
+}
+
+static inline bool _isPlainDest(uint32_t region) {
+	return region == GBA_REGION_EWRAM || region == GBA_REGION_IWRAM ||
+	       (region >= GBA_REGION_PALETTE_RAM && region <= GBA_REGION_OAM);
+}
+
+// Transfers the units that would each have been the next timing event anyway:
+// up to the one that no longer comes before any other event, and not across a
+// region boundary. The caller has made sure that no other channel is waiting.
+// The last unit of a round leaves nextCount 0, as in GBADMAService().
+static MGBA_HOT void _serviceBatch(struct GBA* gba, struct GBADMA* info) {
+	struct ARMCore* cpu = gba->cpu;
+	uint32_t width = 2 << GBADMARegisterGetWidth(info->reg);
+	uint32_t source = info->nextSource;
+	uint32_t dest = info->nextDest;
+	uint32_t sourceRegion = source >> BASE_OFFSET;
+	uint32_t destRegion = dest >> BASE_OFFSET;
+	if (!_isPlainSource(sourceRegion) || !_isPlainDest(destRegion) || gba->timing.reroot) {
+		return;
+	}
+	const struct mTimingEvent* other = gba->timing.root;
+	uint32_t when = info->when;
+	uint32_t latch = info->latch;
+	int32_t count = info->nextCount;
+	int32_t cycles = 2 + info->cycles;
+
+	while (count > 0 && (!other || (int32_t) (when - other->when) < 0)) {
+		uint32_t nextSource = source + info->sourceOffset;
+		uint32_t nextDest = dest + info->destOffset;
+		if (UNLIKELY(nextSource >> BASE_OFFSET != sourceRegion || nextDest >> BASE_OFFSET != destRegion)) {
+			break;
+		}
+		if (width == 4) {
+			latch = cpu->memory.load32(cpu, source, 0);
+			cpu->memory.store32(cpu, dest, latch, 0);
+			gba->bus = latch;
+		} else {
+			latch = cpu->memory.load16(cpu, source, 0);
+			latch |= latch << 16;
+			cpu->memory.store16(cpu, dest, latch >> (8 * (dest & 2)), 0);
+			gba->bus = latch;
+		}
+		source = nextSource;
+		dest = nextDest;
+		when += cycles;
+		--count;
+	}
+	info->nextSource = source;
+	info->nextDest = dest;
+	info->when = when;
+	info->latch = latch;
+	info->nextCount = count;
+}
+
 void GBADMAService(struct GBA* gba, int number, struct GBADMA* info) {
 	struct GBAMemory* memory = &gba->memory;
 	struct ARMCore* cpu = gba->cpu;
@@ -341,9 +402,6 @@ void GBADMAService(struct GBA* gba, int number, struct GBADMA* info) {
 	}
 	--info->nextCount;
 
-	gba->performingDMA = 0;
-	cpu->memory.accessSource = oldAccess;
-
 	int i;
 	// Fast path: this channel still has units queued this round (nextCount
 	// stays positive until the 0x80000000 end-of-round flag) and no other
@@ -362,7 +420,16 @@ void GBADMAService(struct GBA* gba, int number, struct GBADMA* info) {
 			break;
 		}
 	}
-	if (!others_pending && GBADMARegisterIsEnable(info->reg) && info->nextCount > 0) {
+	bool more = !others_pending && GBADMARegisterIsEnable(info->reg) && info->nextCount > 0;
+	if (more) {
+		_serviceBatch(gba, info);
+		more = info->nextCount > 0;
+	}
+
+	gba->performingDMA = 0;
+	cpu->memory.accessSource = oldAccess;
+
+	if (more) {
 		memory->activeDMA = number;
 		mTimingSchedule(&gba->timing, &memory->dmaEvent,
 		                info->when - mTimingCurrentTime(&gba->timing));

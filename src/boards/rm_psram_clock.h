@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: 2026 John Park for Adafruit Industries
+//
+// SPDX-License-Identifier: MIT
+
+// Runs the PSRAM at RM_PSRAM_MHZ instead of the 200 MHz the IDF sets. At
+// 200 MHz an ESP32-P4 v0.1 reads a cache line wrong now and then, see
+// SelfTest/psram_stress. Takes effect before app_main(). -DRM_PSRAM_MHZ=200
+// turns it off.
+
+#pragma once
+
+#ifndef RM_PSRAM_MHZ
+#define RM_PSRAM_MHZ 160
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+// The clock in use. Calling this is also what links the change in.
+int rm_psram_mhz(void);
+
+#ifdef __cplusplus
+}
+#endif

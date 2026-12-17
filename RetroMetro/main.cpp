@@ -46,6 +46,7 @@
 #include "launcher/launcher.h"
 #include "launcher/rm_fonts.h"
 #include "machines/rm_machine.h"
+#include "boards/rm_psram_clock.h"
 #include "machines/gba/rm_gba.h"  // gba_perf_stats() for the game log
 #include "rom/rm_rom_loader.h"
 #include "settings/rm_settings.h"
@@ -582,6 +583,9 @@ static bool game_start_now(const rm_system_t *sys, const rm_entry_t *entry, char
   mkdir((std::string(CARD) + "/retro_metro/saves").c_str(), 0777);
   mkdir(dir.c_str(), 0777);
   std::string saves = dir + "/" + stem;
+#ifdef MGBA_BENCH
+  saves = dir + "/_bench";  // the benchmark leaves the player's own saves alone
+#endif
   g_s.sys = sys->info->id;
   g_s.rom = entry->file;
   choose_bezel();
@@ -991,6 +995,12 @@ static void log_memory() {
     g_gt_present_us.store(0, std::memory_order_relaxed);
     g_gt_emulated.store(0, std::memory_order_relaxed);
   }
+  if (rm_game_active()) {
+    rm_audio_ring_stats_t a;
+    rm_audio_ring_take_stats(&a);  // not the producer's thread: a frame may go uncounted
+    printf("audio: %u samples from the game, %u missing (silence), %u too many (lost)\n", (unsigned)a.produced,
+           (unsigned)a.underruns, (unsigned)a.overruns);
+  }
   if (rm_game_active() && !strcmp(rm_game_system(), "gba")) {
     uint64_t f, us, rus, ch, cm;
     uint32_t mx;
@@ -1008,7 +1018,34 @@ static void log_memory() {
   }
 }
 
+#ifdef MGBA_BENCH
+// Starts the benchmark's game by itself: the first GBA game whose file name
+// has MGBA_BENCH_GAME in it. rm_gba.cpp does the rest.
+#ifndef MGBA_BENCH_GAME
+#define MGBA_BENCH_GAME "Spyro - Season of Ice"
+#endif
+static void bench_start() {
+  for (size_t i = 0; i < rm_catalog_system_count(); i++) {
+    const rm_system_t *sys = rm_catalog_system(i);
+    if (strcmp(sys->info->id, "gba")) continue;
+    for (uint32_t e = 0; e < sys->entry_count; e++) {
+      if (sys->entries[e].is_folder || !strstr(sys->entries[e].file, MGBA_BENCH_GAME)) continue;
+      on_play(sys, &sys->entries[e], nullptr);
+      return;
+    }
+  }
+  printf("bench: no GBA game called %s\n", MGBA_BENCH_GAME);
+}
+#endif
+
 static void app_loop() {
+#ifdef MGBA_BENCH
+  static bool bench_started;
+  if (!bench_started) {
+    bench_started = true;
+    bench_start();
+  }
+#endif
   log_memory();
   uint32_t now = rm_millis();
   drive(pads_held() | touch_held(now), now);
@@ -1028,6 +1065,8 @@ static void launcher_task(void *) {
 }
 
 extern "C" void app_main(void) {
+  printf("psram: %d MHz\n", rm_psram_mhz());
+
   // Initialize NVS on app_main's internal-RAM stack before spawning
   // rm_launcher with a PSRAM stack (SPI flash / MMU ops forbid PSRAM stacks).
   esp_err_t nvs = nvs_flash_init();

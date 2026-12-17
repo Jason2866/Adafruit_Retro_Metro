@@ -3,6 +3,8 @@
  * for mGBA ARM/Thumb core.
  */
 #include "arm_blockcache.h"
+#include "arm_blockprof.h"
+#include "arm_mixer.h"
 
 #include <mgba/internal/arm/arm.h>
 #include <mgba/internal/arm/isa-arm.h>
@@ -15,9 +17,11 @@
 #include <esp_attr.h>
 #define BC_HOT IRAM_ATTR
 #define BC_DATA DRAM_ATTR
+#define BC_LARGE EXT_RAM_BSS_ATTR __attribute__((aligned(128)))
 #else
 #define BC_HOT
 #define BC_DATA
+#define BC_LARGE
 #endif
 
 #ifdef MGBA_ROM_CACHE
@@ -27,8 +31,8 @@ extern uint32_t g_rom_cache_check_mask;
 #endif
 
 #define BC_MAX_BLOCK_LEN 16u
-#define BC_POOL_CAP      2048u
-#define BC_SETS          512u
+#define BC_POOL_CAP      32768u
+#define BC_SETS          8192u
 #define BC_SET_MASK      (BC_SETS - 1u)
 
 typedef struct {
@@ -41,17 +45,20 @@ typedef struct {
 	uint32_t epoch;   // s_wram_epoch for WRAM blocks, 0 for ROM/BIOS
 	uint16_t offset;  // index in s_pool
 	uint8_t count;    // number of instructions in block (0 = empty)
-	uint8_t is_wram;  // 1 if EWRAM/IWRAM
+	uint8_t is_wram : 1; // EWRAM/IWRAM
+	uint8_t native : 2;  // ARMMixerFind(): no instructions in the pool
 } ARMBlockHeader;
 
 // 4096 EWRAM 64B pages + 512 IWRAM 64B pages = 4608 bits = 144 uint32_t words (576 bytes).
 // Kept in internal DRAM so GBAStore* never touches PSRAM on normal data writes.
 uint32_t g_arm_bc_wram_pages[144];
 
-// Static internal DRAM storage (~22.6 KiB total).
+// In PSRAM (352 KiB): a game runs through thousands of blocks every second.
+// The ones in use stay in the L1 and L2 caches; what doesn't fit costs a cache
+// miss there, far less than decoding the block again.
+static BC_LARGE ARMBlockInsn s_pool[BC_POOL_CAP];
+static BC_LARGE ARMBlockHeader s_table[BC_SETS];
 static struct {
-	ARMBlockInsn pool[BC_POOL_CAP];
-	ARMBlockHeader table[BC_SETS];
 	uint32_t pool_used;
 	uint32_t wram_epoch;
 } s_bc;
@@ -263,13 +270,14 @@ static inline void bc_mark_wram_pages(uint32_t start_pc, uint32_t bytes) {
 }
 
 void ARMBlockCacheFlush(void) {
-	memset(s_bc.table, 0, sizeof(s_bc.table));
+	memset(s_table, 0, sizeof(s_table));
 	memset(g_arm_bc_wram_pages, 0, sizeof(g_arm_bc_wram_pages));
 	s_bc.pool_used = 0;
 	s_bc.wram_epoch = 1;
 }
 
 void ARMBlockCacheInvalidateWRAM(void) {
+	BP_COUNT(wram_flushes);
 	++s_bc.wram_epoch;
 	if (s_bc.wram_epoch == 0) {
 		ARMBlockCacheFlush();
@@ -366,11 +374,37 @@ static const ARMBlockHeader* bc_build_block(struct ARMCore* cpu, uint32_t start_
 		s_bc.wram_epoch = 1;
 	}
 
+	// A block that was invalidated (code written to WRAM) takes its old place
+	// in the pool again if it still fits.
+	ARMBlockHeader* hdr = &s_table[bc_hash(start_pc, mode)];
+	uint32_t tag = (start_pc & ~1u) | (uint32_t) mode;
+	uint32_t old_count = hdr->tag == tag && !hdr->native ? hdr->count : 0;
+	uint32_t old_offset = hdr->offset;
+
 	if (s_bc.pool_used + BC_MAX_BLOCK_LEN > BC_POOL_CAP) {
-		memset(s_bc.table, 0, sizeof(s_bc.table));
+		BP_COUNT(pool_flushes);
+		memset(s_table, 0, sizeof(s_table));
 		memset(g_arm_bc_wram_pages, 0, sizeof(g_arm_bc_wram_pages));
 		s_bc.pool_used = 0;
+		old_count = 0;
 	}
+
+#ifdef MGBA_NATIVE_MIXER
+	if (mode == MODE_ARM && region == GBA_REGION_IWRAM) {
+		unsigned native = ARMMixerFind(cpu->memory.activeRegion, start_pc & cpu->memory.activeMask);
+		if (native) {
+			uint32_t loop = native == ARM_MIXER_AT_38 ? start_pc - WORD_SIZE_ARM : start_pc;
+			bc_mark_wram_pages(loop, ARM_MIXER_BYTES);
+			hdr->tag = tag;
+			hdr->epoch = s_bc.wram_epoch;
+			hdr->offset = 0;
+			hdr->count = 1;
+			hdr->is_wram = 1u;
+			hdr->native = native;
+			return hdr;
+		}
+	}
+#endif
 
 	uint16_t offset = (uint16_t) s_bc.pool_used;
 	uint32_t step = (mode == MODE_THUMB) ? WORD_SIZE_THUMB : WORD_SIZE_ARM;
@@ -399,14 +433,15 @@ static const ARMBlockHeader* bc_build_block(struct ARMCore* cpu, uint32_t start_
 			uint16_t op;
 			LOAD_16(op, cur_pc & active_mask, cpu->memory.activeRegion);
 			++raw_insns;
-			if (prev_fusible && bc_try_fuse_thumb(&s_bc.pool[offset + count - 1u], prev_op, op)) {
+			BP_BUILD_OP(op);
+			if (prev_fusible && bc_try_fuse_thumb(&s_pool[offset + count - 1u], prev_op, op)) {
 				prev_fusible = false;
 				if (bc_thumb_ends_block(op)) {
 					break;
 				}
 				continue;
 			}
-			bc_encode_thumb(&s_bc.pool[offset + count], op, cur_pc);
+			bc_encode_thumb(&s_pool[offset + count], op, cur_pc);
 			++count;
 			prev_op = op;
 			prev_fusible = true;
@@ -416,10 +451,11 @@ static const ARMBlockHeader* bc_build_block(struct ARMCore* cpu, uint32_t start_
 		} else {
 			uint32_t op;
 			LOAD_32(op, cur_pc & active_mask, cpu->memory.activeRegion);
-			s_bc.pool[offset + count].fn = (void*) _armTable[((op >> 16) & 0xFF0u) | ((op >> 4) & 0x00Fu)];
-			s_bc.pool[offset + count].arg = op;
+			s_pool[offset + count].fn = (void*) _armTable[((op >> 16) & 0xFF0u) | ((op >> 4) & 0x00Fu)];
+			s_pool[offset + count].arg = op;
 			++count;
 			++raw_insns;
+			BP_BUILD_OP(op);
 			if (bc_arm_ends_block(op)) {
 				break;
 			}
@@ -430,19 +466,23 @@ static const ARMBlockHeader* bc_build_block(struct ARMCore* cpu, uint32_t start_
 		return NULL;
 	}
 
-	s_bc.pool_used += count;
+	if (count <= old_count) {
+		memcpy(&s_pool[old_offset], &s_pool[offset], count * sizeof(*s_pool));
+		offset = (uint16_t) old_offset;
+	} else {
+		s_bc.pool_used += count;
+	}
 	bool is_wram = bc_is_wram_region(region);
 	if (is_wram) {
 		bc_mark_wram_pages(start_pc, raw_insns * step);
 	}
 
-	uint32_t set = bc_hash(start_pc, mode);
-	ARMBlockHeader* hdr = &s_bc.table[set];
-	hdr->tag = (start_pc & ~1u) | (uint32_t) mode;
+	hdr->tag = tag;
 	hdr->epoch = is_wram ? s_bc.wram_epoch : 0u;
 	hdr->offset = offset;
 	hdr->count = (uint8_t) count;
 	hdr->is_wram = is_wram ? 1u : 0u;
+	hdr->native = 0u;
 	return hdr;
 }
 
@@ -461,6 +501,7 @@ static inline BC_HOT void bc_sync_prefetch(struct ARMCore* cpu) {
 }
 
 BC_HOT void ARMBlockCacheRunLoop(struct ARMCore* cpu) {
+	BP_ENTER(cpu);
 	while (cpu->cycles < cpu->nextEvent) {
 		enum ExecutionMode mode = cpu->executionMode;
 		uint32_t step = (mode == MODE_THUMB) ? WORD_SIZE_THUMB : WORD_SIZE_ARM;
@@ -468,15 +509,18 @@ BC_HOT void ARMBlockCacheRunLoop(struct ARMCore* cpu) {
 		uint32_t tag = start_pc | (uint32_t) mode;
 
 		uint32_t set = bc_hash(start_pc, mode);
-		const ARMBlockHeader* hdr = &s_bc.table[set];
+		const ARMBlockHeader* hdr = &s_table[set];
 
 		if (__builtin_expect(hdr->count == 0 || hdr->tag != tag || (hdr->is_wram && hdr->epoch != s_bc.wram_epoch), 0)) {
+			BP_BUILD_BEGIN();
 			hdr = bc_build_block(cpu, start_pc, mode);
 			if (__builtin_expect(!hdr, 0)) {
+				BP_COUNT(fallbacks);
 				bc_sync_prefetch(cpu);
 				ARMRun(cpu);
 				return;
 			}
+			BP_BUILD_END(tag, set);
 		} else {
 #ifdef MGBA_ROM_CACHE
 			if (__builtin_expect(start_pc >= 0x08000000u && g_rom_cache_check_mask &&
@@ -486,18 +530,27 @@ BC_HOT void ARMBlockCacheRunLoop(struct ARMCore* cpu) {
 #endif
 		}
 
-		const ARMBlockInsn* insns = &s_bc.pool[hdr->offset];
+		const ARMBlockInsn* insns = &s_pool[hdr->offset];
 		uint32_t count = hdr->count;
+		BP_BLOCK_BEGIN(tag, set);
 
 		if (mode == MODE_THUMB) {
 			for (uint32_t i = 0; i < count; ++i) {
 				cpu->gprs[ARM_PC] += WORD_SIZE_THUMB;
 				((ThumbInstruction) insns[i].fn)(cpu, insns[i].arg);
 				if (cpu->cycles >= cpu->nextEvent) {
+					BP_BLOCK_END(cpu, i + 1u);
 					goto exit_loop;
 				}
 			}
 		} else {
+#ifdef MGBA_NATIVE_MIXER
+			if (__builtin_expect(hdr->native, 0)) {
+				ARMMixerRun(cpu, hdr->native);
+				BP_BLOCK_END(cpu, count);
+				continue;
+			}
+#endif
 			for (uint32_t i = 0; i < count; ++i) {
 				uint32_t op = insns[i].arg;
 				cpu->gprs[ARM_PC] += WORD_SIZE_ARM;
@@ -506,6 +559,7 @@ BC_HOT void ARMBlockCacheRunLoop(struct ARMCore* cpu) {
 					if (!bc_check_cond(cpu, (uint8_t) cond)) {
 						cpu->cycles += ARM_PREFETCH_CYCLES;
 						if (cpu->cycles >= cpu->nextEvent) {
+							BP_BLOCK_END(cpu, i + 1u);
 							goto exit_loop;
 						}
 						continue;
@@ -513,13 +567,17 @@ BC_HOT void ARMBlockCacheRunLoop(struct ARMCore* cpu) {
 				}
 				((ARMInstruction) insns[i].fn)(cpu, op);
 				if (cpu->cycles >= cpu->nextEvent) {
+					BP_BLOCK_END(cpu, i + 1u);
 					goto exit_loop;
 				}
 			}
 		}
+		BP_BLOCK_END(cpu, count);
 	}
 
 exit_loop:
+	BP_EVENTS_BEGIN();
 	bc_sync_prefetch(cpu);
 	cpu->irqh.processEvents(cpu);
+	BP_EVENTS_END();
 }

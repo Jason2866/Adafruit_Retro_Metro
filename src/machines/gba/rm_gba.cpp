@@ -18,10 +18,19 @@
 #ifdef ESP_PLATFORM
 #include <esp_heap_caps.h>
 #include <esp_timer.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
+#ifdef MGBA_BENCH
+#include <driver/gptimer.h>
+#include <soc/cache_reg.h>
+#include <soc/soc.h>
+#endif
 #endif
 
+#include "machines/gba/gba_resample.h"
 #include "rom/rm_rom_loader.h"
 #include "rom_cache.h"
+#include "arm/arm_blockprof.h"
 
 extern "C" {
 #include <mgba/core/core.h>
@@ -62,8 +71,7 @@ char s_info[64] = "";
 // Audio state (stereo mGBA output -> mono sample_rate)
 uint32_t s_in_rate = 32768;
 uint32_t s_out_rate = 32000;
-uint32_t s_acc = 0;
-int16_t s_prev_mono = 0;
+GbaResampler s_resampler;
 int16_t *s_audio_buf = nullptr;
 uint32_t s_audio_len = 0;
 
@@ -79,8 +87,32 @@ uint32_t s_perf_us_max = 0;
 uint64_t s_cache_hits_seen = 0;
 uint64_t s_cache_misses_seen = 0;
 
+#ifdef MGBA_BENCH
+// Measurement build (env esp32_p4_ev_bench): see bench_run().
+char s_bench_state[320] = "";
+bool s_bench_done = false;
+
+uint32_t fnv1a(uint32_t h, const void *data, size_t n) {
+  for (const uint8_t *p = (const uint8_t *)data; n--; p++) h = (h ^ *p) * 16777619u;
+  return h;
+}
+
+void bench_prepare(const char *rom_path) {
+  const char *file = strrchr(rom_path, '/');
+  file = file ? file + 1 : rom_path;
+  const char *dot = strrchr(file, '.');
+  snprintf(s_bench_state, sizeof(s_bench_state), "/sdcard/retro_metro/saves/gba/%.*s.state2",
+           (int)(dot ? dot - file : (ptrdiff_t)strlen(file)), file);
+  s_bench_done = false;
+}
+#endif
+
 void rtc_sample(struct mRTCSource *) {}
+#ifdef MGBA_BENCH
+time_t rtc_unix_time(struct mRTCSource *) { return 1700000000; }  // the same in every run
+#else
 time_t rtc_unix_time(struct mRTCSource *) { return time(nullptr); }
+#endif
 
 void audio_rate_changed(struct mAVStream *, unsigned rate) {
   if (rate > 0) s_in_rate = rate;
@@ -94,17 +126,9 @@ void audio_post_buffer(struct mAVStream *, struct mAudioBuffer *buf) {
     if (n == 0) break;
     for (size_t i = 0; i < n; i++) {
       int16_t cur = (int16_t)(((int32_t)tmp[2 * i] + (int32_t)tmp[2 * i + 1]) >> 1);
-      if (s_in_rate == s_out_rate) {
-        if (s_audio_len < RM_MACHINE_AUDIO_MAX) s_audio_buf[s_audio_len++] = cur;
-      } else {
-        while (s_acc < s_in_rate) {
-          int32_t v = s_prev_mono + (int32_t)((int64_t)(cur - s_prev_mono) * s_acc / s_in_rate);
-          if (s_audio_len < RM_MACHINE_AUDIO_MAX) s_audio_buf[s_audio_len++] = (int16_t)v;
-          s_acc += s_out_rate;
-        }
-        s_acc -= s_in_rate;
-      }
-      s_prev_mono = cur;
+      s_resampler.push(cur, s_in_rate, s_out_rate, [](int16_t v) {
+        if (s_audio_len < RM_MACHINE_AUDIO_MAX) s_audio_buf[s_audio_len++] = v;
+      });
     }
   }
 }
@@ -145,8 +169,14 @@ bool gba_start_file(const char *path, uint32_t sample_rate, const char *save_pat
   cleanup_resources();
   s_out_rate = sample_rate ? sample_rate : 32000;
   s_in_rate = 32768;
-  s_acc = 0;
-  s_prev_mono = 0;
+  s_resampler.reset();
+#ifdef MGBA_BENCH
+  bench_prepare(path);
+#endif
+
+#ifdef MGBA_BLOCK_PROFILE
+  ARMBlockProfInit();  // before the ROM cache takes the free PSRAM
+#endif
 
 #ifdef ESP_PLATFORM
   s_fb = (uint16_t *)heap_caps_aligned_calloc(128, 1, (size_t)GBA_W * GBA_H * 2, MALLOC_CAP_SPIRAM);
@@ -299,8 +329,21 @@ void gba_set_buttons(uint32_t b) {
   s_core->setKeys(s_core, keys);
 }
 
+#ifdef MGBA_BENCH
+// Runs the same frames from save slot 2 a few times, without buttons, and
+// prints what they cost and a checksum of the machine, picture and sound they
+// end with: a change that only makes the core faster leaves those alone.
+void bench_run(void);
+#endif
+
 void gba_run_frame(void) {
   if (!s_core) return;
+#ifdef MGBA_BENCH
+  if (!s_bench_done) {
+    s_bench_done = true;
+    bench_run();
+  }
+#endif
   s_audio_len = 0;
 #ifdef ESP_PLATFORM
   int64_t t0 = esp_timer_get_time();
@@ -313,6 +356,9 @@ void gba_run_frame(void) {
   s_perf_frames++;
   s_perf_us_total += us;
   if (us > s_perf_us_max) s_perf_us_max = us;
+#endif
+#ifdef MGBA_BLOCK_PROFILE
+  ARMBlockProfFrame();
 #endif
 }
 
@@ -379,6 +425,133 @@ bool gba_state_load(const char *path) {
   fclose(fp);
   return ok;
 }
+
+#ifdef MGBA_BENCH
+// The caches' own counters for this core (the game runs on core 1), and the
+// instructions it ran.
+struct BenchCounters {
+  uint32_t i_hit, i_miss, d_hit, d_miss, i2_hit, i2_miss, d2_hit, d2_miss, instructions;
+};
+
+void bench_counters_clear() {
+  const uint32_t l1 = CACHE_L1_IBUS1_CNT_CLR | CACHE_L1_DBUS1_CNT_CLR;
+  const uint32_t l2 = CACHE_L2_IBUS1_CNT_CLR | CACHE_L2_DBUS1_CNT_CLR;
+  REG_WRITE(CACHE_L1_CACHE_ACS_CNT_CTRL_REG, l1);
+  REG_WRITE(CACHE_L2_CACHE_ACS_CNT_CTRL_REG, l2);
+  REG_WRITE(CACHE_L1_CACHE_ACS_CNT_CTRL_REG, CACHE_L1_IBUS1_CNT_ENA | CACHE_L1_DBUS1_CNT_ENA);
+  REG_WRITE(CACHE_L2_CACHE_ACS_CNT_CTRL_REG, CACHE_L2_IBUS1_CNT_ENA | CACHE_L2_DBUS1_CNT_ENA);
+}
+
+BenchCounters bench_counters() {
+  uint32_t n;
+  asm volatile("csrr %0, minstret" : "=r"(n));
+  return {REG_READ(CACHE_L1_IBUS1_ACS_HIT_CNT_REG), REG_READ(CACHE_L1_IBUS1_ACS_MISS_CNT_REG),
+          REG_READ(CACHE_L1_DBUS1_ACS_HIT_CNT_REG), REG_READ(CACHE_L1_DBUS1_ACS_MISS_CNT_REG),
+          REG_READ(CACHE_L2_IBUS1_ACS_HIT_CNT_REG), REG_READ(CACHE_L2_IBUS1_ACS_MISS_CNT_REG),
+          REG_READ(CACHE_L2_DBUS1_ACS_HIT_CNT_REG), REG_READ(CACHE_L2_DBUS1_ACS_MISS_CNT_REG), n};
+}
+
+// A sampling profiler: a timer interrupt on this core notes where the game
+// task was. "BH <address> <samples>" lines, one per 16 bytes of code; match
+// them with the ELF's symbols.
+const uint32_t BH_IRAM = 0x4ff00000, BH_IRAM_SIZE = 0x40000, BH_FLASH = 0x40000000, BH_FLASH_SIZE = 0x400000;
+uint16_t *s_bh = nullptr;
+TaskHandle_t s_bh_task;
+gptimer_handle_t s_bh_timer;
+
+bool IRAM_ATTR bh_tick(gptimer_handle_t, const gptimer_alarm_event_data_t *, void *) {
+  TaskHandle_t t = xTaskGetCurrentTaskHandle();
+  if (t != s_bh_task) return false;
+  uint32_t pc = **(uint32_t **)t;  // the interrupted task's saved frame starts with its pc
+  if (pc - BH_IRAM < BH_IRAM_SIZE) s_bh[(pc - BH_IRAM) >> 4]++;
+  else if (pc - BH_FLASH < BH_FLASH_SIZE) s_bh[(BH_IRAM_SIZE + pc - BH_FLASH) >> 4]++;
+  return false;
+}
+
+void bh_start() {
+  size_t size = ((BH_IRAM_SIZE + BH_FLASH_SIZE) >> 4) * sizeof(uint16_t);
+  if (!s_bh) {
+    s_bh = (uint16_t *)heap_caps_calloc(1, size, MALLOC_CAP_SPIRAM);
+    s_bh_task = xTaskGetCurrentTaskHandle();
+    gptimer_config_t cfg = {};
+    cfg.clk_src = GPTIMER_CLK_SRC_DEFAULT;
+    cfg.direction = GPTIMER_COUNT_UP;
+    cfg.resolution_hz = 1000000;
+    gptimer_event_callbacks_t cb = {};
+    cb.on_alarm = bh_tick;
+    gptimer_alarm_config_t alarm = {};
+    alarm.alarm_count = 97;
+    alarm.flags.auto_reload_on_alarm = true;
+    if (!s_bh || gptimer_new_timer(&cfg, &s_bh_timer) != ESP_OK) return;
+    gptimer_register_event_callbacks(s_bh_timer, &cb, nullptr);
+    gptimer_set_alarm_action(s_bh_timer, &alarm);
+    gptimer_enable(s_bh_timer);
+  }
+  gptimer_start(s_bh_timer);
+}
+
+void bh_report() {
+  gptimer_stop(s_bh_timer);
+  for (uint32_t i = 0; i < (BH_IRAM_SIZE + BH_FLASH_SIZE) >> 4; i++) {
+    if (s_bh[i] < 3) continue;
+    uint32_t a = i << 4;
+    printf("BH %08lx %u\n", (unsigned long)(a < BH_IRAM_SIZE ? BH_IRAM + a : BH_FLASH + a - BH_IRAM_SIZE), s_bh[i]);
+  }
+  printf("BH end\n");
+}
+
+void bench_run(void) {
+  const unsigned FRAMES = 600, DRAW_EVERY = 3;  // in the slow scene about every third is shown
+  for (unsigned round = 0; round < 4; round++) {
+    if (round == 3) bh_start();  // the other rounds' times are without it
+    if (!gba_state_load(s_bench_state)) {
+      printf("bench: can't load %s\n", s_bench_state);
+      return;
+    }
+    s_core->setKeys(s_core, 0);
+    s_resampler.reset();
+    mAudioBufferClear(s_core->getAudioBuffer(s_core));
+    uint32_t sound = 2166136261u;
+    uint64_t r0 = g_gba_scanline_us;
+    int64_t busy = 0;
+    uint32_t worst = 0;
+    uint64_t c[9] = {};
+    for (unsigned f = 0; f < FRAMES; f++) {
+      GBACoreSkipFrameDraw(s_core, f % DRAW_EVERY != DRAW_EVERY - 1);
+      s_audio_len = 0;
+      bench_counters_clear();
+      BenchCounters b = bench_counters();
+      int64_t t0 = esp_timer_get_time();
+      s_core->runFrame(s_core);
+      uint32_t us = (uint32_t)(esp_timer_get_time() - t0);
+      BenchCounters e = bench_counters();
+      for (int i = 0; i < 9; i++) c[i] += ((uint32_t *)&e)[i] - ((uint32_t *)&b)[i];
+      busy += us;
+      if (us > worst) worst = us;
+      sound = fnv1a(sound, s_audio_buf, s_audio_len * sizeof(int16_t));
+#ifdef MGBA_BLOCK_PROFILE
+      ARMBlockProfFrame();
+#endif
+      if (f % 60 == 59) vTaskDelay(2);  // the idle task's watchdog
+    }
+    uint32_t machine = 0;
+    size_t sz = s_core->stateSize(s_core);
+    void *buf = heap_caps_calloc(1, sz, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (buf && s_core->saveState(s_core, buf)) machine = fnv1a(2166136261u, buf, sz);
+    free(buf);
+    printf("bench: round %u, %u frames: %.2f ms/frame (worst %.2f), of it drawing %.2f; "
+           "machine %08lx picture %08lx sound %08lx\n",
+           round, FRAMES, busy / 1000.0 / FRAMES, worst / 1000.0, (g_gba_scanline_us - r0) / 1000.0 / FRAMES,
+           (unsigned long)machine, (unsigned long)fnv1a(2166136261u, s_fb, (size_t)GBA_W * GBA_H * 2),
+           (unsigned long)sound);
+    printf("bench: per frame, thousands: instructions %.0f; L1 code hit %.0f miss %.1f, data hit %.0f miss %.1f; "
+           "L2 code hit %.1f miss %.2f, data hit %.1f miss %.2f\n",
+           c[8] / 1e3 / FRAMES, c[0] / 1e3 / FRAMES, c[1] / 1e3 / FRAMES, c[2] / 1e3 / FRAMES, c[3] / 1e3 / FRAMES,
+           c[4] / 1e3 / FRAMES, c[5] / 1e3 / FRAMES, c[6] / 1e3 / FRAMES, c[7] / 1e3 / FRAMES);
+  }
+  bh_report();
+}
+#endif
 
 void gba_reset(void) {
   if (s_core) s_core->reset(s_core);
