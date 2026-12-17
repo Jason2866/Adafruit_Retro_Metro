@@ -161,7 +161,7 @@ void ARMReset(struct ARMCore* cpu) {
 
 	cpu->irqh.reset(cpu);
 #ifndef MGBA_DISABLE_BLOCKCACHE
-	ARMBlockCacheFlush();
+	ARMBlockCacheReset(cpu);
 #endif
 }
 

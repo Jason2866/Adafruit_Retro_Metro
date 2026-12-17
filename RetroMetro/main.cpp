@@ -997,7 +997,7 @@ static void log_memory() {
   }
   if (rm_game_active()) {
     rm_audio_ring_stats_t a;
-    rm_audio_ring_take_stats(&a);  // not the producer's thread: a frame may go uncounted
+    rm_audio_ring_take_stats(&a);
     printf("audio: %u samples from the game, %u missing (silence), %u too many (lost)\n", (unsigned)a.produced,
            (unsigned)a.underruns, (unsigned)a.overruns);
   }

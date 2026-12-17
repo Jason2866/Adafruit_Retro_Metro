@@ -601,12 +601,29 @@ static MGBA_HOT void __attribute__((noinline)) _GBASwitchRegion(struct ARMCore* 
 	value |= value << 8; \
 	value |= value << 16;
 
+#ifndef MGBA_DISABLE_BLOCKCACHE
+// The stores of an STM stay in the RAM of their first address and wrap there,
+// past the end of its 16 MiB region too: notify the same bytes.
+static inline void _notifyWRAMWrapped(uint32_t base, uint32_t size, uint32_t address, uint32_t bytes) {
+	uint32_t offset = address & (size - 1);
+	if (offset + bytes > size) {
+		ARMBlockCacheNotifyWRAMRange(base | offset, size - offset);
+		ARMBlockCacheNotifyWRAMRange(base, offset + bytes - size);
+	} else {
+		ARMBlockCacheNotifyWRAMRange(base | offset, bytes);
+	}
+}
+#endif
+
 uint32_t GBALoadBad(struct ARMCore* cpu) {
 	struct GBA* gba = (struct GBA*) cpu->master;
 	uint32_t value = 0;
 	if (gba->performingDMA || cpu->gprs[ARM_PC] - gba->dmaPC == (gba->cpu->executionMode == MODE_THUMB ? WORD_SIZE_THUMB : WORD_SIZE_ARM)) {
 		value = gba->bus;
 	} else {
+#ifndef MGBA_DISABLE_BLOCKCACHE
+		ARMBlockCacheSyncPrefetch(cpu);
+#endif
 		value = cpu->prefetch[1];
 		if (cpu->executionMode == MODE_THUMB) {
 			/* http://ngemu.com/threads/gba-open-bus.170809/ */
@@ -1536,6 +1553,10 @@ void GBAPatch16(struct ARMCore* cpu, uint32_t address, int16_t value, int16_t* o
 		}
 		LOAD_16(oldValue, address & (GBA_SIZE_ROM0 - 2), gba->memory.rom);
 		STORE_16(value, address & (GBA_SIZE_ROM0 - 2), gba->memory.rom);
+		// ROM blocks have no epoch: only a flush drops them (breakpoints, cheats).
+#ifndef MGBA_DISABLE_BLOCKCACHE
+		ARMBlockCacheFlush();
+#endif
 		break;
 	case GBA_REGION_SRAM:
 	case GBA_REGION_SRAM_MIRROR:
@@ -1628,6 +1649,9 @@ void GBAPatch8(struct ARMCore* cpu, uint32_t address, int8_t value, int8_t* old)
 		}
 		oldValue = ((int8_t*) memory->rom)[address & (GBA_SIZE_ROM0 - 1)];
 		((int8_t*) memory->rom)[address & (GBA_SIZE_ROM0 - 1)] = value;
+#ifndef MGBA_DISABLE_BLOCKCACHE
+		ARMBlockCacheFlush();
+#endif
 		break;
 	case GBA_REGION_SRAM:
 	case GBA_REGION_SRAM_MIRROR:
@@ -1838,13 +1862,13 @@ MGBA_HOT uint32_t GBAStoreMultiple(struct ARMCore* cpu, uint32_t address, int ma
 	case GBA_REGION_EWRAM:
 		STM_LOOP(STORE_EWRAM);
 #ifndef MGBA_DISABLE_BLOCKCACHE
-		ARMBlockCacheNotifyWRAMRange(storeAddress, storeWords << 2);
+		_notifyWRAMWrapped(GBA_BASE_EWRAM, GBA_SIZE_EWRAM, storeAddress, storeWords << 2);
 #endif
 		break;
 	case GBA_REGION_IWRAM:
 		STM_LOOP(STORE_IWRAM);
 #ifndef MGBA_DISABLE_BLOCKCACHE
-		ARMBlockCacheNotifyWRAMRange(storeAddress, storeWords << 2);
+		_notifyWRAMWrapped(GBA_BASE_IWRAM, GBA_SIZE_IWRAM, storeAddress, storeWords << 2);
 #endif
 		break;
 	case GBA_REGION_IO:

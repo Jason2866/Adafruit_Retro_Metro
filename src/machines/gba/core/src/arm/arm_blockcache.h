@@ -16,11 +16,14 @@ void ARMBlockCacheRunLoop(struct ARMCore* cpu);
 
 // Flush the entire block cache (e.g. on ARMReset).
 void ARMBlockCacheFlush(void);
+// ARMReset: flushes, and notes the CPU whose blocks a code write must end.
+void ARMBlockCacheReset(struct ARMCore* cpu);
 
 // Fast-path WRAM invalidation hook called on stores to EWRAM (0x02xxxxxx) or
 // IWRAM (0x03xxxxxx). Inline bitmap check keeps normal data writes ~free.
 extern uint32_t g_arm_bc_wram_pages[];
 void ARMBlockCacheInvalidateWRAM(void);
+void ARMBlockCacheSyncPrefetch(struct ARMCore* cpu);
 
 static inline void ARMBlockCacheNotifyWRAMWrite(uint32_t address) {
 	uint32_t region = address >> 24;

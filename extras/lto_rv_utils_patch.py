@@ -18,15 +18,15 @@ if idf_path:
     if os.path.isfile(candidate):
         header = candidate
 if header is None:
-    core_dir = os.environ.get(
-        "PLATFORMIO_CORE_DIR", os.path.expanduser("~/.platformio")
-    )
-    candidate = os.path.join(
-        core_dir, "packages", "framework-espidf",
-        "components/riscv/include/riscv/rv_utils.h",
-    )
-    if os.path.isfile(candidate):
-        header = candidate
+    # The platform knows where its packages are, also with a custom
+    # packages_dir / PLATFORMIO_PACKAGES_DIR.
+    framework_dir = env.PioPlatform().get_package_dir("framework-espidf")
+    if framework_dir:
+        candidate = os.path.join(
+            framework_dir, "components/riscv/include/riscv/rv_utils.h"
+        )
+        if os.path.isfile(candidate):
+            header = candidate
 
 if header is None:
     print("lto_rv_utils_patch: rv_utils.h not found, skipping")

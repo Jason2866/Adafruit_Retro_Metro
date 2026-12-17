@@ -13,7 +13,19 @@
 #include "esp32p4/rom/cache.h"
 #include "sdkconfig.h"
 
-int rm_psram_mhz(void) { return (int)rtc_clk_mpll_get_freq() / (400 / CONFIG_SPIRAM_SPEED); }
+// The IDF's MPLL for each PSRAM speed (esp_psram_impl_ap_hex.c); the divider
+// it derives from that stays when the MPLL is changed below.
+#if CONFIG_SPIRAM_SPEED == 80
+#define RM_PSRAM_IDF_MPLL_MHZ 320
+#elif CONFIG_SPIRAM_SPEED == 250
+#define RM_PSRAM_IDF_MPLL_MHZ 500
+#else
+#define RM_PSRAM_IDF_MPLL_MHZ 400
+#endif
+
+int rm_psram_mhz(void) {
+  return (int)rtc_clk_mpll_get_freq() / (RM_PSRAM_IDF_MPLL_MHZ / CONFIG_SPIRAM_SPEED);
+}
 
 #if CONFIG_SPIRAM_SPEED == 200 && RM_PSRAM_MHZ != 200
 

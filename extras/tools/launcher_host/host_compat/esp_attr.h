@@ -9,5 +9,6 @@
 // has no special code-memory section.
 #define IRAM_ATTR
 #define DRAM_ATTR
+#define EXT_RAM_BSS_ATTR
 
 #endif  // LAUNCHER_HOST_ESP_ATTR_H

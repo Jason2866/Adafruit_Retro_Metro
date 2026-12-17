@@ -6,6 +6,9 @@
  */
 #include <mgba/internal/gba/renderers/thread-renderer.h>
 
+// The console only: core.c leaves it out of the desktop preview (MGBA_THREAD_RENDER).
+#ifdef ESP_PLATFORM
+
 #include <mgba/internal/gba/io.h>
 
 #include <stdlib.h>
@@ -222,36 +225,58 @@ static void _copyAll(struct GBAVideoThreadRenderer* r) {
 	r->backend->cache = NULL;
 }
 
+static void _freeBuffers(struct GBAVideoThreadRenderer* r) {
+	heap_caps_free(r->ring);
+	heap_caps_free(r->vram);
+	r->ring = NULL;
+	r->vram = NULL;
+	int i;
+	for (i = 0; i < GBA_THREAD_RENDERER_FRAMES; ++i) {
+		heap_caps_free(r->frames[i]);
+		r->frames[i] = NULL;
+	}
+}
+
+static bool _allocBuffers(struct GBAVideoThreadRenderer* r) {
+	r->ring = heap_caps_aligned_alloc(64, RING_WORDS * 4, MALLOC_CAP_SPIRAM);
+	r->vram = heap_caps_aligned_calloc(64, 1, GBA_SIZE_VRAM, MALLOC_CAP_SPIRAM);
+	bool ok = r->ring && r->vram;
+	int i;
+	for (i = 0; i < GBA_THREAD_RENDERER_FRAMES; ++i) {
+		r->frames[i] = heap_caps_aligned_calloc(64, 1, FRAME_PIXELS * sizeof(mColor), MALLOC_CAP_SPIRAM);
+		ok = ok && r->frames[i];
+	}
+	if (!ok) {
+		_freeBuffers(r);
+		return false;
+	}
+	r->head = r->published = r->tail = 0;
+	r->framesQueued = r->framesDone = 0;
+	// The worker isn't serving this renderer yet: the first publish must wake it.
+	r->sleeping = 1;
+	return true;
+}
+
+static bool _startWorker(void) {
+	if (!s_worker) {
+		xTaskCreatePinnedToCore(_worker, "gba_render", 4096, NULL, 5, &s_worker, GBA_THREAD_RENDERER_CORE);
+	}
+	return s_worker != NULL;
+}
+
 static void GBAVideoThreadRendererInit(struct GBAVideoRenderer* renderer) {
 	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*) renderer;
-	if (!r->ring) {
-		r->ring = heap_caps_aligned_alloc(64, RING_WORDS * 4, MALLOC_CAP_SPIRAM);
-		r->vram = heap_caps_aligned_calloc(64, 1, GBA_SIZE_VRAM, MALLOC_CAP_SPIRAM);
-		int i;
-		for (i = 0; i < GBA_THREAD_RENDERER_FRAMES; ++i) {
-			r->frames[i] = heap_caps_aligned_calloc(64, 1, FRAME_PIXELS * sizeof(mColor), MALLOC_CAP_SPIRAM);
-			if (!r->frames[i]) {
-				abort();
-			}
-		}
-		if (!r->ring || !r->vram) {
-			abort();
-		}
-		r->head = r->published = r->tail = 0;
-		r->framesQueued = r->framesDone = 0;
-		// The worker isn't serving this renderer yet: the first publish must wake it.
-		r->sleeping = 1;
+	// Create got the buffers and the worker; only a re-init after deinit allocates here.
+	if (!r->ring && !_allocBuffers(r)) {
+		abort();
 	}
 	r->latest = -1;
 	r->handed = -1;
 	_copyAll(r);
 	r->backend->init(r->backend);
 	__atomic_store_n(&s_active, r, __ATOMIC_SEQ_CST);
-	if (!s_worker) {
-		xTaskCreatePinnedToCore(_worker, "gba_render", 4096, NULL, 5, &s_worker, GBA_THREAD_RENDERER_CORE);
-		if (!s_worker) {
-			abort();
-		}
+	if (!_startWorker()) {
+		abort();
 	}
 }
 
@@ -274,15 +299,7 @@ static void GBAVideoThreadRendererDeinit(struct GBAVideoRenderer* renderer) {
 		while (!__atomic_load_n(&s_released, __ATOMIC_SEQ_CST)) {
 		}
 	}
-	heap_caps_free(r->ring);
-	heap_caps_free(r->vram);
-	r->ring = NULL;
-	r->vram = NULL;
-	int i;
-	for (i = 0; i < GBA_THREAD_RENDERER_FRAMES; ++i) {
-		heap_caps_free(r->frames[i]);
-		r->frames[i] = NULL;
-	}
+	_freeBuffers(r);
 }
 
 static uint32_t GBAVideoThreadRendererId(const struct GBAVideoRenderer* renderer) {
@@ -410,10 +427,10 @@ const mColor* GBAVideoThreadRendererLatestFrame(struct GBAVideoThreadRenderer* r
 	return r->frames[latest];
 }
 
-void GBAVideoThreadRendererCreate(struct GBAVideoThreadRenderer* renderer, struct GBAVideoRenderer* backend) {
+bool GBAVideoThreadRendererCreate(struct GBAVideoThreadRenderer* renderer, struct GBAVideoRenderer* backend) {
 	if (renderer->backend) {  // already set up, maybe running
 		renderer->backend = backend;
-		return;
+		return true;
 	}
 	memset(renderer, 0, sizeof(*renderer));
 	renderer->backend = backend;
@@ -434,4 +451,13 @@ void GBAVideoThreadRendererCreate(struct GBAVideoThreadRenderer* renderer, struc
 	renderer->d.getPixels = GBAVideoThreadRendererGetPixels;
 	renderer->d.putPixels = GBAVideoThreadRendererPutPixels;
 	renderer->d.highlightColor = M_COLOR_WHITE;
+	// Out of PSRAM or task memory: the caller keeps drawing with the backend itself.
+	if (!_allocBuffers(renderer) || !_startWorker()) {
+		_freeBuffers(renderer);
+		renderer->backend = NULL;
+		return false;
+	}
+	return true;
 }
+
+#endif  // ESP_PLATFORM

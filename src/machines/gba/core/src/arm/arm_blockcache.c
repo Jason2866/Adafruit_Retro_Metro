@@ -16,7 +16,11 @@
 
 #ifdef MGBA_STANDALONE
 #include <esp_attr.h>
+#ifdef MGBA_BLOCK_PROFILE
+#define BC_HOT MGBA_HOT_HIGH  // the profiler's code doesn't fit in IRAM as well
+#else
 #define BC_HOT IRAM_ATTR
+#endif
 #define BC_DATA DRAM_ATTR
 #define BC_LARGE EXT_RAM_BSS_ATTR __attribute__((aligned(128)))
 #else
@@ -62,6 +66,7 @@ static BC_LARGE ARMBlockHeader s_table[BC_SETS];
 static struct {
 	uint32_t pool_used;
 	uint32_t wram_epoch;
+	struct ARMCore* cpu;  // since ARMBlockCacheReset
 } s_bc;
 
 static BC_DATA const uint16_t s_condition_lut[16] = {
@@ -270,6 +275,11 @@ static inline void bc_mark_wram_pages(uint32_t start_pc, uint32_t bytes) {
 	}
 }
 
+void ARMBlockCacheReset(struct ARMCore* cpu) {
+	s_bc.cpu = cpu;
+	ARMBlockCacheFlush();
+}
+
 void ARMBlockCacheFlush(void) {
 	memset(s_table, 0, sizeof(s_table));
 	memset(g_arm_bc_wram_pages, 0, sizeof(g_arm_bc_wram_pages));
@@ -285,6 +295,13 @@ void ARMBlockCacheInvalidateWRAM(void) {
 		return;
 	}
 	memset(g_arm_bc_wram_pages, 0, sizeof(g_arm_bc_wram_pages));
+	// The running block may have rewritten itself, or code later in it: end it
+	// after this instruction, so the dispatch checks the epoch before the next.
+	// No event is due then; the event check only rebases the cycle count.
+	// During the event check (DMA) it sets nextEvent anew after each event.
+	if (s_bc.cpu) {
+		s_bc.cpu->nextEvent = s_bc.cpu->cycles;
+	}
 }
 
 static inline void bc_encode_thumb(ARMBlockInsn* out, uint16_t op, uint32_t cur_pc) {
@@ -516,6 +533,14 @@ static inline BC_HOT void bc_sync_prefetch(struct ARMCore* cpu) {
 	}
 }
 
+// Blocks don't keep the pipeline words up to date; open bus reads them. In a
+// handler the PC is that of the interpreter, so this gives its words.
+void ARMBlockCacheSyncPrefetch(struct ARMCore* cpu) {
+	if (cpu->memory.accessSource != mACCESS_DMA) {
+		bc_sync_prefetch(cpu);
+	}
+}
+
 BC_HOT void ARMBlockCacheRunLoop(struct ARMCore* cpu) {
 	BP_ENTER(cpu);
 	while (cpu->cycles < cpu->nextEvent) {
@@ -583,6 +608,7 @@ BC_HOT void ARMBlockCacheRunLoop(struct ARMCore* cpu) {
 				if (cond != 0xEu) {
 					if (!bc_check_cond(cpu, (uint8_t) cond)) {
 						cpu->cycles += ARM_PREFETCH_CYCLES;
+						BP_SKIPPED();
 						if (cpu->cycles >= cpu->nextEvent) {
 							BP_BLOCK_END(cpu, i + 1u);
 							goto exit_loop;

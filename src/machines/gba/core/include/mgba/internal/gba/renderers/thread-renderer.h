@@ -50,7 +50,7 @@ struct GBAVideoThreadRenderer {
 
 // backend: the renderer that draws (a software renderer). Can be called again
 // with the same renderer; it then only changes the backend.
-void GBAVideoThreadRendererCreate(struct GBAVideoThreadRenderer* renderer, struct GBAVideoRenderer* backend);
+bool GBAVideoThreadRendererCreate(struct GBAVideoThreadRenderer* renderer, struct GBAVideoRenderer* backend);
 
 // The newest finished frame (GBA_VIDEO_HORIZONTAL_PIXELS wide), or NULL. Stays
 // unchanged until the next call. Doesn't wait.

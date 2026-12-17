@@ -249,12 +249,14 @@ leave:
 
 // ---- calls into the core ----
 
+// The core sees the guest time of the access (a timer started by it counts
+// from there), and may move the next event: an earlier one, or "now" after a
+// store that rewrote code (the block cache), which leaves at the back edge.
 .macro SAVE_HOST
+  sw CYC, CPU_CYCLES(CPU)
   sw t2, 52(sp)
   sw a0, 56(sp)
   sw a1, 60(sp)
-  sw a2, 64(sp)
-  sw a3, 68(sp)
   sw a7, 72(sp)
   sw t4, 76(sp)
   sw t5, 80(sp)
@@ -265,8 +267,8 @@ leave:
   lw t2, 52(sp)
   lw a0, 56(sp)
   lw a1, 60(sp)
-  lw a2, 64(sp)
-  lw a3, 68(sp)
+  lw CYC, CPU_CYCLES(CPU)
+  lw NEXT, CPU_NEXT_EVENT(CPU)
   lw a7, 72(sp)
   lw t4, 76(sp)
   lw t5, 80(sp)

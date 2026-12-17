@@ -25,7 +25,8 @@
 #endif
 #include <mgba/internal/gba/renderers/proxy.h>
 #include <mgba/internal/gba/renderers/video-software.h>
-#if defined(MGBA_STANDALONE) && !defined(MGBA_THREAD_RENDER)
+// On the console only: it needs FreeRTOS and a second core (not the desktop preview).
+#if defined(MGBA_STANDALONE) && defined(ESP_PLATFORM) && !defined(MGBA_THREAD_RENDER)
 #define MGBA_THREAD_RENDER 1
 #endif
 #if MGBA_THREAD_RENDER
@@ -783,8 +784,7 @@ static void _GBACoreReset(struct mCore* core) {
 		}
 #endif
 #if MGBA_THREAD_RENDER
-		if (renderer == &gbacore->renderer.d) {
-			GBAVideoThreadRendererCreate(&gbacore->threadRenderer, renderer);
+		if (renderer == &gbacore->renderer.d && GBAVideoThreadRendererCreate(&gbacore->threadRenderer, renderer)) {
 			renderer = &gbacore->threadRenderer.d;
 		}
 #endif

@@ -102,10 +102,11 @@ static void show(const char *what, const uint32_t *p, uint32_t want, uint32_t go
   if (g_shown++ < 30) printf("ERROR %s %p want %08" PRIx32 " got %08" PRIx32 "\n", what, p, want, got);
 }
 
-// p[i] was just fetched for this access, so its line holds nothing unwritten:
-// drop it and fetch again. Good now means the memory was right all along.
+// Drop the line and fetch it again. Good now means the memory was right all
+// along. In the load loop the line may still hold stores of this pass: they are
+// written back first, so none is lost (a slip in such a line counts as stored).
 static uint32_t __attribute__((noinline)) recheck(uint32_t *p, uint32_t want, uint32_t got) {
-  ESP_ERROR_CHECK(esp_cache_msync((void *)((uintptr_t)p & ~(ALIGN - 1)), ALIGN, ESP_CACHE_MSYNC_FLAG_DIR_M2C));
+  flush((void *)((uintptr_t)p & ~(ALIGN - 1)), ALIGN);
   bool misread = *(volatile uint32_t *)p == want;
   if (misread) g_read_slips++;
   else if (g_last_stored.exchange((uintptr_t)p & ~(ALIGN - 1)) != ((uintptr_t)p & ~(ALIGN - 1))) g_stored++;

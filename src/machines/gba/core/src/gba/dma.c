@@ -385,8 +385,10 @@ void GBADMAService(struct GBA* gba, int number, struct GBADMA* info) {
 
 	info->nextSource += info->sourceOffset;
 	info->nextDest += info->destOffset;
+	bool crossed = false;
 	if (UNLIKELY(sourceRegion != info->nextSource >> BASE_OFFSET) || UNLIKELY(destRegion != info->nextDest >> BASE_OFFSET)) {
 		// Crossed region boundary
+		crossed = true;
 		if (info->nextSource >= GBA_BASE_ROM0 && info->nextSource < GBA_BASE_SRAM) {
 			info->sourceOffset = width;
 		} else {
@@ -420,7 +422,9 @@ void GBADMAService(struct GBA* gba, int number, struct GBADMA* info) {
 			break;
 		}
 	}
-	bool more = !others_pending && GBADMARegisterIsEnable(info->reg) && info->nextCount > 0;
+	// After a region crossing the completion test needs the last unit's
+	// regions: leave the rest to the unit-by-unit path.
+	bool more = !others_pending && !crossed && GBADMARegisterIsEnable(info->reg) && info->nextCount > 0;
 	if (more) {
 		_serviceBatch(gba, info);
 		more = info->nextCount > 0;

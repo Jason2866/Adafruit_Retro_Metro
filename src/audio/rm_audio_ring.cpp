@@ -40,7 +40,8 @@ std::atomic<uint32_t> g_volume{RM_AUDIO_VOLUME_FULL};
 uint32_t g_floor;        // level is measured from max(tail, floor)...
 bool g_floor_active;     // ...until the consumer has reached it (then cleared: the signed compare
                          // would be wrong again 2^31 samples, ~18 hours, later)
-uint32_t g_produced, g_overruns, g_dropped, g_repeated;
+// Atomic: take_stats reads and clears them from another task.
+std::atomic<uint32_t> g_produced{0}, g_overruns{0}, g_dropped{0}, g_repeated{0};
 int16_t g_frame[RM_AUDIO_RING_MAX_FRAME + MAX_CORRECTION];
 
 // Consumer-only state, and its counters (read and cleared by take_stats).
@@ -87,7 +88,10 @@ void rm_audio_ring_init(uint32_t target) {
   g_target.store(target);
   g_volume.store(RM_AUDIO_VOLUME_FULL);
   g_paused.store(false);
-  g_produced = g_overruns = g_dropped = g_repeated = 0;
+  g_produced.store(0, std::memory_order_relaxed);
+  g_overruns.store(0, std::memory_order_relaxed);
+  g_dropped.store(0, std::memory_order_relaxed);
+  g_repeated.store(0, std::memory_order_relaxed);
   g_underruns.store(0);
   g_consumed.store(0);
   g_min_depth.store(0xFFFFFFFFu);
@@ -130,20 +134,20 @@ void rm_audio_ring_push(const int16_t *samples, uint32_t n) {
     if (k > MAX_CORRECTION) k = MAX_CORRECTION;
     if (k > n) k = n;
     n -= k;
-    g_dropped += k;
+    g_dropped.fetch_add(k, std::memory_order_relaxed);
   } else if (depth + DEADBAND < target && n > 0) {
     uint32_t k = (target - depth) / DEADBAND;
     if (k > MAX_CORRECTION) k = MAX_CORRECTION;
     for (uint32_t i = 0; i < k; i++, n++) g_frame[n] = g_frame[n - 1];
-    g_repeated += k;
+    g_repeated.fetch_add(k, std::memory_order_relaxed);
   }
 
   uint32_t free = room(head);
   uint32_t i = 0;
   for (; i < n && i < free; i++) g_ring[(head + i) & MASK] = g_frame[i];
   head += i;
-  g_overruns += n - i;
-  g_produced += i;
+  g_overruns.fetch_add(n - i, std::memory_order_relaxed);
+  g_produced.fetch_add(i, std::memory_order_relaxed);
   g_head.store(head, std::memory_order_release);
 }
 
@@ -198,9 +202,8 @@ void rm_audio_ring_take_stats(rm_audio_ring_stats_t *out) {
   uint32_t m = g_min_depth.exchange(0xFFFFFFFFu);
   out->min_depth = m == 0xFFFFFFFFu ? 0 : m;
   out->depth = rm_audio_ring_depth();
-  out->overruns = g_overruns;
-  out->produced = g_produced;
-  out->dropped = g_dropped;
-  out->repeated = g_repeated;
-  g_overruns = g_produced = g_dropped = g_repeated = 0;
+  out->overruns = g_overruns.exchange(0);
+  out->produced = g_produced.exchange(0);
+  out->dropped = g_dropped.exchange(0);
+  out->repeated = g_repeated.exchange(0);
 }

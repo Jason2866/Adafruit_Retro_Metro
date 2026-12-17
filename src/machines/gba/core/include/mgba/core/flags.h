@@ -51,7 +51,11 @@
 // internal RAM above it, before the data and the heap; with the PMP split off,
 // that RAM is executable. Picked from the bench profile (MGBA_BENCH).
 #ifndef MGBA_HOT_HIGH
+#ifdef ESP_PLATFORM
 #define MGBA_HOT_HIGH __attribute__((section(".dram1.gbahot")))
+#else
+#define MGBA_HOT_HIGH  // the desktop preview: plain code
+#endif
 #endif
 
 // HAVE flags

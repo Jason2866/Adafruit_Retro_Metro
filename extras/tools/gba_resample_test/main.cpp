@@ -42,6 +42,17 @@ int main() {
     for (int i = 0; i < 37; i++)
       r.push(-32768, k & 1 ? 32768 : 262144, OUT, [&](int16_t v) { n++, level &= v == -32768; });
   check(level && n > 0, "constant level across rate changes", 0, (double)n);
+  // Half an output sample of 10000 at 262144 Hz, then 32768 Hz silence: the
+  // next output averages both halves.
+  {
+    GbaResampler q;
+    std::vector<int16_t> out;
+    for (int i = 0; i < 512; i++) q.push(10000, 262144, OUT, [&](int16_t v) { out.push_back(v); });
+    for (int i = 0; i < 1024; i++) q.push(0, 32768, OUT, [&](int16_t v) { out.push_back(v); });
+    size_t first = 62;  // 512 * 32000 / 262144 = 62.5 outputs; 1000 more after
+    check(out.size() == 1062, "samples across a rate switch", 0, (double)out.size());
+    check(out.size() > first && abs(out[first] - 5000) <= 1, "output spanning the switch", 0, out.size() > first ? out[first] : -1);
+  }
   printf("%d passed, %d failed\n", g_pass, g_fail);
   return g_fail != 0;
 }

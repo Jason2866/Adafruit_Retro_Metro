@@ -1,7 +1,7 @@
 # PSRAM stress test (ESP-IDF)
 
-Checks whether the PSRAM is reliable at the 200 MHz the console firmware runs
-it at. It is a standalone application and does not touch the console firmware.
+Checks whether the PSRAM is reliable at the 200 MHz the IDF runs it at (the
+console firmware now runs it at 160 MHz, see below). It is a standalone application and does not touch the console firmware.
 
 **Result: it is not.** On an ESP32-P4 Function EV Board (chip rev v0.1,
 2026-12-16, 35 to 40 C) random cache lines were read wrong under load.

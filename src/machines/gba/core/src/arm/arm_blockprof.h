@@ -97,6 +97,9 @@ void ARMBlockProfEvent(const char* name, uint32_t host);
 #define BP_EVENT_BEGIN(NAME) const char* bp_event = (NAME); uint32_t bp_event_t = BP_NOW()
 #define BP_EVENT_END() ARMBlockProfEvent(bp_event, BP_NOW() - bp_event_t)
 #define BP_COUNT(WHAT) do { ++g_bp.WHAT; } while (0)
+// An ARM instruction whose condition failed: no handler call (BP_BLOCK_END
+// counts instructions, this takes one back; unsigned, so the sum comes out).
+#define BP_SKIPPED() do { --g_bp.cur->handlers; } while (0)
 
 #else
 
@@ -111,6 +114,7 @@ void ARMBlockProfEvent(const char* name, uint32_t host);
 #define BP_EVENT_BEGIN(NAME) ((void) 0)
 #define BP_EVENT_END() ((void) 0)
 #define BP_COUNT(WHAT) ((void) 0)
+#define BP_SKIPPED() ((void) 0)
 
 #endif
 

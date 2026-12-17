@@ -6,6 +6,7 @@
 #ifdef MGBA_BLOCK_PROFILE
 
 #include <esp_attr.h>
+#include <mgba/core/flags.h>
 #include <esp_heap_caps.h>
 #include <esp_timer.h>
 #include <stdio.h>
@@ -56,7 +57,7 @@ bool ARMBlockProfInit(void) {
 	return s_table != NULL;
 }
 
-IRAM_ATTR ARMBlockProfEntry* ARMBlockProfFind(uint32_t tag, uint32_t set) {
+MGBA_HOT_HIGH ARMBlockProfEntry* ARMBlockProfFind(uint32_t tag, uint32_t set) {
 	set &= BP_SETS - 1u;
 	ARMBlockProfEntry* e = s_recent[set];
 	if (e && e->tag == tag) {
@@ -84,10 +85,10 @@ IRAM_ATTR ARMBlockProfEntry* ARMBlockProfFind(uint32_t tag, uint32_t set) {
 
 void ARMBlockProfBuilt(uint32_t tag, uint32_t set) {
 	ARMBlockProfEntry* e = ARMBlockProfFind(tag, set);
-	if (e == &s_overflow) {
-		return;
-	}
 	++e->builds;
+	if (e == &s_overflow) {
+		return;  // many tags: no opcodes to compare
+	}
 	if (e->raw && (e->raw != g_bp.n_ops || memcmp(e->ops, g_bp.ops, g_bp.n_ops * sizeof(uint32_t)))) {
 		++e->changed;
 	}
@@ -95,7 +96,7 @@ void ARMBlockProfBuilt(uint32_t tag, uint32_t set) {
 	memcpy(e->ops, g_bp.ops, g_bp.n_ops * sizeof(uint32_t));
 }
 
-IRAM_ATTR void ARMBlockProfEvent(const char* name, uint32_t host) {
+MGBA_HOT_HIGH void ARMBlockProfEvent(const char* name, uint32_t host) {
 	for (uint32_t i = 0; i < BP_EVENT_KINDS; ++i) {
 		if (!g_bp.events[i].calls) {
 			g_bp.events[i].name = name;
@@ -114,7 +115,7 @@ static void report(double seconds) {
 	static const char* const REGIONS[] = { "BIOS", "EWRAM", "IWRAM", "ROM" };
 	uint64_t region_host[4][2] = { { 0 } };
 	uint64_t host = s_overflow.host, guest = s_overflow.guest, execs = s_overflow.execs;
-	uint64_t handlers = s_overflow.handlers, builds = 0, changed = 0;
+	uint64_t handlers = s_overflow.handlers, builds = s_overflow.builds, changed = 0;
 	static uint16_t top[BP_TOP];
 	uint32_t n_top = 0;
 

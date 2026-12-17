@@ -509,10 +509,12 @@ bool IRAM_ATTR bh_tick(gptimer_handle_t, const gptimer_alarm_event_data_t *, voi
   return false;
 }
 
+bool s_bh_running = false;
+
 void bh_start() {
   size_t size = ((BH_IRAM_SIZE + BH_FLASH_SIZE) >> 4) * sizeof(uint16_t);
-  if (!s_bh) {
-    s_bh = (uint16_t *)heap_caps_calloc(1, size, MALLOC_CAP_SPIRAM);
+  if (!s_bh_timer) {
+    if (!s_bh) s_bh = (uint16_t *)heap_caps_malloc(size, MALLOC_CAP_SPIRAM);
     s_bh_task = xTaskGetCurrentTaskHandle();
     gptimer_config_t cfg = {};
     cfg.clk_src = GPTIMER_CLK_SRC_DEFAULT;
@@ -523,16 +525,27 @@ void bh_start() {
     gptimer_alarm_config_t alarm = {};
     alarm.alarm_count = 97;
     alarm.flags.auto_reload_on_alarm = true;
-    if (!s_bh || gptimer_new_timer(&cfg, &s_bh_timer) != ESP_OK) return;
+    if (!s_bh || gptimer_new_timer(&cfg, &s_bh_timer) != ESP_OK) {
+      s_bh_timer = nullptr;
+      printf("bench: no sampling profiler (out of memory or timers)\n");
+      return;
+    }
     gptimer_register_event_callbacks(s_bh_timer, &cb, nullptr);
     gptimer_set_alarm_action(s_bh_timer, &alarm);
     gptimer_enable(s_bh_timer);
   }
-  gptimer_start(s_bh_timer);
+  memset(s_bh, 0, size);  // only this round's samples
+  s_bh_running = gptimer_start(s_bh_timer) == ESP_OK;
+}
+
+void bh_stop() {
+  if (s_bh_running) gptimer_stop(s_bh_timer);
+  s_bh_running = false;
 }
 
 void bh_report() {
-  gptimer_stop(s_bh_timer);
+  if (!s_bh_timer) return;
+  bh_stop();
   for (uint32_t i = 0; i < (BH_IRAM_SIZE + BH_FLASH_SIZE) >> 4; i++) {
     if (s_bh[i] < 3) continue;
     uint32_t a = i << 4;
@@ -550,6 +563,7 @@ void bench_run(void) {
     if (round == 3) bh_start();  // the other rounds' times are without it
     if (!gba_state_load(s_bench_state)) {
       printf("bench: can't load %s\n", s_bench_state);
+      bh_stop();
       return;
     }
     s_core->setKeys(s_core, 0);
