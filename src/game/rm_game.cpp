@@ -41,6 +41,11 @@ struct Game {
 Game g;
 RM_PSRAM_ARRAY(int16_t, g_audio, RM_MACHINE_AUDIO_MAX, );  // Retro_Metro: in PSRAM (src/arch/rm_psram.h)
 
+// Frame-pacing diagnostics for the board's periodic log (rm_game_frame_stats):
+// frames run beyond the one due this tick (catch-up), and frames jumped over
+// when the skip-ahead branch fires after a stall.
+static uint64_t s_catchup_frames = 0, s_skipped_frames = 0;
+
 uint32_t now() { return g.p.now_ms(g.p.ctx); }
 
 bool exists(const std::string &path) {
@@ -110,6 +115,7 @@ bool rm_game_start(const rm_game_platform_t *platform, const char *system_id, co
   g.paused = g.hold_release = false;
   g.select_since = 0;
   g.frames = g.last_battery = 0;
+  s_catchup_frames = s_skipped_frames = 0;
   restart_pacing();
   if (g.p.audio_resume) g.p.audio_resume(g.p.ctx);
   return true;
@@ -154,10 +160,12 @@ rm_game_event_t rm_game_tick(uint32_t held) {
   m->set_buttons(rm_controls_apply(g.sys.c_str(), held));  // this system's buttons, with the player's remaps
   uint64_t due = (uint64_t)((uint32_t)(now() - g.start_ms) * m->fps / 1000.0);
   if (due > g.frames + MAX_CATCH_UP) {  // fell behind: skip ahead
+    s_skipped_frames += due - g.frames - 1;  // the frames jumped over, never emulated
     g.frames = due - 1;
     restart_pacing();
   }
   bool ran = false;
+  uint32_t catchup = 0;
   while (g.frames < due) {
     if (m->skip_video) m->skip_video(g.frames + 1 < due);  // behind: draw only the frame shown
     m->run_frame();
@@ -165,7 +173,10 @@ rm_game_event_t rm_game_tick(uint32_t held) {
     if (g.p.audio) g.p.audio(g_audio, n, g.p.ctx);
     g.frames++;
     ran = true;
+    catchup++;
   }
+  // Every frame past the first this tick ran to catch up to the clock.
+  if (catchup > 1) s_catchup_frames += catchup - 1;
   if (ran) {
     if (m->video_format && memcmp(m->video_format(), &g.fmt, sizeof(g.fmt))) fit();  // the game changed video mode
     if (g.p.present) g.p.present(m->frame(), &g.fmt, &g.rect, g.refit, g.p.ctx);
@@ -210,7 +221,11 @@ rm_game_action_t rm_game_action(const char *id, char *note, size_t cap) {
   if (!strcmp(id, "game.load")) {
     if (g.stem.empty() || !exists(slot_path())) return RM_GAME_ACTION_DECLINED;
     bool ok = g.m->state_load(slot_path().c_str());
-    snprintf(note, cap, ok ? "Loaded slot %d" : "Couldn't load slot %d", slot);
+    const char *why = ok || !g.m->state_load_error ? nullptr : g.m->state_load_error();
+    if (why)
+      snprintf(note, cap, "Couldn't load slot %d: %s", slot, why);
+    else
+      snprintf(note, cap, ok ? "Loaded slot %d" : "Couldn't load slot %d", slot);
     return RM_GAME_ACTION_DONE;
   }
   if (!strcmp(id, "game.reset")) {
@@ -246,3 +261,14 @@ const char *rm_game_title(void) { return g.title.c_str(); }
 const char *rm_game_system(void) { return g.sys.c_str(); }
 const rm_machine_t *rm_game_machine(void) { return g.active ? g.m : nullptr; }
 uint64_t rm_game_frames(void) { return g.frames; }
+
+void rm_game_frame_stats(uint64_t *catchup, uint64_t *skipped) {
+  if (catchup) {
+    *catchup = s_catchup_frames;
+    s_catchup_frames = 0;
+  }
+  if (skipped) {
+    *skipped = s_skipped_frames;
+    s_skipped_frames = 0;
+  }
+}

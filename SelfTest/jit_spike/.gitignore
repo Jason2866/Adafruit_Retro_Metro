@@ -1,0 +1,10 @@
+.pio
+.cache
+.dummy
+.vscode
+/CMakeLists.txt
+compile_commands.json
+dependencies.lock
+managed_components
+sdkconfig.*
+!sdkconfig.defaults

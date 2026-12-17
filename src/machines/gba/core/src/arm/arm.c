@@ -8,6 +8,7 @@
 #include <mgba/internal/arm/isa-arm.h>
 #include <mgba/internal/arm/isa-inlines.h>
 #include <mgba/internal/arm/isa-thumb.h>
+#include "arm_blockcache.h"
 
 #ifdef MGBA_STANDALONE
 #include <esp_attr.h>
@@ -49,7 +50,7 @@ static inline IRAM_ATTR bool rom_cache_validate_captured_instruction(struct ARMC
 #define MGBA_ROM_CACHE_CHECK_PC(cpu) ((void)0)
 #endif
 
-void ARMSetPrivilegeMode(struct ARMCore* cpu, enum PrivilegeMode mode) {
+MGBA_HOT_HIGH void ARMSetPrivilegeMode(struct ARMCore* cpu, enum PrivilegeMode mode) {
 	if (mode == cpu->privilegeMode) {
 		// Not switching modes after all
 		return;
@@ -159,6 +160,9 @@ void ARMReset(struct ARMCore* cpu) {
 	cpu->halted = 0;
 
 	cpu->irqh.reset(cpu);
+#ifndef MGBA_DISABLE_BLOCKCACHE
+	ARMBlockCacheReset(cpu);
+#endif
 }
 
 void ARMRaiseIRQ(struct ARMCore* cpu) {
@@ -183,7 +187,7 @@ void ARMRaiseIRQ(struct ARMCore* cpu) {
 	cpu->halted = 0;
 }
 
-void ARMRaiseSWI(struct ARMCore* cpu) {
+MGBA_HOT_HIGH void ARMRaiseSWI(struct ARMCore* cpu) {
 	union PSR cpsr = cpu->cpsr;
 	int instructionWidth;
 	if (cpu->executionMode == MODE_THUMB) {
@@ -336,6 +340,10 @@ MGBA_HOT void ARMRun(struct ARMCore* cpu) {
 }
 
 MGBA_HOT void ARMRunLoop(struct ARMCore* cpu) {
+#ifndef MGBA_DISABLE_BLOCKCACHE
+	ARMBlockCacheRunLoop(cpu);
+	return;
+#endif
 #ifdef MGBA_ROM_CACHE
 	if (__builtin_expect(!g_rom_cache_check_mask, 1)) {
 		if (cpu->executionMode == MODE_THUMB) {

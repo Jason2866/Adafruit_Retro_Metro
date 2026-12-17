@@ -45,6 +45,19 @@
 #define MGBA_ROM_CACHE 1
 #endif
 
+// Code that runs too often to wait for the flash cache, but that does not fit
+// below the bootloader with the rest of the code in internal RAM
+// (RetroMetro/iram_limit.ld). ESP-IDF puts sections named .dram1.* in the
+// internal RAM above it, before the data and the heap; with the PMP split off,
+// that RAM is executable. Picked from the bench profile (MGBA_BENCH).
+#ifndef MGBA_HOT_HIGH
+#ifdef ESP_PLATFORM
+#define MGBA_HOT_HIGH __attribute__((section(".dram1.gbahot")))
+#else
+#define MGBA_HOT_HIGH  // the desktop preview: plain code
+#endif
+#endif
+
 // HAVE flags
 #ifndef HAVE_LOCALTIME_R
 #define HAVE_LOCALTIME_R 1

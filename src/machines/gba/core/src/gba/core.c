@@ -25,6 +25,13 @@
 #endif
 #include <mgba/internal/gba/renderers/proxy.h>
 #include <mgba/internal/gba/renderers/video-software.h>
+// On the console only: it needs FreeRTOS and a second core (not the desktop preview).
+#if defined(MGBA_STANDALONE) && defined(ESP_PLATFORM) && !defined(MGBA_THREAD_RENDER)
+#define MGBA_THREAD_RENDER 1
+#endif
+#if MGBA_THREAD_RENDER
+#include <mgba/internal/gba/renderers/thread-renderer.h>
+#endif
 #include <mgba/internal/gba/savedata.h>
 #include <mgba/internal/gba/serialize.h>
 #include <mgba-util/crc32.h>
@@ -200,6 +207,9 @@ struct GBACore {
 	struct mCore d;
 	struct GBAVideoRenderer dummyRenderer;
 	struct GBAVideoSoftwareRenderer renderer;
+#if MGBA_THREAD_RENDER
+	struct GBAVideoThreadRenderer threadRenderer;  // draws with renderer on the other core
+#endif
 #ifdef BUILD_GLES3
 	struct GBAVideoGLRenderer glRenderer;
 #endif
@@ -773,6 +783,11 @@ static void _GBACoreReset(struct mCore* core) {
 			gbacore->proxyRenderer.flushScanline = flushScanline;
 		}
 #endif
+#if MGBA_THREAD_RENDER
+		if (renderer == &gbacore->renderer.d && GBAVideoThreadRendererCreate(&gbacore->threadRenderer, renderer)) {
+			renderer = &gbacore->threadRenderer.d;
+		}
+#endif
 		if (renderer) {
 			GBAVideoAssociateRenderer(&gba->video, renderer);
 		}
@@ -858,7 +873,7 @@ static void _GBACoreReset(struct mCore* core) {
 	mTimingInterrupt(&gba->timing);
 }
 
-static void _GBACoreRunFrame(struct mCore* core) {
+MGBA_HOT_HIGH static void _GBACoreRunFrame(struct mCore* core) {
 	struct GBA* gba = core->board;
 	uint32_t frameCounter = gba->video.frameCounter;
 	uint32_t startCycle = mTimingCurrentTime(&gba->timing);
@@ -869,6 +884,31 @@ static void _GBACoreRunFrame(struct mCore* core) {
 
 static void _GBACoreRunLoop(struct mCore* core) {
 	ARMRunLoop(core->cpu);
+}
+
+// Retro_Metro: per-frame render skip aligned to the host's presentation
+// (rm_gba.cpp gba_skip_video). Unlike opts.frameskip — a render-every-Nth
+// rate whose phase drifts from what the host actually shows — this sets
+// frameskipCounter for exactly the next emulated frame: 1 skips its
+// scanline drawing, 0 draws it. Called before every runFrame().
+// Retro_Metro: the newest finished frame when the renderer draws on the other
+// core, else NULL (then getPixels has it).
+const void* GBACoreLatestFrame(struct mCore* core) {
+#if MGBA_THREAD_RENDER
+	struct GBACore* gbacore = (struct GBACore*) core;
+	struct GBA* gba = core->board;
+	if (gba->video.renderer == &gbacore->threadRenderer.d) {
+		return GBAVideoThreadRendererLatestFrame(&gbacore->threadRenderer);
+	}
+#else
+	UNUSED(core);
+#endif
+	return NULL;
+}
+
+void GBACoreSkipFrameDraw(struct mCore* core, int skip) {
+	struct GBA* gba = core->board;
+	gba->video.frameskipCounter = skip;
 }
 
 static void _GBACoreStep(struct mCore* core) {

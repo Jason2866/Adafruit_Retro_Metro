@@ -36,6 +36,7 @@ __pycache__/
 extras/tools/game_test/game_test
 extras/tools/audio_ring_test/audio_ring_test
 extras/tools/audio_ring_test/audio_ring_test_tsan
+extras/tools/gba_resample_test/gba_resample_test
 extras/tools/catalog_job_test/catalog_job_test
 extras/tools/catalog_job_test/catalog_job_test_tsan
 extras/tools/game_runner_test/game_runner_test

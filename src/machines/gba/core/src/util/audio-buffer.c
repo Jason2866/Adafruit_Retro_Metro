@@ -53,7 +53,7 @@ size_t mAudioBufferRead(struct mAudioBuffer* buffer, int16_t* samples, size_t co
 	       (buffer->channels * sizeof(int16_t));
 }
 
-size_t mAudioBufferWrite(struct mAudioBuffer* buffer, const int16_t* samples, size_t count) {
+MGBA_HOT_HIGH size_t mAudioBufferWrite(struct mAudioBuffer* buffer, const int16_t* samples, size_t count) {
 	return mCircleBufferWriteForce(&buffer->data, samples, count * buffer->channels * sizeof(int16_t)) /
 	       (buffer->channels * sizeof(int16_t));
 }

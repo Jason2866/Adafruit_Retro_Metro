@@ -21,6 +21,14 @@ Supported board:
   - Onboard ESP32-C6-MINI-1 Wi-Fi via ESP-Hosted (SDIO)
   - USB 2.0 High-Speed OTG port for USB gamepads (PS5 DualSense / DualSense Edge, DualShock 4, Xbox / XInput, and generic USB HID pads)
 
+### Power supply
+
+Power the board from its own power supply, not only from a computer's USB port.
+
+A computer's USB port doesn't supply enough current for the board, the display, Wi-Fi and a gamepad together. A gamepad with a battery, such as the DualSense, also charges from the board. When Wi-Fi transmits, for example while it joins the network at startup, the 5 V supply drops for a moment. The gamepad then disconnects from USB and doesn't come back by itself. The serial log shows `[usb] player 1 unplugged`.
+
+With its own power supply, the gamepad stays connected. You can still connect a computer for uploading and for the serial log.
+
 ## Controls
 
 - **USB Gamepads:** PS5 DualSense / DualSense Edge, DualShock 4, Xbox-style (XInput, including 8BitDo 2.4 GHz receivers in X mode), Retro-Bit, and generic USB HID gamepads.
@@ -47,7 +55,7 @@ pio run -e esp32_p4_ev -t upload
 
 ## The SD card
 
-See [`extras/SD_CARD_LAYOUT.md`](extras/SD_CARD_LAYOUT.md): one folder per system under `/roms` (`nes`, `snes`, `gb`, `gba`, `megadrive`, `arcade`, ...) with RetroPie's names and `gamelist.xml`, so RetroPie and Skyscraper folders copy straight over. Game Boy Advance games go in `/roms/gba` as `.gba` files or ZIPs containing one ROM. An optional real BIOS can go at `/bios/gba_bios.bin`; without it, GBA games use the built-in HLE BIOS. The console keeps its settings, saves and a cache in `/retro_metro`.
+See [`extras/SD_CARD_LAYOUT.md`](extras/SD_CARD_LAYOUT.md): one folder per system under `/roms` (`nes`, `snes`, `gb`, `gba`, `megadrive`, `arcade`, ...) with RetroPie's names and `gamelist.xml`, so RetroPie and Skyscraper folders copy straight over. Game Boy Advance games go in `/roms/gba` as `.gba` files or ZIPs containing one ROM. An optional real BIOS can go at `/bios/gba_bios.bin`; without it, GBA games use the built-in HLE BIOS. When it is there, **Game settings → Original GBA BIOS** switches between the two for the next game started. The built-in BIOS is faster, but a save state made with one BIOS often does not load with the other. The console keeps its settings, saves and a cache in `/retro_metro`.
 
 After adding games, art, themes or bezels, **prepare the card on a computer**. It converts pictures in seconds that the board would convert slowly, or not at all:
 

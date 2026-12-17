@@ -46,6 +46,7 @@
 #include "launcher/launcher.h"
 #include "launcher/rm_fonts.h"
 #include "machines/rm_machine.h"
+#include "boards/rm_psram_clock.h"
 #include "machines/gba/rm_gba.h"  // gba_perf_stats() for the game log
 #include "rom/rm_rom_loader.h"
 #include "settings/rm_settings.h"
@@ -382,8 +383,12 @@ struct Session {
 };
 static Session g_s;
 // The game's frame rate, for the log: frames presented, and time spent presenting.
-static volatile uint32_t g_gt_frames, g_gt_present_us;
-static volatile uint32_t g_gt_emulated;  // frames emulated: the audio hand-off comes once a frame
+static std::atomic<uint32_t> g_gt_frames{0}, g_gt_present_us{0};
+static std::atomic<uint32_t> g_gt_emulated{0};  // frames emulated: the audio hand-off comes once a frame
+static std::atomic<uint32_t> g_gt_skips{0};     // frames dropped because the presenter was still busy
+// Game-task execution vs descheduled time (us): rm_game_runner_step() vs the
+// vTaskDelay around it. Preemption inside step() counts as execution.
+static std::atomic<uint32_t> g_gt_run_us{0}, g_gt_delay_us{0};
 static bool g_wait_release;  // after the hotkey or quitting: ignore buttons until all are up
 
 // A frame onto the screen: scaled (and turned, on the Pi display) onto the
@@ -430,8 +435,8 @@ static void present_now(const uint16_t *frame, const rm_video_format_t *fmt, con
 static uint16_t *g_stage;          // the frame being presented
 static const size_t STAGE_CAP = 512 * 480 * 2;  // the largest frame (SNES hi-res, interlaced)
 static bool g_stage_from_arena;
-static volatile bool g_pbusy;      // a frame handed over and not yet on screen
-static bool g_pending_refit;       // a refit asked for while a frame was skipped
+static std::atomic<bool> g_pbusy{false};  // a frame handed over and not yet on screen
+static std::atomic<bool> g_pending_refit{false};  // a refit asked for while a frame was skipped
 static SemaphoreHandle_t g_psem;
 static struct {
   rm_video_format_t fmt;
@@ -444,8 +449,8 @@ static void presenter_task(void *) {
     xSemaphoreTake(g_psem, portMAX_DELAY);
     uint32_t t0 = rm_micros();
     present_now(g_stage, &g_job.fmt, &g_job.rect, g_job.refit);
-    g_gt_present_us += rm_micros() - t0;
-    g_gt_frames++;
+    g_gt_present_us.fetch_add(rm_micros() - t0, std::memory_order_relaxed);
+    g_gt_frames.fetch_add(1, std::memory_order_relaxed);
     g_pbusy = false;
   }
 }
@@ -466,15 +471,18 @@ static const rm_game_platform_t g_game_platform = {
       uint32_t t0 = rm_micros();
       present_now(frame, fmt, r, refit || g_pending_refit);
       g_pending_refit = false;
-      g_gt_present_us += rm_micros() - t0;
-      g_gt_frames++;
+      g_gt_present_us.fetch_add(rm_micros() - t0, std::memory_order_relaxed);
+      g_gt_frames.fetch_add(1, std::memory_order_relaxed);
       g_s.frame = frame;
       g_s.fmt = *fmt;
       g_s.rect = *r;
       return;
     }
     if (refit) g_pending_refit = true;
-    if (g_pbusy) return;  // still on the last one: skip this frame
+    if (g_pbusy) {  // still on the last one: skip this frame
+      g_gt_skips.fetch_add(1, std::memory_order_relaxed);
+      return;
+    }
     memcpy(g_stage, frame, bytes);
     g_job.fmt = *fmt;
     g_job.rect = *r;
@@ -488,7 +496,7 @@ static const rm_game_platform_t g_game_platform = {
   },
   [](const int16_t *samples, uint32_t n, void *) {
     rm_audio_ring_push(samples, n);
-    g_gt_emulated++;
+    g_gt_emulated.fetch_add(1, std::memory_order_relaxed);
     rm_fps_emulated();  // the core hands over audio once a frame
   },
   [](void *) { rm_audio_ring_pause(); },
@@ -512,7 +520,12 @@ static void game_task(void *) {
                     (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024),
                     (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM) / 1024));
     }
-    vTaskDelay(rm_game_runner_step() ? 1 : pdMS_TO_TICKS(5));
+    uint32_t t0 = rm_micros();
+    bool stepping = rm_game_runner_step();
+    uint32_t t1 = rm_micros();
+    vTaskDelay(stepping ? 1 : pdMS_TO_TICKS(5));
+    g_gt_run_us.fetch_add(t1 - t0, std::memory_order_relaxed);
+    g_gt_delay_us.fetch_add(rm_micros() - t1, std::memory_order_relaxed);
   }
 }
 
@@ -570,6 +583,9 @@ static bool game_start_now(const rm_system_t *sys, const rm_entry_t *entry, char
   mkdir((std::string(CARD) + "/retro_metro/saves").c_str(), 0777);
   mkdir(dir.c_str(), 0777);
   std::string saves = dir + "/" + stem;
+#ifdef MGBA_BENCH
+  saves = dir + "/_bench";  // the benchmark leaves the player's own saves alone
+#endif
   g_s.sys = sys->info->id;
   g_s.rom = entry->file;
   choose_bezel();
@@ -603,6 +619,9 @@ static bool game_start_now(const rm_system_t *sys, const rm_entry_t *entry, char
   if (!g_stage) g_stage = (uint16_t *)heap_caps_aligned_alloc(128, STAGE_CAP, MALLOC_CAP_SPIRAM);
   g_pbusy = false;
   g_pending_refit = false;
+  g_gt_skips = 0;
+  g_gt_run_us = 0;
+  g_gt_delay_us = 0;
   g_s.frame = nullptr;
   g_s.clear = 2;
   // The still for the in-game menu, on LVGL's top layer (drawn only then).
@@ -686,7 +705,7 @@ static void game_stop() {  // the UI owns the game (from the in-game menu)
 }
 
 static bool game_action(const char *id) {
-  char note[64];
+  char note[160];
   switch (rm_game_action(id, note, sizeof(note))) {
     case RM_GAME_ACTION_DONE:
       printf("game: %s\n", note);
@@ -695,7 +714,7 @@ static bool game_action(const char *id) {
       // whether a save had happened.
       if (!strcmp(id, "game.save") || !strcmp(id, "game.load")) {
         lv_obj_t *n = show_note(lv_layer_top(), note);
-        rm_delay(1000);
+        rm_delay(strlen(note) > 40 ? 4000 : 1000);  // a reason to read
         lv_obj_delete(n);
       }
       launcher_game_menu_close();  // back to the game, which resumes
@@ -720,7 +739,7 @@ static void drive(uint32_t held, uint32_t now) {
       g_wait_release = true;  // the hotkey's own buttons don't drive the menu
       return;
     }
-    if (rm_game_runner_playing()) return;
+    if (rm_game_runner_playing()) return;  // the profiler toggle lives in the in-game menu now
     if (!launcher_game_menu_is_open()) {  // the menu closed: back to the game task
       wipe_still();
       rm_game_runner_resume();
@@ -961,11 +980,26 @@ static void log_memory() {
          (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
          (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
          (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
-  if (uint32_t n = g_gt_frames) {
-    uint32_t e = g_gt_emulated;
-    printf("game: %.1f frames/s emulated, %.1f shown; per frame shown: %.1f ms presenting\n", e / 10.0,
-           n / 10.0, g_gt_present_us / 1000.0 / n);
-    g_gt_frames = g_gt_present_us = g_gt_emulated = 0;
+  if (uint32_t n = g_gt_frames.load(std::memory_order_relaxed)) {
+    uint32_t e = g_gt_emulated.load(std::memory_order_relaxed);
+    uint32_t skips = g_gt_skips.exchange(0, std::memory_order_relaxed);
+    uint32_t run = g_gt_run_us.exchange(0, std::memory_order_relaxed);
+    uint32_t dly = g_gt_delay_us.exchange(0, std::memory_order_relaxed);
+    uint64_t catchup = 0, pacing_skips = 0;
+    rm_game_frame_stats(&catchup, &pacing_skips);
+    printf("game: %.1f frames/s emulated, %.1f shown; catch-up %lu, presenter skips %u, pacing skips %lu; "
+           "task %.0f ms run / %.0f ms idle; per frame shown: %.1f ms presenting\n",
+           e / 10.0, n / 10.0, (unsigned long)catchup, skips, (unsigned long)pacing_skips,
+           run / 1000.0, dly / 1000.0, g_gt_present_us.load(std::memory_order_relaxed) / 1000.0 / n);
+    g_gt_frames.store(0, std::memory_order_relaxed);
+    g_gt_present_us.store(0, std::memory_order_relaxed);
+    g_gt_emulated.store(0, std::memory_order_relaxed);
+  }
+  if (rm_game_active()) {
+    rm_audio_ring_stats_t a;
+    rm_audio_ring_take_stats(&a);
+    printf("audio: %u samples from the game, %u missing (silence), %u too many (lost)\n", (unsigned)a.produced,
+           (unsigned)a.underruns, (unsigned)a.overruns);
   }
   if (rm_game_active() && !strcmp(rm_game_system(), "gba")) {
     uint64_t f, us, rus, ch, cm;
@@ -984,7 +1018,34 @@ static void log_memory() {
   }
 }
 
+#ifdef MGBA_BENCH
+// Starts the benchmark's game by itself: the first GBA game whose file name
+// has MGBA_BENCH_GAME in it. rm_gba.cpp does the rest.
+#ifndef MGBA_BENCH_GAME
+#define MGBA_BENCH_GAME "Spyro - Season of Ice"
+#endif
+static void bench_start() {
+  for (size_t i = 0; i < rm_catalog_system_count(); i++) {
+    const rm_system_t *sys = rm_catalog_system(i);
+    if (strcmp(sys->info->id, "gba")) continue;
+    for (uint32_t e = 0; e < sys->entry_count; e++) {
+      if (sys->entries[e].is_folder || !strstr(sys->entries[e].file, MGBA_BENCH_GAME)) continue;
+      on_play(sys, &sys->entries[e], nullptr);
+      return;
+    }
+  }
+  printf("bench: no GBA game called %s\n", MGBA_BENCH_GAME);
+}
+#endif
+
 static void app_loop() {
+#ifdef MGBA_BENCH
+  static bool bench_started;
+  if (!bench_started) {
+    bench_started = true;
+    bench_start();
+  }
+#endif
   log_memory();
   uint32_t now = rm_millis();
   drive(pads_held() | touch_held(now), now);
@@ -1004,6 +1065,8 @@ static void launcher_task(void *) {
 }
 
 extern "C" void app_main(void) {
+  printf("psram: %d MHz\n", rm_psram_mhz());
+
   // Initialize NVS on app_main's internal-RAM stack before spawning
   // rm_launcher with a PSRAM stack (SPI flash / MMU ops forbid PSRAM stacks).
   esp_err_t nvs = nvs_flash_init();

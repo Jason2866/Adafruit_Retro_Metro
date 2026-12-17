@@ -397,9 +397,11 @@ MCS48_RAMFUNC uint8_t mcs48_step(mcs48 *cpu) {
     case 0x85: cpu->psw &= (uint8_t)~F_FLAG; break;                // CLR F0
     case 0x86: c = 2; cpu->irq_polled = !cpu->irq_state;           // JNI
                execute_jcc(cpu, cpu->irq_state); break;
-    case 0x88: c = 2; if (cpu->bus_r && cpu->bus_w)                // ORL BUS,#n
+    case 0x88: c = 2;                                          // ORL BUS,#n
+               if (cpu->bus_r && cpu->bus_w)
                    cpu->bus_w(cpu, (uint8_t)(cpu->bus_r(cpu) | fetch(cpu)));
-               else (void)fetch(cpu);
+               else
+                   (void)fetch(cpu);
                break;
     case 0x89: c = 2; cpu->p1 |= fetch(cpu); port_write(cpu, 1, cpu->p1); break; // ORL P1,#n
     case 0x8A: c = 2; cpu->p2 |= fetch(cpu); port_write(cpu, 2, cpu->p2); break; // ORL P2,#n
@@ -414,9 +416,11 @@ MCS48_RAMFUNC uint8_t mcs48_step(mcs48 *cpu) {
     case 0x95: cpu->psw ^= F_FLAG; break;                          // CPL F0
     case 0x96: c = 2; execute_jcc(cpu, cpu->a != 0); break;        // JNZ
     case 0x97: cpu->psw &= (uint8_t)~C_FLAG; break;                // CLR C
-    case 0x98: c = 2; if (cpu->bus_r && cpu->bus_w)                // ANL BUS,#n
+    case 0x98: c = 2;                                          // ANL BUS,#n
+               if (cpu->bus_r && cpu->bus_w)
                    cpu->bus_w(cpu, (uint8_t)(cpu->bus_r(cpu) & fetch(cpu)));
-               else (void)fetch(cpu);
+               else
+                   (void)fetch(cpu);
                break;
     case 0x99: c = 2; cpu->p1 &= fetch(cpu); port_write(cpu, 1, cpu->p1); break; // ANL P1,#n
     case 0x9A: c = 2; cpu->p2 &= fetch(cpu); port_write(cpu, 2, cpu->p2); break; // ANL P2,#n

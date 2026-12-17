@@ -304,7 +304,7 @@ uint32_t GBAAudioWriteFIFO(struct GBAAudio* audio, int address, uint32_t value) 
 	return channel->fifo[channel->fifoWrite];
 }
 
-void GBAAudioSampleFIFO(struct GBAAudio* audio, int fifoId, int32_t cycles) {
+MGBA_HOT_HIGH void GBAAudioSampleFIFO(struct GBAAudio* audio, int fifoId, int32_t cycles) {
 	struct GBAAudioFIFO* channel;
 	if (fifoId == 0) {
 		channel = &audio->chA;

@@ -44,4 +44,10 @@ static inline void *heap_caps_aligned_calloc(size_t alignment, size_t count, siz
 
 static inline void heap_caps_free(void *memory) { free(memory); }
 
+// Plenty: anything fits.
+static inline size_t heap_caps_get_largest_free_block(uint32_t caps) {
+  (void)caps;
+  return (size_t)1 << 30;
+}
+
 #endif  // LAUNCHER_HOST_ESP_HEAP_CAPS_H

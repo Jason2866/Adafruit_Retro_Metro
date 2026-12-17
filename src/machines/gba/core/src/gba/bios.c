@@ -45,14 +45,32 @@ static void _RegisterRamReset(struct GBA* gba) {
 	if (registers & 0x02) {
 		memset(gba->memory.iwram, 0, GBA_SIZE_IWRAM - 0x200);
 	}
+	// The renderer keeps its own copies (palette cache, threaded renderer's VRAM): tell it.
+	struct GBAVideoRenderer* renderer = gba->video.renderer;
+	uint32_t i;
 	if (registers & 0x04) {
 		memset(gba->video.palette, 0, GBA_SIZE_PALETTE_RAM);
+		if (renderer) {
+			for (i = 0; i < GBA_SIZE_PALETTE_RAM; i += 2) {
+				renderer->writePalette(renderer, i, 0);
+			}
+		}
 	}
 	if (registers & 0x08) {
 		memset(gba->video.vram, 0, GBA_SIZE_VRAM);
+		if (renderer) {
+			for (i = 0; i < GBA_SIZE_VRAM; i += 2) {
+				renderer->writeVRAM(renderer, i);
+			}
+		}
 	}
 	if (registers & 0x10) {
 		memset(gba->video.oam.raw, 0, GBA_SIZE_OAM);
+		if (renderer) {
+			for (i = 0; i < GBA_SIZE_OAM / 2; ++i) {
+				renderer->writeOAM(renderer, i);
+			}
+		}
 	}
 	if (registers & 0x20) {
 		cpu->memory.store16(cpu, GBA_BASE_IO | GBA_REG_SIOCNT, 0x0000, 0);

@@ -191,7 +191,7 @@ ATTRIBUTE_NOINLINE static void _additionS(struct ARMCore* cpu, int32_t m, int32_
 	cpu->cpsr.v = ARM_V_ADDITION(m, n, d);
 }
 
-ATTRIBUTE_NOINLINE static void _subtractionS(struct ARMCore* cpu, int32_t m, int32_t n, int32_t d) {
+MGBA_HOT_HIGH ATTRIBUTE_NOINLINE static void _subtractionS(struct ARMCore* cpu, int32_t m, int32_t n, int32_t d) {
 	cpu->cpsr.flags = 0;
 	cpu->cpsr.n = ARM_SIGN(d);
 	cpu->cpsr.z = !d;
@@ -199,7 +199,7 @@ ATTRIBUTE_NOINLINE static void _subtractionS(struct ARMCore* cpu, int32_t m, int
 	cpu->cpsr.v = ARM_V_SUBTRACTION(m, n, d);
 }
 
-ATTRIBUTE_NOINLINE static void _neutralS(struct ARMCore* cpu, int32_t d) {
+MGBA_HOT_HIGH ATTRIBUTE_NOINLINE static void _neutralS(struct ARMCore* cpu, int32_t d) {
 	cpu->cpsr.n = ARM_SIGN(d);
 	cpu->cpsr.z = !d; \
 	cpu->cpsr.c = cpu->shifterCarryOut; \
@@ -290,8 +290,28 @@ ATTRIBUTE_NOINLINE static void _neutralS(struct ARMCore* cpu, int32_t d) {
 #define ARM_STORE_POST_BODY \
 	currentCycles += cpu->memory.activeNonseqCycles32 - cpu->memory.activeSeqCycles32;
 
+// The handlers named here go to internal RAM (MGBA_HOT_HIGH), the others stay
+// in flash: ARM_HOT_HIGH(NAME) gives the attribute if ARM_HOT_HIGH_NAME is
+// defined (to "~, MGBA_HOT_HIGH,"), else nothing.
+#define ARM_HOT_HIGH_B ~, MGBA_HOT_HIGH,
+#define ARM_HOT_HIGH_BX ~, MGBA_HOT_HIGH,
+#define ARM_HOT_HIGH_MSR ~, MGBA_HOT_HIGH,
+#define ARM_HOT_HIGH_STRIPU ~, MGBA_HOT_HIGH,
+#define ARM_HOT_HIGH_LDRIPU ~, MGBA_HOT_HIGH,
+#define ARM_HOT_HIGH_LDMIAW ~, MGBA_HOT_HIGH,
+#define ARM_HOT_HIGH_STMDBW ~, MGBA_HOT_HIGH,
+#define ARM_HOT_HIGH_ADDI ~, MGBA_HOT_HIGH,
+#define ARM_HOT_HIGH_SUBSI ~, MGBA_HOT_HIGH,
+#define ARM_HOT_HIGH_TSTI ~, MGBA_HOT_HIGH,
+#define ARM_HOT_HIGH_MOV_LSL ~, MGBA_HOT_HIGH,
+#define ARM_HOT_HIGH_MOV_LSR ~, MGBA_HOT_HIGH,
+#define ARM_HOT_HIGH_CMP_LSR ~, MGBA_HOT_HIGH,
+#define ARM_HOT_HIGH_SECOND(A, B, ...) B
+#define ARM_HOT_HIGH_PICK(...) ARM_HOT_HIGH_SECOND(__VA_ARGS__)
+#define ARM_HOT_HIGH(NAME) ARM_HOT_HIGH_PICK(ARM_HOT_HIGH_ ## NAME, , )
+
 #define DEFINE_INSTRUCTION_ARM(NAME, BODY) \
-	MGBA_HOT static void _ARMInstruction ## NAME (struct ARMCore* cpu, uint32_t opcode) { \
+	MGBA_HOT ARM_HOT_HIGH(NAME) static void _ARMInstruction ## NAME (struct ARMCore* cpu, uint32_t opcode) { \
 		int currentCycles = ARM_PREFETCH_CYCLES; \
 		BODY; \
 		cpu->cycles += currentCycles; \
