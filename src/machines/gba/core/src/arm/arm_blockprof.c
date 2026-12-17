@@ -170,7 +170,9 @@ static void report(double seconds) {
 		       (double) g_bp.events[i].host / g_bp.events[i].calls);
 	}
 	for (int r = 0; r < 4; ++r) {
-		printf("BP region %-5s arm %5.1f%% thumb %5.1f%% builds %llu\n", REGIONS[r], pct(region_host[r][0], host),
+		// Blocks beyond the table's 7168 tags go to the overflow entry, which
+		// has no region: these lines cover the known blocks only.
+		printf("BP region %-5s known blocks: arm %5.1f%% thumb %5.1f%% builds %llu\n", REGIONS[r], pct(region_host[r][0], host),
 		       pct(region_host[r][1], host), (unsigned long long) region_builds[r]);
 	}
 	uint64_t sum = 0;

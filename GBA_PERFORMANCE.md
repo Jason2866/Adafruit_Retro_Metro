@@ -9,8 +9,18 @@ Hardware: ESP32-P4 Function EV Board, chip rev v0.1, 360 MHz, PSRAM at
 
 ## How it is measured
 
-**Benchmark** (`pio run -e esp32_p4_ev_bench`): loads save slot 2, runs 600
-frames four times and prints time per frame and checksums.
+**Benchmark** (`pio run -e esp32_p4_ev_bench`): when a game is started, it
+loads that game's save slot 2, runs 600 frames four times and prints time per
+frame and checksums.
+
+The checksums below belong to one particular save state:
+`/sdcard/retro_metro/saves/gba/<rom name>.state2`, made in *Spyro* with the
+original BIOS. It is not in the repository. A slot-2 state from another scene
+or game gives other checksums. To start a new reference:
+
+1. Save in slot 2 at a demanding scene.
+2. Run the unchanged firmware's benchmark once.
+3. Use its values as the reference for later changes.
 
 - Round 1 draws every third frame, as the game does in slow scenes.
 - Round 2 draws every frame, as at full speed.
@@ -82,8 +92,10 @@ A direct-threaded basic-block cache
 block is decoded once into handler/argument pairs and replayed from then
 on, skipping fetch, decode and the per-instruction pipeline bookkeeping of
 the interpreter. Hot Thumb pairs are fused into single handlers (compare +
-branch, shift pairs that sign- or zero-extend). Events are still checked
-after every instruction, so event timing matches the interpreter.
+branch, shift pairs that sign- or zero-extend). Events are checked after
+every handler, so after every instruction except inside a fused pair: an
+event due between the two instructions runs after both (see
+[Known deviations](#known-deviations)).
 
 - **Table and pool in PSRAM** (ea332f7). 32768 instruction slots and
   8192 sets; this frees about 22 KB of internal RAM. The working set stays
@@ -103,10 +115,13 @@ after every instruction, so event timing matches the interpreter.
 - **Builder out of line, in upper RAM** (a679f77). Builds are rare now,
   and IRAM is full (see [Constraints](#constraints)).
 - **Code writes end the running block** (3de2576). A store to a page with
-  cached code sets `nextEvent = cycles`. The running block, or the native
-  mixer loop, stops after that instruction, and dispatch checks the page
-  generation before the next one. The event check that follows only
-  rebases the cycle counter.
+  cached code sets `nextEvent = cycles`.
+  - A block stops after that instruction, and dispatch checks the page
+    generation before the next one.
+  - The native mixer stops at its next event check, two guest instructions
+    later (`subs r8` and the loop branch), before it runs the loop body
+    again.
+  - The event check that follows only rebases the cycle counter.
 - **No branch bookkeeping outside branches** (a679f77). `setActiveRegion()`
   also resets the ROM prefetch-buffer state and drives idle-loop
   detection. The block builder and the prefetch sync at block exit called
@@ -274,12 +289,16 @@ The gains below are estimates from the profile, not measurements.
 | 7 | **More Thumb fusions**: frequent pairs in the hot ROM blocks (load + add, compare + branch variants) | 1–3 % | low per pattern | every fused handler must reproduce flags and cycles exactly |
 | 8 | **Smaller block headers** (12 → 8 bytes) or a smaller table | 0.5–1.5 % | low | fewer data-cache misses on dispatch |
 | 9 | **Native translation of game-specific hot loops** (e.g. the IWRAM loop at `0x03005710`) | up to 4 % in Spyro | medium | helps one game only; the mixer is worth it because most games share it |
-| 10 | **Dynamic recompiler (JIT)**: generate RISC-V code per block | large (2× or more for the block share) | very high | `SelfTest/jit_spike` shows it is feasible: generated code runs at full speed, and publishing costs about 7 µs per cache line or 12 µs per 16 KB. It needs internal RAM, which is scarce |
+| 10 | **Dynamic recompiler (JIT)**: generate RISC-V code per block | large (2× or more for the block share) | very high | `SelfTest/jit_spike` shows it is feasible: generated code runs at full speed. Publishing code costs about 7 µs for a single cache line and about 12 µs for a whole 16 KiB batch at once, so blocks should be published in batches. It needs internal RAM, which is scarce |
 
 Already tried, no gain: native `CpuSet` fill loop, waking the render task
 every 8 lines instead of per frame, `-Os` for the core (slower).
 
 ## Known deviations
+
+- **Fused Thumb pairs.** Compare + branch and the two extension shifts each
+  run as one handler. An event that falls due after the first instruction
+  of a pair is processed only after the second. Event times stay exact.
 
 - **Native mixer and event order** (PR review point 137). The native mixer
   checks events only on backward branches. An event that falls due inside
@@ -302,8 +321,10 @@ every 8 lines instead of per frame, `-Os` for the core (slower).
   without emptying the instruction cache (`RetroMetro/iram_limit.ld` checks
   this at link time). Less than 1 KB is left; new hot code goes to upper
   RAM with `MGBA_HOT_HIGH`.
-- **Internal heap.** About 31 KB stays free while a GBA game runs. IWRAM
-  (32 KB) must stay in internal RAM; the largest free block is 38 KB.
+- **Internal heap.** IWRAM (32 KB) must stay in internal RAM. When a game
+  starts, the largest free internal block before IWRAM is allocated is
+  38 KB. While the game runs, about 31 KB of internal heap stays free, but
+  not as one 38 KB block.
 - **PSRAM.** Plenty of space (14 MB free), but every access that misses the
   caches costs about 24 host cycles or more.
 - **Power.** Without its own power supply the board browns out under load,
