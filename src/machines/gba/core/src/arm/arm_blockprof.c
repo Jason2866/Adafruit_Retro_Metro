@@ -12,7 +12,7 @@
 #include <string.h>
 
 #define BP_SLOTS   8192u  // blocks the table can hold, a power of two
-#define BP_SETS    512u   // as BC_SETS in arm_blockcache.c
+#define BP_SETS    512u   // a power of two; block cache sets map onto it
 #define BP_TOP     40u
 #define BP_WINDOW  30000000LL  // us
 
@@ -20,7 +20,7 @@ struct ARMBlockProfState g_bp;
 
 static ARMBlockProfEntry* s_table;     // PSRAM
 static ARMBlockProfEntry s_overflow;   // takes everything once the table is full
-static ARMBlockProfEntry* s_recent[BP_SETS];  // the last block of each cache set: skips the hash
+static ARMBlockProfEntry* s_recent[BP_SETS];  // the last block of each group of cache sets: skips the hash
 static uint32_t s_used, s_frames, s_window;
 static int64_t s_started;
 
@@ -57,6 +57,7 @@ bool ARMBlockProfInit(void) {
 }
 
 IRAM_ATTR ARMBlockProfEntry* ARMBlockProfFind(uint32_t tag, uint32_t set) {
+	set &= BP_SETS - 1u;
 	ARMBlockProfEntry* e = s_recent[set];
 	if (e && e->tag == tag) {
 		return e;

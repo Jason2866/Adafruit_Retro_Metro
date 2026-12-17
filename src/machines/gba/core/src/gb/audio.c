@@ -584,7 +584,7 @@ static unsigned _noiseRunGBA(unsigned* lfsr, bool power, int32_t n) {
 	return lsb;
 }
 
-void GBAudioRun(struct GBAudio* audio, int32_t timestamp, int channels) {
+MGBA_HOT_HIGH void GBAudioRun(struct GBAudio* audio, int32_t timestamp, int channels) {
 	if (!audio->enable) {
 		return;
 	}
@@ -852,7 +852,7 @@ void GBAudioUpdateFrame(struct GBAudio* audio) {
 	}
 }
 
-void GBAudioSamplePSG(struct GBAudio* audio, int16_t* left, int16_t* right) {
+MGBA_HOT_HIGH void GBAudioSamplePSG(struct GBAudio* audio, int16_t* left, int16_t* right) {
 	int dcOffset = audio->style == GB_AUDIO_GBA ? 0 : -0x8;
 	int sampleLeft = dcOffset;
 	int sampleRight = dcOffset;

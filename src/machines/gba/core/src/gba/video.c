@@ -256,7 +256,7 @@ uint16_t GBAVideoWriteDISPSTAT(struct GBAVideo* video, uint16_t value) {
 	return dispstat;
 }
 
-static unsigned _calculateStallMask(struct GBA* gba, unsigned dispcnt) {
+MGBA_HOT_HIGH static unsigned _calculateStallMask(struct GBA* gba, unsigned dispcnt) {
 	unsigned mask = 0;
 
 	if (GBARegisterDISPCNTIsForcedBlank(dispcnt)) {

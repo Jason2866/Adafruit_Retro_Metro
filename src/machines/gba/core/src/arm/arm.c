@@ -50,7 +50,7 @@ static inline IRAM_ATTR bool rom_cache_validate_captured_instruction(struct ARMC
 #define MGBA_ROM_CACHE_CHECK_PC(cpu) ((void)0)
 #endif
 
-void ARMSetPrivilegeMode(struct ARMCore* cpu, enum PrivilegeMode mode) {
+MGBA_HOT_HIGH void ARMSetPrivilegeMode(struct ARMCore* cpu, enum PrivilegeMode mode) {
 	if (mode == cpu->privilegeMode) {
 		// Not switching modes after all
 		return;
@@ -187,7 +187,7 @@ void ARMRaiseIRQ(struct ARMCore* cpu) {
 	cpu->halted = 0;
 }
 
-void ARMRaiseSWI(struct ARMCore* cpu) {
+MGBA_HOT_HIGH void ARMRaiseSWI(struct ARMCore* cpu) {
 	union PSR cpsr = cpu->cpsr;
 	int instructionWidth;
 	if (cpu->executionMode == MODE_THUMB) {

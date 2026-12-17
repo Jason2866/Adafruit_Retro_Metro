@@ -332,6 +332,30 @@ static void _analyzeForIdleLoop(struct GBA* gba, struct ARMCore* cpu, uint32_t a
 	}
 }
 
+// Runs on every branch. The common case (same region, no idle loop work)
+// stays in GBASetActiveRegion without a stack frame; the rest is out of line.
+static void __attribute__((noinline)) _GBAIdleLoopStep(struct GBA* gba, struct ARMCore* cpu, uint32_t address) {
+	switch (gba->idleDetectionStep) {
+	case 0:
+		memcpy(gba->cachedRegisters, cpu->gprs, sizeof(gba->cachedRegisters));
+		++gba->idleDetectionStep;
+		break;
+	case 1:
+		if (memcmp(gba->cachedRegisters, cpu->gprs, sizeof(gba->cachedRegisters))) {
+			gba->idleDetectionStep = -1;
+			++gba->idleDetectionFailures;
+			if (gba->idleDetectionFailures > IDLE_LOOP_THRESHOLD) {
+				gba->idleOptimization = IDLE_LOOP_IGNORE;
+			}
+			break;
+		}
+		_analyzeForIdleLoop(gba, cpu, address);
+		break;
+	}
+}
+
+static MGBA_HOT void _GBASwitchRegion(struct ARMCore* cpu, uint32_t address, bool prefetchOnly, int newRegion);
+
 static void GBASetActiveRegion(struct ARMCore* cpu, uint32_t address, bool prefetchOnly) {
 	struct GBA* gba = (struct GBA*) cpu->master;
 	struct GBAMemory* memory = &gba->memory;
@@ -347,22 +371,8 @@ static void GBASetActiveRegion(struct ARMCore* cpu, uint32_t address, bool prefe
 			}
 		} else if (gba->idleOptimization >= IDLE_LOOP_DETECT && newRegion == memory->activeRegion) {
 			if (address == gba->lastJump) {
-				switch (gba->idleDetectionStep) {
-				case 0:
-					memcpy(gba->cachedRegisters, cpu->gprs, sizeof(gba->cachedRegisters));
-					++gba->idleDetectionStep;
-					break;
-				case 1:
-					if (memcmp(gba->cachedRegisters, cpu->gprs, sizeof(gba->cachedRegisters))) {
-						gba->idleDetectionStep = -1;
-						++gba->idleDetectionFailures;
-						if (gba->idleDetectionFailures > IDLE_LOOP_THRESHOLD) {
-							gba->idleOptimization = IDLE_LOOP_IGNORE;
-						}
-						break;
-					}
-					_analyzeForIdleLoop(gba, cpu, address);
-					break;
+				if ((unsigned) gba->idleDetectionStep <= 1) {
+					_GBAIdleLoopStep(gba, cpu, address);
 				}
 			} else {
 				gba->idleDetectionStep = 0;
@@ -393,6 +403,12 @@ static void GBASetActiveRegion(struct ARMCore* cpu, uint32_t address, bool prefe
 		}
 #endif
 	}
+	_GBASwitchRegion(cpu, address, prefetchOnly, newRegion);
+}
+
+static MGBA_HOT void __attribute__((noinline)) _GBASwitchRegion(struct ARMCore* cpu, uint32_t address, bool prefetchOnly, int newRegion) {
+	struct GBA* gba = (struct GBA*) cpu->master;
+	struct GBAMemory* memory = &gba->memory;
 
 	if (memory->activeRegion == GBA_REGION_BIOS) {
 		memory->biosPrefetch = cpu->prefetch[1];

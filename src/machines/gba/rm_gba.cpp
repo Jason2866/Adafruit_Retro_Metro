@@ -120,7 +120,7 @@ void audio_rate_changed(struct mAVStream *, unsigned rate) {
   if (rate > 0) s_in_rate = rate;
 }
 
-void audio_post_buffer(struct mAVStream *, struct mAudioBuffer *buf) {
+MGBA_HOT_HIGH void audio_post_buffer(struct mAVStream *, struct mAudioBuffer *buf) {
   if (!buf || !s_audio_buf) return;
   int16_t tmp[512 * 2];
   while (mAudioBufferAvailable(buf) > 0) {

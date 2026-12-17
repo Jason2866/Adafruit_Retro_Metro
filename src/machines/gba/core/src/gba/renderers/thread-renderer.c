@@ -361,7 +361,7 @@ static void GBAVideoThreadRendererWriteOAM(struct GBAVideoRenderer* renderer, ui
 	_push2(r, CMD(CMD_OAM, oam), r->d.oam->raw[oam]);
 }
 
-static void GBAVideoThreadRendererDrawScanline(struct GBAVideoRenderer* renderer, int y) {
+MGBA_HOT_HIGH static void GBAVideoThreadRendererDrawScanline(struct GBAVideoRenderer* renderer, int y) {
 	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*) renderer;
 	if (r->anyDirty) {
 		_flushVRAM(r);

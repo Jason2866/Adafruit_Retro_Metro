@@ -137,7 +137,7 @@ size_t mCircleBufferWrite(struct mCircleBuffer* buffer, const void* input, size_
 	return length;
 }
 
-size_t mCircleBufferWriteForce(struct mCircleBuffer* buffer, const void* input, size_t length) {
+MGBA_HOT_HIGH size_t mCircleBufferWriteForce(struct mCircleBuffer* buffer, const void* input, size_t length) {
 	if (length > buffer->capacity) {
 		input = (const void*) ((uintptr_t) input + length - buffer->capacity);
 		length = buffer->capacity;

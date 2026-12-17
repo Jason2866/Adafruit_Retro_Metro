@@ -873,7 +873,7 @@ static void _GBACoreReset(struct mCore* core) {
 	mTimingInterrupt(&gba->timing);
 }
 
-static void _GBACoreRunFrame(struct mCore* core) {
+MGBA_HOT_HIGH static void _GBACoreRunFrame(struct mCore* core) {
 	struct GBA* gba = core->board;
 	uint32_t frameCounter = gba->video.frameCounter;
 	uint32_t startCycle = mTimingCurrentTime(&gba->timing);

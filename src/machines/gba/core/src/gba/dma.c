@@ -67,7 +67,7 @@ static bool _isValidDMADAD(int dma, uint32_t address) {
 	return dma == 3 || address < GBA_BASE_ROM0;
 }
 
-uint32_t GBADMAWriteSAD(struct GBA* gba, int dma, uint32_t address) {
+MGBA_HOT_HIGH uint32_t GBADMAWriteSAD(struct GBA* gba, int dma, uint32_t address) {
 	struct GBAMemory* memory = &gba->memory;
 	if (!_isValidDMASAD(dma, address)) {
 		mLOG(GBA_DMA, GAME_ERROR, "Invalid DMA source address: 0x%08X", address);
@@ -100,7 +100,7 @@ void GBADMAReload(struct GBA* gba, int dma) {
 	}
 }
 
-uint16_t GBADMAWriteCNT_HI(struct GBA* gba, int dma, uint16_t control) {
+MGBA_HOT_HIGH uint16_t GBADMAWriteCNT_HI(struct GBA* gba, int dma, uint16_t control) {
 	struct GBAMemory* memory = &gba->memory;
 	struct GBADMA* currentDma = &memory->dma[dma];
 	int wasEnabled = GBADMARegisterIsEnable(currentDma->reg);
