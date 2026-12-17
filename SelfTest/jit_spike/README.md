@@ -106,6 +106,6 @@ memory accesses.
 - How fast translated code would be in general: one loop is not a game, and
   Thumb code in ROM was not tried.
 - Whether enough internal RAM is left in the console firmware.
-  GBA_PERFORMANCE.md puts the free amount at about 118 KiB; the launcher
-  logged 87 KB free on 2026-12-16. The figure this
+  The launcher logged 87 KB free on 2026-12-16; while a GBA game runs
+  about 31 KB stay free (GBA_PERFORMANCE.md). The figure this
   test prints is for a nearly empty application.

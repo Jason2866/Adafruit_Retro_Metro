@@ -1,135 +1,310 @@
-# GBA (mGBA) performance on ESP32-P4 — findings and recommendations
+# GBA (mGBA) performance on ESP32-P4
 
-Work done on branch `profiler_gba`. Test game: *Spyro: Season of Ice* (GBA,
-SD-streamed, real BIOS) on the Retro Metro ESP32-P4.
+What was changed on branch `profiler_gba` to speed up the Game Boy Advance
+emulator, what each change did, where the time goes now, and what is left to
+optimize.
 
-## Summary of changes
+Hardware: ESP32-P4 Function EV Board, chip rev v0.1, 360 MHz, PSRAM at
+160 MHz, ESP-IDF 6.1. Test game: *Spyro: Season of Ice*, real BIOS.
 
-### Kept (performance fixes)
+## How it is measured
 
-- **Presentation-aligned frame skipping** (`src/game/rm_game.cpp`,
-  `src/machines/gba/core/src/gba/core.c`, `src/machines/gba/rm_gba.cpp`)
-  - `rm_game_tick()` already knew which emulated frame would be presented
-    (the last one of each tick batch), but `opts.frameskip` is a
-    render-every-Nth rate whose phase drifts — it rasterized roughly half of
-    all frames, including catch-up frames that are never shown.
-  - New `GBACoreSkipFrameDraw(core, skip)` sets `GBAVideo.frameskipCounter`
-    directly for exactly the next frame; `gba_skip_video()` calls it instead
-    of toggling `opts.frameskip`. Only presented frames are rasterized now
-    (`rendered ≈ shown` was confirmed in logs before the profiler was
-    removed).
-- **DMA fast path** (`src/machines/gba/core/src/gba/dma.c`)
-  - `GBADMAService()` runs once per transferred unit (every 2/4 bytes) and its
-    tail re-scanned all 4 channels plus called `GBADMAUpdate()` (another
-    4-channel rescan + timing deschedule/schedule) — thousands of times per
-    frame on FIFO-heavy games.
-  - When the serving channel still has units queued and no other channel is
-    pending, `dmaEvent` is now rescheduled directly at `info->when`, skipping
-    both scans. Measured: the per-unit tail (`upd`) dropped from ~3–4.6% to
-    ~1.9–2.7% of core work; total DMA share ~8–11% → ~6.4–9.3%.
-- **Frame-pacing diagnostics** (`rm_game_frame_stats()` in
-  `src/game/rm_game.{h,cpp}`, logged in `RetroMetro/main.cpp`)
-  - `game:` log line now reports catch-up frames, presenter skips, pacing
-    skips, and game-task run/idle time. Two integer counters per tick — no
-    timers, no measurable cost.
+**Benchmark** (`pio run -e esp32_p4_ev_bench`): loads save slot 2, runs 600
+frames four times and prints time per frame and checksums.
 
-### Removed again (cycle profiler)
+- Round 1 draws every third frame, as the game does in slow scenes.
+- Round 2 draws every frame, as at full speed.
+- Rounds 0 and 3 are warm-up and sampling-profiler runs.
 
-A full cycle-count profiler (`gba_prof.h/.c`, `GBA_PROF_*` buckets) was built
-and used for the measurements below, then **removed completely** because the
-instrumentation (~6 `mcycle` CSR reads per emulated instruction plus timed
-interpreter variants) cost ~15–25% and disturbed audio. All of it is gone:
-buckets, timed `ARMStep`/`ThumbStep` variants, memory-access wrapper layer,
-per-event timers, fetch-path counters, the in-game "GBA profiler" menu row,
-and the L+R+X+Y button combo. Verified: no `gba_prof` symbols remain in
-`firmware.elf`.
+A GBA frame lasts 16.74 ms (59.73 Hz). Below that, the scene runs at full
+speed.
 
-## Profiling findings (measured with the profiler, now removed)
+**Checksums** catch any change in emulation results:
 
-Steady state, Spyro, profiler ON (numbers inflated ~15–25% by instrumentation
-themselves — true shares are somewhat lower, especially fetch/dispatch):
+| checksum | covers | current value |
+| --- | --- | --- |
+| machine | hash of a save state after 600 frames | `41982fc0` |
+| picture | hash of the last frame | `2c629e6a` |
+| sound | hash of all audio output | `b71d32ec` |
+| after 2 resets | picture after two resets (renderer down and up) | `1a87dfb9` |
 
-| bucket | ~share of core work | notes |
-|---|---|---|
-| handlers | ~26–28% | interpreter instruction bodies — the biggest single cost |
-| events | ~27–31% | timers/DMA/video/audio event pump |
-| ├ audio | ~5–6% | sample event + `audio_post_buffer` |
-| ├ render | ~9–12% | software scanline drawing (already minimized) |
-| ├ dma | ~6–9% | after fast path; was ~8–11% |
-| └ other | ~5% | timers, SIO, `mTimingTick` overhead |
-| fetch | ~15–17% | prefetch bookkeeping + checks + the load itself |
-| ├ prefetch-load | ~7–8% | the actual `LOAD_32`/`LOAD_16` |
-| dispatch | ~6–8% | PC/prefetch advance, condition check, decode lookup |
-| mem | ~12–14% | data load/store/multiple accesses |
+A speed change must leave all four unchanged. The sound value changed once
+on purpose, in a679f77 (see [Block cache](#block-cache)).
+
+These checksums come from the block-cache build. They are not the same as a
+pure interpreter build (`-DMGBA_DISABLE_BLOCKCACHE=1`), which gives machine
+`c17121a0` and sound `fbe8baec`; see [Known deviations](#known-deviations).
+
+**Block profiler**: build with
+`PLATFORMIO_BUILD_FLAGS=-DMGBA_BLOCK_PROFILE=1 pio run -e esp32_p4_ev_bench`, or
+use the `esp32_p4_ev_blockprof` env. Every 30 s it prints:
+
+- the shares of block execution, timing events and block builds;
+- why blocks were built;
+- per-event costs;
+- the hottest blocks with their opcodes.
+
+The bench build also has a sampling profiler (`BH` lines in round 3) that
+maps host PCs to firmware symbols.
+
+## Results
+
+| step (commit) | every 3rd frame drawn | every frame drawn |
+| --- | --- | --- |
+| before this work | 20.66 ms (benchmark of that time) | — |
+| block cache in PSRAM, batched DMA, native mixer, no save-restore calls (ea332f7) | 16.35 ms | — |
+| drawing on the other core (b5abcf2) | 16.4 → 13.5 ms | 19.8 → 15.0 ms |
+| noise channel with tables (1d09a10) | 13.48 → 13.35 ms | — |
+| hot code in upper internal RAM, lighter branch path (98414a0) | 13.24 → 12.98 ms | 14.75 → 14.42 ms |
+| native BIOS division (d6e1cca) | 12.98 → 12.79 ms | 14.42 → 14.24 ms |
+| PR review fixes (3de2576) | 12.82 ms | 14.30 ms |
+| block cache: per-page invalidation, two-way sets (a679f77) | **12.67 ms** | **14.10 ms** |
+
+The benchmark scene now runs faster than real time in both modes. That
+holds for this scene only. In the game, the main core also presents frames
+(about 6.3 ms per shown frame) and runs Wi-Fi and input. Heavier scenes can
+still drop below 60 emulated frames per second.
+
+Reference points from today's firmware:
+
+| build | every 3rd frame drawn |
+| --- | --- |
+| pure interpreter, no block cache | 19.71 ms |
+| block cache, no native mixer | 17.41 ms |
+| block cache with native mixer (default) | 12.67 ms |
+
+## Changes and their effects
+
+### Block cache
+
+A direct-threaded basic-block cache
+([arm_blockcache.c](src/machines/gba/core/src/arm/arm_blockcache.c)). A
+block is decoded once into handler/argument pairs and replayed from then
+on, skipping fetch, decode and the per-instruction pipeline bookkeeping of
+the interpreter. Hot Thumb pairs are fused into single handlers (compare +
+branch, shift pairs that sign- or zero-extend). Events are still checked
+after every instruction, so event timing matches the interpreter.
+
+- **Table and pool in PSRAM** (ea332f7). 32768 instruction slots and
+  8192 sets; this frees about 22 KB of internal RAM. The working set stays
+  in the L1/L2 caches; a miss costs much less than decoding again.
+- **Per-page WRAM invalidation** (a679f77). Code in EWRAM/IWRAM can be
+  rewritten, so every 64-byte page holding cached code is marked.
+  - Before: a store to any marked page dropped every WRAM block, about
+    once per frame in Spyro, and about 53 blocks were rebuilt each time,
+    always identical.
+  - Now: each page has a 16-bit generation. A store bumps the generations
+    of that page and the two before it, since a block covers at most three
+    pages (the native mixer loop is 88 bytes). Only the blocks over that
+    page are dropped. When a generation wraps, the whole cache is flushed.
+- **Two blocks per set** (a679f77). The new block goes first and the old
+  one moves second. Conflict rebuilds dropped from 94k to 3.8k per 30 s,
+  and pool flushes (which rebuild everything) from 31 to 0.
+- **Builder out of line, in upper RAM** (a679f77). Builds are rare now,
+  and IRAM is full (see [Constraints](#constraints)).
+- **Code writes end the running block** (3de2576). A store to a page with
+  cached code sets `nextEvent = cycles`. The running block, or the native
+  mixer loop, stops after that instruction, and dispatch checks the page
+  generation before the next one. The event check that follows only
+  rebases the cycle counter.
+- **No branch bookkeeping outside branches** (a679f77). `setActiveRegion()`
+  also resets the ROM prefetch-buffer state and drives idle-loop
+  detection. The block builder and the prefetch sync at block exit called
+  it every time, which the interpreter never does at those points. Guest
+  timing therefore depended on when blocks were built or left: DMA3 timing
+  differed by 2 cycles between builds with different cache layouts, and so
+  did the sound. Now it is only called when the region really changes.
+  One-way and two-way tables give identical results, and the sound
+  checksum moved to `b71d32ec`.
+
+Effect, Spyro over 30 s:
+
+| | before a679f77 | after |
+| --- | --- | --- |
+| block builds | 257k (3.95 % of block executions) | 16k (0.25 %) |
+| time spent building | 3.6 % | 0.3 % |
+| rebuilds after WRAM invalidation | 88k | 2k |
+| conflict rebuilds | 94k | 3.8k |
+| pool flushes | 31 | 0 |
+
+### Native code for hot guest loops
+
+- **MP2K sound mixer**
+  ([arm_mixer_native.S](src/machines/gba/core/src/arm/arm_mixer_native.S),
+  ea332f7). The sample loop most GBA games copy to IWRAM, translated to
+  RISC-V by hand:
+  - guest registers in host registers;
+  - cycles counted exactly;
+  - fast paths for IWRAM/ROM accesses;
+  - an event check on each backward branch.
+
+  It runs wherever IWRAM holds exactly that loop. It brings by far the
+  largest single gain, 17.41 → 12.67 ms. Since 3de2576 it saves the cycle
+  count before calls into the core and reloads the next event time after
+  them.
+- **BIOS division** (`SWI 6`,
+  [arm_bios.c](src/machines/gba/core/src/arm/arm_bios.c), d6e1cca). The two
+  loops of the original BIOS's Div routine run natively, instruction by
+  instruction with exact cycles and event checks, and only if the BIOS
+  holds exactly those loops. Gain: 1.5 %.
+- **Original vs. built-in BIOS** (d6e1cca). *Game settings → Original GBA
+  BIOS* appears when a BIOS file is on the card. Off means mGBA's built-in
+  HLE BIOS, which runs SWIs as C code and is faster. A save state made with
+  one BIOS often does not load with the other; the console says so and
+  which way to switch.
+
+### Video
+
+- **Drawing on the other core** (b5abcf2,
+  [thread-renderer.c](src/machines/gba/core/src/gba/renderers/thread-renderer.c)).
+  - The emulator queues register, palette and OAM writes, scanlines and
+    the changed 256-byte VRAM chunks into a ring.
+  - A task on core 0 replays them into the unchanged software renderer.
+  - At most one frame is in flight, with three output buffers.
+  - It saved 4.8 ms per frame when every frame is drawn. Core 0 now draws
+    in 4.3 ms (every 3rd frame) or 8.6 ms (every frame), and the emulator
+    waits 0.00 ms for it.
+  - If the buffers or the task cannot be created, the emulator keeps the
+    plain software renderer (3de2576).
+- **Presentation-aligned frame skipping** (earlier work). Only frames that
+  will be shown are rasterized (`GBACoreSkipFrameDraw`).
+
+### Audio
+
+- **Noise channel with tables** (1d09a10). The LFSR steps up to eight at a
+  time through a 512-byte table. `GBAudioRun` went from 4.4 % to 3.8 %.
+- **Upstream noise bug fixed** (eb895a4). The 5-step batch counted six
+  bits and kept the first step's output instead of the last. Reported
+  upstream as mgba-emu/mgba#3946.
+- **Static noise tables**, no copying to the stack for every sample
+  (ea332f7).
+- **Resampler** ([gba_resample.h](src/machines/gba/gba_resample.h)). Each
+  output sample is the average of the input over its span. Since 3de2576
+  a change of input rate keeps the partial sample instead of dropping it,
+  with a test in `extras/tools/gba_resample_test`.
+
+### DMA
+
+- **Fast path and batching** (earlier work, ea332f7). When only one channel
+  is active, it is rescheduled directly instead of rescanning all four.
+  Transfers between plain memory run in batches while no other event is
+  due.
+- **Region crossings** (3de2576). After the first unit crosses a memory
+  region, the rest runs unit by unit, so the completion delay uses the last
+  unit's regions, as before batching.
+
+### Code placement and compiler
+
+- **`-mno-save-restore`** for the GBA core (ea332f7). Register save/restore
+  helper calls took about a tenth of the emulator's time.
+- **Hot code in upper internal RAM** (98414a0). `MGBA_HOT_HIGH` puts
+  functions into a `.dram1.*` section, which ESP-IDF places in the internal
+  RAM above the bootloader region, before data and heap. It covers sound,
+  timing, DMA and I/O registers, and 13 ARM handlers. The share of samples
+  in flash went from 23 % to 5 %. It costs about 9 KB of internal heap.
+- **Lighter branch path** (98414a0). `GBASetActiveRegion` runs on every
+  branch. The common case (same region, no idle-loop work) no longer sets up
+  a stack frame; region switches and idle-loop detection are out of line.
+- **PSRAM at 160 MHz instead of 200 MHz** (ea332f7). This is a reliability
+  fix, not a speed-up. At 200 MHz random cache lines were read wrong under
+  load (`SelfTest/psram_stress`). Sequential throughput is 16 % lower.
+
+### Correctness fixes from the PR #12 review (3de2576)
+
+None of these changed the benchmark checksums. Together they cost about
+0.3 % of speed.
+
+- Open-bus loads see the pipeline words the interpreter would have.
+- ROM patches (16 and 8 bit: debugger breakpoints, cheats) and Matrix
+  cartridge bank switches flush the block cache.
+- A store-multiple that runs past the end of a RAM region tells the cache
+  about the pages it really wrote, wrap included.
+- The HLE BIOS's `RegisterRamReset` tells the renderer what it cleared.
+- Block profiler: overflow builds are counted, and only handlers that ran.
+
+## Where the time goes now
+
+Block profiler, Spyro, 30 s window, after a679f77. The profiler build is
+slower than the bench build; the shares are what matter.
+
+| | share |
+| --- | --- |
+| executing blocks | 70.1 % |
+| ├ ROM, Thumb | 62.8 % of block time |
+| ├ IWRAM, ARM (mixer, interrupt handler, a fill loop) | 16.4 % |
+| ├ BIOS, ARM | 12.1 % |
+| ├ BIOS, Thumb | 6.2 % |
+| └ IWRAM, Thumb | 2.5 % |
+| timing events | 29.6 % |
+| ├ audio sample (274 per frame, ~2000 host cycles each) | 10.2 % |
+| ├ DMA (430 per frame, ~1040 cycles each) | 8.4 % |
+| ├ video (456 per frame) | 2.3 % |
+| ├ timer 0 (224 per frame) | 1.9 % |
+| └ frame sequencer, IRQ | 0.4 % |
+| building blocks | 0.3 % |
 
 Other measured facts:
 
-- **Emulated ≈ 15–23 fps, shown ≈ 7–10 fps.** The gap is pacing: the task is
-  CPU-saturated (~10 s run / ~0.1 s idle per 10 s log interval), chronically
-  ~300+ pacing skips per interval, so it never reaches the 60 fps the GBA
-  needs. Catch-up runs extra frames per tick but they aren't presented.
-- **Every instruction fetch is a PSRAM read.** EWRAM (256 KiB) and the ROM
-  cache pages both live in SPIRAM; ~60% of fetches are non-ROM (code copied
-  to WRAM — Spyro keeps a lot there). `prefetch-load` ≈ 24 host cycles/load,
-  i.e. PSRAM-with-cache-hit latency, not a pathological path.
-- **ROM-cache remap path is dead**: ~330 fetch-region remaps/frame
-  (~0.1–0.3 ms) — branches re-resolve via `ARMWritePC → setActiveRegion`,
-  sequential crossings are rare. Not worth optimizing.
-- **DMA volume**: ~2000–3500 `GBADMAService` units/frame, dominated by
-  channel 3 (~1200–2900, likely audio FIFO), ch0 ~300–600, ch1 ~55, ch2 0.
-- **`mem` bucket is mostly PSRAM-backed WRAM traffic** plus ROM-cache fills
-  when they occur (`romfill` ≈ 0% in steady state — the SD→PSRAM page cache
-  works).
+- About 220 host cycles per executed handler, and 43 host cycles per guest
+  cycle.
+- **Instruction cache**: 3.0 M host instructions per frame with 0.34 M L1
+  code misses (about 11 %). The handlers, the core and the hot sections are
+  spread over IRAM, upper RAM and flash, beyond the 16 KB L1 I-cache.
+- **Data cache**: 0.33 M L1 data misses per frame, 0.15 M of them also
+  missing L2. The block table (192 KB) and pool (256 KB) are in PSRAM, and
+  so are EWRAM and the ROM.
+- **BIOS**: the interrupt entry and exit (0x140–0x184) take about 6 % of
+  block time. `CpuSet` (SWI 0x0B, about 32 calls per frame) with its
+  dispatcher takes about 4 %, and Div (native) about 2 %.
+- The hottest single block is an IWRAM ARM loop at `0x03005710` (4.1 %),
+  a conditional store sequence the game runs about 120 times per frame.
 
-## Where the bottlenecks are
+## Remaining optimization opportunities
 
-1. **The interpreter itself** — handlers + fetch + dispatch + mem ≈ 60–70% of
-   core work is the mGBA ARM/Thumb interpreter loop. On a 360 MHz ESP32-P4
-   this caps emulation around ~20–25 GBA fps for this game. **Only a JIT /
-   dynamic recompiler meaningfully attacks this** — the same conclusion mGBA
-   reached upstream (its dynarec is ARM-host only; a RISC-V dynarec would be
-   a large project).
-2. **Event pump overhead** — ~28–31%, of which render ~10% is already near
-   minimal (only presented frames rasterize), audio ~6%, DMA ~7% (post-fix),
-   and ~5% "other" is `mTimingTick` + timer bookkeeping per event.
-3. **PSRAM latency on fetches and WRAM accesses** — every instruction fetch
-   and most data accesses go through SPIRAM. Mitigations are bounded by the
-   ~118 KiB of free internal RAM: a small hot-code mirror (e.g. cache the
-   currently executing 8–16 KiB region in DIRAM and remap `activeRegion`)
-   could cut fetch latency, but WRAM-resident code (60% of fetches) would
-   need the mirror to follow execution — complexity vs. payoff is dubious.
-4. **Pacing, not just speed** — even at the current ~20 emulated fps the
-   shown rate (~8) suffers because the task never catches up. The skips are
-   a symptom of being ~3× too slow for 60 fps, not a bug.
+The gains below are estimates from the profile, not measurements.
 
-## What should be optimized (priority order)
+| # | opportunity | expected gain | effort | risk / notes |
+| --- | --- | --- | --- | --- |
+| 1 | **Cheaper audio sample event**: generate PSG samples in batches instead of 274 single events per frame, or speed up `GBAudioSamplePSG` | 3–5 % | medium | must stay bit-exact; the sound checksum shows it |
+| 2 | **Merge sound-FIFO DMA into the audio path**: FIFO refills run as DMA events (most of the 430 per frame); serving them without a timing event each | 2–4 % | medium | DMA timing and IRQ order must not change |
+| 3 | **Code layout for the I-cache**: place the hottest handlers, the run loop and the event code next to each other, ordered by profile (linker ordering or one hot section) | 2–5 % | low–medium | L1 code miss rate is 11 %; the IRAM limit restricts what can move |
+| 4 | **Block chaining**: a block remembers its successor (or both branch targets), skipping hash and lookup | 2–4 % | medium | needs to be undone when a block is dropped (WRAM generations, flushes) |
+| 5 | **Native BIOS interrupt path**: IRQ entry/exit (0x140–0x184) natively, like Div | 2–4 % (original BIOS only) | medium | only for the original BIOS; the HLE BIOS already avoids it |
+| 6 | **Native `CpuSet` copy**: a native fill was tried and gave nothing; copies were not tried | 0–2 % | low | the dispatcher around it costs as much as the copy |
+| 7 | **More Thumb fusions**: frequent pairs in the hot ROM blocks (load + add, compare + branch variants) | 1–3 % | low per pattern | every fused handler must reproduce flags and cycles exactly |
+| 8 | **Smaller block headers** (12 → 8 bytes) or a smaller table | 0.5–1.5 % | low | fewer data-cache misses on dispatch |
+| 9 | **Native translation of game-specific hot loops** (e.g. the IWRAM loop at `0x03005710`) | up to 4 % in Spyro | medium | helps one game only; the mixer is worth it because most games share it |
+| 10 | **Dynamic recompiler (JIT)**: generate RISC-V code per block | large (2× or more for the block share) | very high | `SelfTest/jit_spike` shows it is feasible: generated code runs at full speed, and publishing costs about 7 µs per cache line or 12 µs per 16 KB. It needs internal RAM, which is scarce |
 
-1. **Accept the interpreter ceiling or pursue a JIT.** Nothing short of a
-   dynarec gets Spyro-class GBA games to full speed. If 8–10 shown fps is
-   tolerable for the target use, stop here — the remaining wins are small.
-2. **Audio event cost (~6%)**: `_sample` runs at the audio rate and does
-   mixing + resampling in `audio_post_buffer`. Batching or cheaper
-   resampling (the current per-sample linear interp in C) is a candidate,
-   but it's already a small slice.
-3. **`mTiming` event overhead (~5% "other" + parts of dma/audio)**: the
-   timing wheel is generic; a GBA-specific fast path for the hottest events
-   (audio sample, DMA, Hblank/Vblank) could shave a few percent.
-4. **Render (~10%)**: already reduced to presented frames only. Further
-   gains need a cheaper scanline path (e.g. dirty-rectangle tracking,
-   skipping fully-covered scanlines) — moderate effort, small payoff since
-   only ~1 in 3 emulated frames renders anyway.
-5. **Fetch/dispatch micro-opts (~8–10% recoverable at best)**: fuse the
-   window check into `check_pc`, skip `validate` when `activeMask` is known
-   good. Worth maybe 1–2 shown fps; do only if pursuing incremental wins.
-6. **WRAM placement**: moving hot WRAM regions (or the audio FIFO buffers)
-   into internal SRAM is impossible — EWRAM is fixed 256 KiB in SPIRAM by
-   the GBA memory map; only a cache/mirror scheme helps, see above.
+Already tried, no gain: native `CpuSet` fill loop, waking the render task
+every 8 lines instead of per frame, `-Os` for the core (slower).
 
-## Bottom line
+## Known deviations
 
-The emulator is interpreter-bound on this hardware. The cheap wins are
-already taken (presentation-aligned skipping, DMA fast path, ROM page cache).
-Remaining realistic upside without a JIT is on the order of 10–20% — enough
-to move shown fps from ~8 toward ~10, not to reach 60. If full-speed GBA is
-the goal, the project needs a RISC-V dynarec for the mGBA ARM core — a
-multi-week effort, and the only path that changes the answer.
+- **Native mixer and event order** (PR review point 137). The native mixer
+  checks events only on backward branches. An event that falls due inside
+  a loop iteration is processed a few instructions later than the
+  interpreter would. Event times stay exact, but the order relative to the
+  mixer's stores can differ: with and without the native mixer the sound
+  checksum differs (`b71d32ec` vs. `5282713e`). Exact behavior would need
+  exits at every instruction where an event can fall due, which costs much
+  of the mixer's gain.
+- **Block cache vs. pure interpreter.** Even without the native mixer the
+  final machine state differs from the interpreter's (`41982fc0` vs.
+  `c17121a0`). The cause is not found yet. Since a679f77 the result no
+  longer depends on the cache organization, which narrows the search to a
+  systematic difference in handlers or exits.
+
+## Constraints
+
+- **IRAM limit.** Code in internal RAM must end below `0x4ff28ed0`. The
+  ESP32-P4 rev < 3 bootloader runs code there, and ESP-IDF starts the app
+  without emptying the instruction cache (`RetroMetro/iram_limit.ld` checks
+  this at link time). Less than 1 KB is left; new hot code goes to upper
+  RAM with `MGBA_HOT_HIGH`.
+- **Internal heap.** About 31 KB stays free while a GBA game runs. IWRAM
+  (32 KB) must stay in internal RAM; the largest free block is 38 KB.
+- **PSRAM.** Plenty of space (14 MB free), but every access that misses the
+  caches costs about 24 host cycles or more.
+- **Power.** Without its own power supply the board browns out under load,
+  and the gamepad and Wi-Fi drop (see README).
