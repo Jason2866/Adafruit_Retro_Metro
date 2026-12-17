@@ -569,24 +569,16 @@ static unsigned _noiseRunGBA(unsigned* lfsr, bool power, int32_t n) {
 			lsb = _noiseStep(&L, 0x4040);
 		}
 	} else {
-		// GBAudioRun goes in batches of five, then single steps. Its last
-		// batch or the single steps after it set the bit: the last bit of
-		// the single steps, the first of the batch. The steps before only
-		// move the LFSR. The first k < 8 of 8 table bits are those of k steps.
-		int32_t r = n % 5;
-		int32_t k = r ? r : 5;
+		// Whole tables of 8 steps, then the last k <= 8 steps; the first k
+		// table bits are those of k steps, the bit kept is that of the last.
+		int32_t k = n & 7 ? n & 7 : 8;
 		int32_t m = n - k;
 		for (; m >= 8; m -= 8) {
 			L = ((L >> 8) & 0x7F) | ((unsigned) _noise15Out8[L & 0x1FF] << 7);
 		}
-		unsigned out;
-		if (m) {
-			out = _noise15Out8[L & 0x1FF];
-			L = (L >> m) | ((out & ((1u << m) - 1)) << (15 - m));
-		}
-		out = _noise15Out8[L & 0x1FF];
+		unsigned out = _noise15Out8[L & 0x1FF];
 		L = (L >> k) | ((out & ((1u << k) - 1)) << (15 - k));
-		lsb = r ? (out >> (r - 1)) & 1 : out & 1;
+		lsb = (out >> (k - 1)) & 1;
 	}
 	*lfsr = L;
 	return lsb;
@@ -704,8 +696,8 @@ void GBAudioRun(struct GBAudio* audio, int32_t timestamp, int channels) {
 			0x1b, 0x1a, 0x18, 0x19, 0x1d, 0x1c, 0x1e, 0x1f
 		};
 		static const uint16_t noisePopulationTable[0x40] = {
-			6, 5, 4, 5, 4, 3, 4, 5, 4, 3, 2, 3, 4, 3, 4, 5,
-			4, 3, 2, 3, 2, 1, 2, 3, 4, 3, 2, 3, 4, 3, 4, 5,
+			5, 4, 3, 4, 3, 2, 3, 4, 3, 2, 1, 2, 3, 2, 3, 4,
+			3, 2, 1, 2, 1, 0, 1, 2, 3, 2, 1, 2, 3, 2, 3, 4,
 			4, 3, 2, 3, 2, 1, 2, 3, 2, 1, 0, 1, 2, 1, 2, 3,
 			4, 3, 2, 3, 2, 1, 2, 3, 4, 3, 2, 3, 4, 3, 4, 5
 		};
@@ -741,7 +733,10 @@ void GBAudioRun(struct GBAudio* audio, int32_t timestamp, int channels) {
 					samples += 5;
 					positiveSamples += noisePopulationTable[bits];
 				}
-				lsb = noiseMaskTable[bits] & 1;
+				// Bit j of the mask is the output of step j + 1: a batch of five
+				// counts bits 0-4 (table above) and ends on bit 4. Upstream mGBA
+				// counted all six bits and kept bit 0.
+				lsb = (noiseMaskTable[bits] >> 4) & 1;
 				coeff = 0x4000;
 			}
 			for (; last + cycles <= diff; last += cycles) {
