@@ -42,10 +42,12 @@ extern "C" {
 // core.c: set GBAVideo.frameskipCounter for exactly the next emulated frame
 // (1 = skip scanline drawing, 0 = draw). See gba_skip_video below.
 extern "C" void GBACoreSkipFrameDraw(struct mCore *core, int skip);
+extern "C" const void *GBACoreLatestFrame(struct mCore *core);
 }
 
 #ifdef ESP_PLATFORM
 extern "C" uint64_t g_gba_scanline_us;  // video-software.c: us spent drawing scanlines
+extern "C" uint64_t g_gba_thread_busy_us, g_gba_thread_wait_us;  // thread-renderer.c
 #endif
 
 namespace {
@@ -362,7 +364,23 @@ void gba_run_frame(void) {
 #endif
 }
 
-const uint16_t *gba_frame(void) { return s_fb; }
+// The frame just emulated: waits until the other core has drawn it.
+const uint16_t *gba_frame_exact(void) {
+  if (s_core) {
+    const void *pixels;
+    size_t stride;
+    s_core->getPixels(s_core, &pixels, &stride);
+  }
+  return s_fb;
+}
+
+// The newest finished frame. With the renderer on the other core that can be
+// the one before the frame just emulated; it doesn't wait for it.
+const uint16_t *gba_frame(void) {
+  if (!s_core) return s_fb;
+  if (const void *latest = GBACoreLatestFrame(s_core)) return (const uint16_t *)latest;
+  return gba_frame_exact();
+}
 
 uint32_t gba_audio(int16_t *out, uint32_t cap) {
   if (!s_audio_buf) return 0;
@@ -501,8 +519,11 @@ void bh_report() {
 }
 
 void bench_run(void) {
-  const unsigned FRAMES = 600, DRAW_EVERY = 3;  // in the slow scene about every third is shown
+  const unsigned FRAMES = 600;
   for (unsigned round = 0; round < 4; round++) {
+    // In the slow scene about every third frame is shown; round 2 draws them
+    // all, as at full speed.
+    const unsigned DRAW_EVERY = round == 2 ? 1 : 3;
     if (round == 3) bh_start();  // the other rounds' times are without it
     if (!gba_state_load(s_bench_state)) {
       printf("bench: can't load %s\n", s_bench_state);
@@ -516,6 +537,7 @@ void bench_run(void) {
     int64_t busy = 0;
     uint32_t worst = 0;
     uint64_t c[9] = {};
+    uint64_t wait0 = g_gba_thread_wait_us, busy0 = g_gba_thread_busy_us;
     for (unsigned f = 0; f < FRAMES; f++) {
       GBACoreSkipFrameDraw(s_core, f % DRAW_EVERY != DRAW_EVERY - 1);
       s_audio_len = 0;
@@ -523,6 +545,7 @@ void bench_run(void) {
       BenchCounters b = bench_counters();
       int64_t t0 = esp_timer_get_time();
       s_core->runFrame(s_core);
+      if (f % DRAW_EVERY == DRAW_EVERY - 1) gba_frame();  // as the game loop does before it presents
       uint32_t us = (uint32_t)(esp_timer_get_time() - t0);
       BenchCounters e = bench_counters();
       for (int i = 0; i < 9; i++) c[i] += ((uint32_t *)&e)[i] - ((uint32_t *)&b)[i];
@@ -542,14 +565,23 @@ void bench_run(void) {
     printf("bench: round %u, %u frames: %.2f ms/frame (worst %.2f), of it drawing %.2f; "
            "machine %08lx picture %08lx sound %08lx\n",
            round, FRAMES, busy / 1000.0 / FRAMES, worst / 1000.0, (g_gba_scanline_us - r0) / 1000.0 / FRAMES,
-           (unsigned long)machine, (unsigned long)fnv1a(2166136261u, s_fb, (size_t)GBA_W * GBA_H * 2),
+           (unsigned long)machine, (unsigned long)fnv1a(2166136261u, gba_frame_exact(), (size_t)GBA_W * GBA_H * 2),
            (unsigned long)sound);
+    printf("bench: waiting for the other core %.2f ms/frame, it drew %.2f ms/frame\n",
+           (g_gba_thread_wait_us - wait0) / 1000.0 / FRAMES, (g_gba_thread_busy_us - busy0) / 1000.0 / FRAMES);
     printf("bench: per frame, thousands: instructions %.0f; L1 code hit %.0f miss %.1f, data hit %.0f miss %.1f; "
            "L2 code hit %.1f miss %.2f, data hit %.1f miss %.2f\n",
            c[8] / 1e3 / FRAMES, c[0] / 1e3 / FRAMES, c[1] / 1e3 / FRAMES, c[2] / 1e3 / FRAMES, c[3] / 1e3 / FRAMES,
            c[4] / 1e3 / FRAMES, c[5] / 1e3 / FRAMES, c[6] / 1e3 / FRAMES, c[7] / 1e3 / FRAMES);
   }
   bh_report();
+  // A reset takes the renderer down and up again (deinit, init).
+  for (int i = 0; i < 2; i++) {
+    s_core->reset(s_core);
+    for (int f = 0; f < 30; f++) s_core->runFrame(s_core);
+  }
+  printf("bench: after 2 resets picture %08lx\n",
+         (unsigned long)fnv1a(2166136261u, gba_frame_exact(), (size_t)GBA_W * GBA_H * 2));
 }
 #endif
 
