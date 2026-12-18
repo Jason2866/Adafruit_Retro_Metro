@@ -289,10 +289,106 @@ The gains below are estimates from the profile, not measurements.
 | 7 | **More Thumb fusions**: frequent pairs in the hot ROM blocks (load + add, compare + branch variants) | 1–3 % | low per pattern | every fused handler must reproduce flags and cycles exactly |
 | 8 | **Smaller block headers** (12 → 8 bytes) or a smaller table | 0.5–1.5 % | low | fewer data-cache misses on dispatch |
 | 9 | **Native translation of game-specific hot loops** (e.g. the IWRAM loop at `0x03005710`) | up to 4 % in Spyro | medium | helps one game only; the mixer is worth it because most games share it |
-| 10 | **Dynamic recompiler (JIT)**: generate RISC-V code per block | large (2× or more for the block share) | very high | `SelfTest/jit_spike` shows it is feasible: generated code runs at full speed. Publishing code costs about 7 µs for a single cache line and about 12 µs for a whole 16 KiB batch at once, so blocks should be published in batches. It needs internal RAM, which is scarce |
+| 10 | **Dynamic recompiler (JIT)**: generate RISC-V code per block | large (2× or more for the block share) | very high | `SelfTest/jit_spike` shows it is feasible: generated code runs at full speed. Publishing code costs about 7 µs for a single cache line and about 12 µs for a whole 16 KiB batch at once, so blocks should be published in batches. It needs space for generated code: see [JIT and internal RAM](#jit-and-internal-ram) |
 
 Already tried, no gain: native `CpuSet` fill loop, waking the render task
 every 8 lines instead of per frame, `-Os` for the core (slower).
+
+## JIT and internal RAM
+
+Other games take about 30 ms per frame, so they need 1.8× overall to reach
+16.74 ms. This section works out whether a JIT can deliver that within the
+memory the firmware has. Figures marked *assumed* are estimates, not
+measurements.
+
+**Speed-up the JIT must reach.** Assume the 30 ms games split their time like
+Spyro: 70 % blocks (21 ms) and 30 % events (9 ms). The JIT speeds up blocks by
+a factor k and leaves events alone.
+
+| goal | needs | k with today's events | k if #1 and #2 save 2 ms of events |
+| --- | --- | --- | --- |
+| benchmark at 16.74 ms | blocks ≤ 7.7 ms | **2.7×** | 2.2× |
+| in game (presenting costs about 2.1 ms per emulated frame) | blocks ≤ 5.6 ms | **3.7×** | 2.8× |
+
+These factors apply to *all* block time, not just a hot subset. Before
+building anything, run the block profiler on one or two of the 30 ms games
+to check the 70/30 assumption.
+
+**Code size per guest instruction.** The hand-written mixer turns 22 guest ARM
+instructions into about 200 RISC-V instructions, slow paths included. That is
+about 9 per guest instruction, even with guest registers held in host
+registers. A general translator also needs exact cycle counts, flags and calls
+into the memory handlers (`lui`+`addi`+`jalr`, since flash is out of `jal`
+range). *Assumed:* 8–12 host instructions, so **30–40 bytes per guest
+instruction** with compressed instructions.
+
+**How much code needs translating.** In 30 s the pool never filled (0
+flushes, see [Block cache](#block-cache)). So everything Spyro built after its
+last flush is under 32768 guest instructions, which is ≤ 1.1–1.3 MB of
+generated code. How much of that is hot has not been measured. *Assumed:* 4–8
+k guest instructions, or **140–320 KB of generated code**, to cover nearly all
+block time.
+
+**What internal RAM offers today.**
+
+- While a game runs, about 31 KB of internal heap stays free, in pieces. The
+  largest piece before IWRAM is allocated is 38 KB.
+- That is room for about 800–1000 guest instructions: roughly 1/5 to 1/10 of
+  the assumed hot set.
+- The [IRAM limit](#constraints) does **not** apply to a JIT buffer.
+  - It concerns code linked into the bootloader's range, which runs without
+    the instruction cache being emptied.
+  - Generated code is published with an explicit instruction-cache invalidate
+    (`jit_publish()`), so any `MALLOC_CAP_EXEC | MALLOC_CAP_INTERNAL` heap
+    block works.
+
+**Verdict with internal RAM only: not enough for 30 ms games.** 31 KB allows only
+a hot tier: translate the hottest blocks and leave the rest to the block cache.
+The gain is *share of block time covered × (1 − 1/k)*. Example: the top 1000
+guest instructions cover 50 % (*assumed*) and k = 3. Then the JIT saves
+21 × 0.5 × 0.67 ≈ 7 ms, and a 30 ms game goes to about 23 ms. That is clearly
+faster, but not full speed.
+
+**Ways to get more room**, cheapest first:
+
+1. **Smaller L2 cache** (`CONFIG_CACHE_L2_CACHE_128KB`).
+   - ESP-IDF takes the L2 cache from the top of the 768 KB internal RAM
+     (`SRAM_HIGH_SIZE = 0x80000 − L2 size` in `memory.ld.in`). 256 → 128 KB
+     gives 128 KB more upper RAM, enough for about 3.5–4 k guest
+     instructions.
+   - Cost: the L2 caches flash code and all PSRAM data: ROM, EWRAM, and the
+     block table and pool (448 KB).
+   - A JIT replaces most of the table and pool traffic, which partly makes up
+     for the smaller cache.
+   - **Testable now** with one benchmark run and no code change. It measures
+     what the smaller L2 costs the current build.
+2. **Generated code in PSRAM.**
+   - For chip rev < 3 with `CONFIG_ESP_SYSTEM_MEMPROT=n`,
+     `cpu_region_protect.c` sets no PMP entry over the PSRAM window
+     (0x48000000–0x4c000000). PMA entry 13 marks that window RWX. So
+     machine-mode code can execute there; flash XIP from PSRAM relies on the
+     same path.
+   - Space is not a problem then (14 MB free).
+   - Cost: every L1 I-cache miss goes to the 256 KB L2, and on an L2 miss to
+     PSRAM (≥ 24 host cycles per line). It only pays off if the hot code
+     stays in L2.
+   - **Not tested.** `jit_spike` only used internal RAM. Next step: run the
+     spike's tests with a `MALLOC_CAP_SPIRAM` buffer and check whether
+     `esp_cache_msync` also writes the L2 back for code. Then measure the
+     8-instruction loop with a warm L2 and with a cold one.
+3. **Two tiers.** Keep the hottest blocks in internal RAM (31 KB, or 160 KB
+   with option 1) and the rest in PSRAM. Profile counts from the block cache
+   decide which blocks get promoted.
+
+**Missing measurements**, all from the existing block profiler:
+
+- the time split for one or two 30 ms games;
+- the cumulative share of block time against guest instructions, sorted by
+  heat (for example 500 / 1 k / 2 k / 4 k / 8 k instructions). This curve
+  tells how much internal RAM a hot tier needs.
+
+Then each option's gain can be computed from the formula above instead of
+assumed.
 
 ## Known deviations
 
