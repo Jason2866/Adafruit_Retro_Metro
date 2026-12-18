@@ -26,7 +26,7 @@
 #define M_PI 3.14159265358979323846264338327950288
 #endif
 #else
-	/* Use fixed point math for integer only platforms $ M_PI << 8 $ */
+/* Use fixed point math for integer only platforms $ M_PI << 8 $ */
 #define M_PI 804
 #endif
 

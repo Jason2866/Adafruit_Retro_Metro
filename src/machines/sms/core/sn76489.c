@@ -110,8 +110,7 @@ void SN76489_Write(int which, int data) {
 		if (!(p->LatchedRegister % 2) && (p->LatchedRegister < 5))            /* Tone register */
 			p->Registers[p->LatchedRegister] = (p->Registers[p->LatchedRegister] & 0x00f)    /* zero high 6 bits */
 			                                   | ((data & 0x3f) << 4);                     /* and replace with data */
-		else            /* Other register */
-			p->Registers[p->LatchedRegister] = data & 0x0f;       /* Replace with data */
+		else /* Other register */ p->Registers[p->LatchedRegister] = data & 0x0f;       /* Replace with data */
 	}
 	switch (p->LatchedRegister) {
 		case 0:

@@ -44,11 +44,11 @@ struct mLibrary {
 	"CASE WHEN :useSha1 THEN roms.sha1 = :sha1 ELSE 1 END AND "             \
 	"CASE WHEN :useInternalCode THEN roms.internalCode = :internalCode ELSE 1 END"
 
-#define CONSTRAINTS                                                      \
-	CONSTRAINTS_ROMONLY                                                  \
-		" AND "                                                          \
-		"CASE WHEN :useFilename THEN paths.path = :path ELSE 1 END AND " \
-		"CASE WHEN :useRoot THEN roots.path = :root ELSE 1 END"
+#define CONSTRAINTS                                                  \
+	CONSTRAINTS_ROMONLY                                              \
+	" AND "                                                          \
+	"CASE WHEN :useFilename THEN paths.path = :path ELSE 1 END AND " \
+	"CASE WHEN :useRoot THEN roots.path = :root ELSE 1 END"
 
 static void _mLibraryDeleteEntry(struct mLibrary* library, struct mLibraryEntry* entry);
 static void _mLibraryInsertEntry(struct mLibrary* library, struct mLibraryEntry* entry);

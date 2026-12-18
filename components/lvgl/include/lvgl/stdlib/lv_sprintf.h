@@ -33,7 +33,7 @@
 #define LV_PRIX64 "llX"
 #endif
 #else
-	/* hope this is correct for ports without __has_include or without inttypes.h */
+/* hope this is correct for ports without __has_include or without inttypes.h */
 #define LV_PRId32 "d"
 #define LV_PRIu32 "u"
 #define LV_PRIx32 "x"
