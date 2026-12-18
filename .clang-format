@@ -1,0 +1,17 @@
+---
+
+BasedOnStyle: Google
+ColumnLimit: 120
+AlignTrailingComments: Leave                            # preserves existing comment-column alignment; forcing "Never" re-collapses spacing on every touched line, breaking alignment with untouched neighbours
+AllowShortCaseLabelsOnASingleLine: true                 # matches the `case X: doThing(); break;` style used throughout
+AllowShortFunctionsOnASingleLine: Inline                # keeps short wrapper/getter functions on one line, closer to existing code than Google's stricter default
+AllowShortIfStatementsOnASingleLine: AllIfsAndElse      # un-deprecates the old "Always" value used before; matches existing single-line if/else usage
+BreakConstructorInitializers: BeforeComma               # non-deprecated replacement for BreakConstructorInitializersBeforeComma
+IndentWidth: 4                                          # one indent level = one tab of width 4 (see UseTab/TabWidth)
+InsertNewlineAtEOF: true                                # text files should end with a newline
+KeepEmptyLinesAtTheStartOfBlocks: true                  # deliberately kept in its deprecated spelling: the modern nested "KeepEmptyLines" key errors out on clang-format 16 and 18, and CodeRabbit's suggested "KeepEmptyLinesAtTopOfFunctions" is an unknown key on 14/16/18/22 alike. This old alias parses cleanly on all of them.
+MaxEmptyLinesToKeep: 2                                  # existing code frequently uses double blank lines; Google's default of 1 would touch far more of it
+ReflowComments: false                                   # don't rewrap comment text/wording
+SortIncludes: Never                                     # sometimes orders includes deliberately (platform/feature guards); alphabetising risks reordering them and breaking a build
+TabWidth: 4                                             # must equal IndentWidth so each indent level is exactly one tab
+UseTab: AlignWithSpaces                                 # tabs for indentation, spaces for alignment: aligned columns stay straight at any editor tab width
