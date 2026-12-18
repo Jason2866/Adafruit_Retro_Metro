@@ -2,8 +2,7 @@
 
 #include "gnuboy.h"
 
-typedef struct
-{
+typedef struct {
 	int rate, cycles;
 	byte wave[16];
 	struct {
@@ -15,7 +14,7 @@ typedef struct
 	} ch[4];
 } gb_snd_t;
 
-gb_snd_t *gb_sound_init(void);
+gb_snd_t* gb_sound_init(void);
 void gb_sound_write(byte r, byte b);
 void gb_sound_dirty(void);
 void gb_sound_reset(bool hard);

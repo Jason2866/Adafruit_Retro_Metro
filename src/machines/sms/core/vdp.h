@@ -38,51 +38,50 @@
 */
 
 /* VDP context */
-typedef struct
-{
-    uint8 *vram; // [0x4000];
-    uint8 cram[0x40];
-    uint8 reg[0x10];
+typedef struct {
+	uint8* vram; // [0x4000];
+	uint8 cram[0x40];
+	uint8 reg[0x10];
 
-    uint8 vscroll;
-    uint8 status;
-    uint8 latch;
-    uint8 pending;
+	uint8 vscroll;
+	uint8 status;
+	uint8 latch;
+	uint8 pending;
 
-    uint16 addr;
-    uint8 code;
-    uint8 buffer;
+	uint16 addr;
+	uint8 code;
+	uint8 buffer;
 
-    int32 pn;
-    int32 ct;
-    int32 pg;
-    int32 sa;
-    int32 sg;
-    int32 ntab;
-    int32 satb;
-    int32 line;
-    int32 left;
+	int32 pn;
+	int32 ct;
+	int32 pg;
+	int32 sa;
+	int32 sg;
+	int32 ntab;
+	int32 satb;
+	int32 line;
+	int32 left;
 
-    uint16 lpf;
-    uint8 height;
-    uint8 extended;
+	uint16 lpf;
+	uint8 height;
+	uint8 extended;
 
-    uint8 mode;
-    uint8 irq;
-    uint8 vint_pending;
-    uint8 hint_pending;
+	uint8 mode;
+	uint8 irq;
+	uint8 vint_pending;
+	uint8 hint_pending;
 
-    uint16 cram_latch;
-    uint16 spr_col;
+	uint16 cram_latch;
+	uint16 spr_col;
 
-    uint8 spr_ovr;
-    uint8 bd;
+	uint8 spr_ovr;
+	uint8 bd;
 } vdp_t;
 
 /* Global data */
 extern vdp_t vdp;
 extern const uint8 hc_256[228];
-extern const uint8 *vc_table[3];
+extern const uint8* vc_table[3];
 
 /* Function prototypes */
 extern void vdp_init(void);
@@ -93,19 +92,18 @@ extern void vdp_write(int offset, uint8 data);
 extern void gg_vdp_write(int offset, uint8 data);
 extern void tms_write(int offset, int data);
 
-static inline uint8 vdp_counter_read(int offset)
-{
-    if (offset & 1)  /* V Counter */
-      return sms.hlatch;
-    else /* H Counter -- return previously latched values or ZERO */
-    {
-      // Retro_Metro: an instruction that runs past the end of the frame
-      // counts into the next one's first line; upstream read one past the
-      // table (Choplifter, Golden Axe Warrior, OutRun).
-      int line = z80_get_elapsed_cycles() / CYCLES_PER_LINE;
-      if (line >= vdp.lpf) line -= vdp.lpf;
-      return vc_table[vdp.extended][line];
-    }
+static inline uint8 vdp_counter_read(int offset) {
+	if (offset & 1)  /* V Counter */
+		return sms.hlatch;
+	else /* H Counter -- return previously latched values or ZERO */
+	{
+		// Retro_Metro: an instruction that runs past the end of the frame
+		// counts into the next one's first line; upstream read one past the
+		// table (Choplifter, Golden Axe Warrior, OutRun).
+		int line = z80_get_elapsed_cycles() / CYCLES_PER_LINE;
+		if (line >= vdp.lpf) line -= vdp.lpf;
+		return vc_table[vdp.extended][line];
+	}
 }
 
 #endif /* _VDP_H_ */

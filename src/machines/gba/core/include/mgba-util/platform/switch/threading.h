@@ -66,7 +66,7 @@ static inline int ThreadCreate(Thread* thread, ThreadEntry entry, void* context)
 		return 1;
 	}
 	int res = threadCreate(thread, entry, context, NULL, 0x8000, 0x3B, 1);
-	if(R_FAILED(res)) {
+	if (R_FAILED(res)) {
 		return res;
 	}
 	return threadStart(thread);
@@ -74,7 +74,7 @@ static inline int ThreadCreate(Thread* thread, ThreadEntry entry, void* context)
 
 static inline int ThreadJoin(Thread* thread) {
 	int res = threadWaitForExit(thread);
-	if(R_FAILED(res)) {
+	if (R_FAILED(res)) {
 		return res;
 	}
 	return threadClose(thread);

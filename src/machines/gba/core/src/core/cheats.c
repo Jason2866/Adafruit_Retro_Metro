@@ -30,14 +30,9 @@ static uint32_t _patchMakeKey(struct mCheatPatch* patch) {
 	// NB: This assumes patches have only one valid size per platform
 	uint32_t patchKey = patch->address;
 	switch (patch->width) {
-	case 2:
-		patchKey >>= 1;
-		break;
-	case 4:
-		patchKey >>= 2;
-		break;
-	default:
-		break;
+		case 2: patchKey >>= 1; break;
+		case 4: patchKey >>= 2; break;
+		default: break;
 	}
 	// TODO: More than one segment
 	if (patch->segment > 0) {
@@ -48,53 +43,35 @@ static uint32_t _patchMakeKey(struct mCheatPatch* patch) {
 
 static int32_t _readMem(struct mCore* core, uint32_t address, int width) {
 	switch (width) {
-	case 1:
-		return core->busRead8(core, address);
-	case 2:
-		return core->busRead16(core, address);
-	case 4:
-		return core->busRead32(core, address);
+		case 1: return core->busRead8(core, address);
+		case 2: return core->busRead16(core, address);
+		case 4: return core->busRead32(core, address);
 	}
 	return 0;
 }
 
 static int32_t _readMemSegment(struct mCore* core, uint32_t address, int segment, int width) {
 	switch (width) {
-	case 1:
-		return core->rawRead8(core, address, segment);
-	case 2:
-		return core->rawRead16(core, address, segment);
-	case 4:
-		return core->rawRead32(core, address, segment);
+		case 1: return core->rawRead8(core, address, segment);
+		case 2: return core->rawRead16(core, address, segment);
+		case 4: return core->rawRead32(core, address, segment);
 	}
 	return 0;
 }
 
 static void _writeMem(struct mCore* core, uint32_t address, int width, int32_t value) {
 	switch (width) {
-	case 1:
-		core->busWrite8(core, address, value);
-		break;
-	case 2:
-		core->busWrite16(core, address, value);
-		break;
-	case 4:
-		core->busWrite32(core, address, value);
-		break;
+		case 1: core->busWrite8(core, address, value); break;
+		case 2: core->busWrite16(core, address, value); break;
+		case 4: core->busWrite32(core, address, value); break;
 	}
 }
 
 static void _patchMem(struct mCore* core, uint32_t address, int segment, int width, int32_t value) {
 	switch (width) {
-	case 1:
-		core->rawWrite8(core, address, segment, value);
-		break;
-	case 2:
-		core->rawWrite16(core, address, segment, value);
-		break;
-	case 4:
-		core->rawWrite32(core, address, segment, value);
-		break;
+		case 1: core->rawWrite8(core, address, segment, value); break;
+		case 2: core->rawWrite16(core, address, segment, value); break;
+		case 4: core->rawWrite32(core, address, segment, value); break;
 	}
 }
 
@@ -283,64 +260,60 @@ bool mCheatParseFile(struct mCheatDevice* device, struct VFile* vf) {
 			StringListDeinit(&directives);
 			return false;
 		}
-		while (isspace((unsigned) cheat[i])) {
+		while (isspace((unsigned)cheat[i])) {
 			++i;
 		}
 		switch (cheat[i]) {
-		case '#':
-			do {
-				++i;
-			} while (isspace((unsigned) cheat[i]));
-			newSet = device->createSet(device, &cheat[i]);
-			newSet->enabled = !nextDisabled;
-			nextDisabled = false;
-			if (set) {
-				mCheatAddSet(device, set);
-			}
-			if (set) {
-				newSet->copyProperties(newSet, set);
-			}
-			newSet->parseDirectives(newSet, &directives);
-			set = newSet;
-			break;
-		case '!':
-			do {
-				++i;
-			} while (isspace((unsigned) cheat[i]));
-			if (strcasecmp(&cheat[i], "disabled") == 0) {
-				nextDisabled = true;
-				break;
-			}
-			if (strcasecmp(&cheat[i], "reset") == 0) {
-				size_t d;
-				for (d = 0; d < StringListSize(&directives); ++d) {
-					free(*StringListGetPointer(&directives, d));
-				}
-				StringListClear(&directives);
-				break;
-			}
-			*StringListAppend(&directives) = strdup(&cheat[i]);
-			break;
-		default:
-			if (!set) {
-				if (strncmp(cheat, "cheats = ", 9) == 0) {
-					// This is in libretro format, switch over to that parser
-					vf->seek(vf, 0, SEEK_SET);
-					StringListDeinit(&directives);
-					return mCheatParseLibretroFile(device, vf);
-				}
-				if (cheat[0] == '[') {
-					// This is in EZ Flash CHT format, switch over to that parser
-					vf->seek(vf, 0, SEEK_SET);
-					StringListDeinit(&directives);
-					return mCheatParseEZFChtFile(device, vf);
-				}
-				set = device->createSet(device, NULL);
-				set->enabled = !nextDisabled;
+			case '#': do { ++i;
+				} while (isspace((unsigned)cheat[i]));
+				newSet = device->createSet(device, &cheat[i]);
+				newSet->enabled = !nextDisabled;
 				nextDisabled = false;
-			}
-			mCheatAddLine(set, cheat, 0);
-			break;
+				if (set) {
+					mCheatAddSet(device, set);
+				}
+				if (set) {
+					newSet->copyProperties(newSet, set);
+				}
+				newSet->parseDirectives(newSet, &directives);
+				set = newSet;
+				break;
+			case '!': do { ++i;
+				} while (isspace((unsigned)cheat[i]));
+				if (strcasecmp(&cheat[i], "disabled") == 0) {
+					nextDisabled = true;
+					break;
+				}
+				if (strcasecmp(&cheat[i], "reset") == 0) {
+					size_t d;
+					for (d = 0; d < StringListSize(&directives); ++d) {
+						free(*StringListGetPointer(&directives, d));
+					}
+					StringListClear(&directives);
+					break;
+				}
+				*StringListAppend(&directives) = strdup(&cheat[i]);
+				break;
+			default:
+				if (!set) {
+					if (strncmp(cheat, "cheats = ", 9) == 0) {
+						// This is in libretro format, switch over to that parser
+						vf->seek(vf, 0, SEEK_SET);
+						StringListDeinit(&directives);
+						return mCheatParseLibretroFile(device, vf);
+					}
+					if (cheat[0] == '[') {
+						// This is in EZ Flash CHT format, switch over to that parser
+						vf->seek(vf, 0, SEEK_SET);
+						StringListDeinit(&directives);
+						return mCheatParseEZFChtFile(device, vf);
+					}
+					set = device->createSet(device, NULL);
+					set->enabled = !nextDisabled;
+					nextDisabled = false;
+				}
+				mCheatAddLine(set, cheat, 0);
+				break;
 		}
 	}
 	if (set) {
@@ -385,7 +358,7 @@ bool mCheatParseLibretroFile(struct mCheatDevice* device, struct VFile* vf) {
 					return false;
 				}
 				++eq;
-				while (isspace((unsigned) eq[0])) {
+				while (isspace((unsigned)eq[0])) {
 					if (eq[0] == '\0') {
 						return false;
 					}
@@ -394,7 +367,7 @@ bool mCheatParseLibretroFile(struct mCheatDevice* device, struct VFile* vf) {
 
 				char* end;
 				unsigned long nCheats = strtoul(eq, &end, 10);
-				if (end[0] != '\0' && !isspace((unsigned) end[0])) {
+				if (end[0] != '\0' && !isspace((unsigned)end[0])) {
 					return false;
 				}
 
@@ -424,7 +397,7 @@ bool mCheatParseLibretroFile(struct mCheatDevice* device, struct VFile* vf) {
 			return false;
 		}
 		++eq;
-		while (isspace((unsigned) eq[0])) {
+		while (isspace((unsigned)eq[0])) {
 			if (eq[0] == '\0') {
 				return false;
 			}
@@ -531,41 +504,41 @@ bool mCheatParseEZFChtFile(struct mCheatDevice* device, struct VFile* vf) {
 				}
 			}
 			switch (eq[0]) {
-			case ',':
-				if (!gameptr) {
-					gameptr = hexval;
-					if (hexval < 0x40000) {
-						gameptr += 0x02000000;
+				case ',':
+					if (!gameptr) {
+						gameptr = hexval;
+						if (hexval < 0x40000) {
+							gameptr += 0x02000000;
+						} else {
+							gameptr += 0x03000000 - 0x40000;
+						}
 					} else {
-						gameptr += 0x03000000 - 0x40000;
+						if (hexval > 0xFF) {
+							return false;
+						}
+						snprintf(miniline, sizeof(miniline) - 1, "%08X:%02X", gameptr, hexval);
+						mCheatAddLine(set, miniline, 0);
+						++gameptr;
 					}
-				} else {
+					hexval = 0;
+					break;
+				case ';':
 					if (hexval > 0xFF) {
 						return false;
 					}
 					snprintf(miniline, sizeof(miniline) - 1, "%08X:%02X", gameptr, hexval);
 					mCheatAddLine(set, miniline, 0);
-					++gameptr;
-				}
-				hexval = 0;
-				break;
-			case ';':
-				if (hexval > 0xFF) {
-					return false;
-				}
-				snprintf(miniline, sizeof(miniline) - 1, "%08X:%02X", gameptr, hexval);
-				mCheatAddLine(set, miniline, 0);
-				hexval = 0;
-				gameptr = 0;
-				break;
-			default:
-				digit = hexDigit(eq[0]);
-				if (digit < 0) {
-					return false;
-				}
-				hexval <<= 4;
-				hexval |= digit;
-				break;
+					hexval = 0;
+					gameptr = 0;
+					break;
+				default:
+					digit = hexDigit(eq[0]);
+					if (digit < 0) {
+						return false;
+					}
+					hexval <<= 4;
+					hexval |= digit;
+					break;
 			}
 			++eq;
 		}
@@ -599,7 +572,7 @@ bool mCheatSaveFile(struct mCheatDevice* device, struct VFile* vf) {
 			char directive[64];
 			ssize_t len = snprintf(directive, sizeof(directive) - 1, "!%s\n", *StringListGetPointer(&directives, d));
 			if (len > 1) {
-				vf->write(vf, directive, (size_t) len > sizeof(directive) ? sizeof(directive) : (size_t) len);
+				vf->write(vf, directive, (size_t)len > sizeof(directive) ? sizeof(directive) : (size_t)len);
 			}
 		}
 
@@ -632,7 +605,8 @@ void mCheatAutosave(struct mCheatDevice* device) {
 	if (!device->p->dirs.cheats) {
 		return;
 	}
-	struct VFile* vf = mDirectorySetOpenSuffix(&device->p->dirs, device->p->dirs.cheats, ".cheats", O_WRONLY | O_CREAT | O_TRUNC);
+	struct VFile* vf =
+		mDirectorySetOpenSuffix(&device->p->dirs, device->p->dirs.cheats, ".cheats", O_WRONLY | O_CREAT | O_TRUNC);
 	if (!vf) {
 		return;
 	}
@@ -670,109 +644,109 @@ void mCheatRefresh(struct mCheatDevice* device, struct mCheatSet* cheats) {
 
 		for (; operationsRemaining; --operationsRemaining) {
 			switch (cheat->type) {
-			case CHEAT_ASSIGN:
-				value = operand;
-				performAssignment = true;
-				break;
-			case CHEAT_ASSIGN_INDIRECT:
-				value = operand;
-				address = _readMem(device->p, address, 4) + cheat->addressOffset;
-				performAssignment = true;
-				break;
-			case CHEAT_AND:
-				value = _readMem(device->p, address, cheat->width) & operand;
-				performAssignment = true;
-				break;
-			case CHEAT_ADD:
-				value = _readMem(device->p, address, cheat->width) + operand;
-				performAssignment = true;
-				break;
-			case CHEAT_SUB:
-				value = _readMem(device->p, address, cheat->width) - operand;
-				performAssignment = true;
-				break;
-			case CHEAT_OR:
-				value = _readMem(device->p, address, cheat->width) | operand;
-				performAssignment = true;
-				break;
-			case CHEAT_IF_EQ:
-				condition = _readMem(device->p, address, cheat->width) == operand;
-				conditionRemaining = cheat->repeat;
-				negativeConditionRemaining = cheat->negativeRepeat;
-				operationsRemaining = 1;
-				break;
-			case CHEAT_IF_NE:
-				condition = _readMem(device->p, address, cheat->width) != operand;
-				conditionRemaining = cheat->repeat;
-				negativeConditionRemaining = cheat->negativeRepeat;
-				operationsRemaining = 1;
-				break;
-			case CHEAT_IF_LT:
-				condition = _readMem(device->p, address, cheat->width) < operand;
-				conditionRemaining = cheat->repeat;
-				negativeConditionRemaining = cheat->negativeRepeat;
-				operationsRemaining = 1;
-				break;
-			case CHEAT_IF_GT:
-				condition = _readMem(device->p, address, cheat->width) > operand;
-				conditionRemaining = cheat->repeat;
-				negativeConditionRemaining = cheat->negativeRepeat;
-				operationsRemaining = 1;
-				break;
-			case CHEAT_IF_LE:
-				condition = _readMem(device->p, address, cheat->width) <= operand;
-				conditionRemaining = cheat->repeat;
-				negativeConditionRemaining = cheat->negativeRepeat;
-				operationsRemaining = 1;
-				break;
-			case CHEAT_IF_GE:
-				condition = _readMem(device->p, address, cheat->width) >= operand;
-				conditionRemaining = cheat->repeat;
-				negativeConditionRemaining = cheat->negativeRepeat;
-				operationsRemaining = 1;
-				break;
-			case CHEAT_IF_ULT:
-				condition = (uint32_t) _readMem(device->p, address, cheat->width) < (uint32_t) operand;
-				conditionRemaining = cheat->repeat;
-				negativeConditionRemaining = cheat->negativeRepeat;
-				operationsRemaining = 1;
-				break;
-			case CHEAT_IF_UGT:
-				condition = (uint32_t) _readMem(device->p, address, cheat->width) > (uint32_t) operand;
-				conditionRemaining = cheat->repeat;
-				negativeConditionRemaining = cheat->negativeRepeat;
-				operationsRemaining = 1;
-				break;
-			case CHEAT_IF_AND:
-				condition = _readMem(device->p, address, cheat->width) & operand;
-				conditionRemaining = cheat->repeat;
-				negativeConditionRemaining = cheat->negativeRepeat;
-				operationsRemaining = 1;
-				break;
-			case CHEAT_IF_LAND:
-				condition = _readMem(device->p, address, cheat->width) && operand;
-				conditionRemaining = cheat->repeat;
-				negativeConditionRemaining = cheat->negativeRepeat;
-				operationsRemaining = 1;
-				break;
-			case CHEAT_IF_NAND:
-				condition = !(_readMem(device->p, address, cheat->width) & operand);
-				conditionRemaining = cheat->repeat;
-				negativeConditionRemaining = cheat->negativeRepeat;
-				operationsRemaining = 1;
-				break;
-			case CHEAT_IF_BUTTON:
-				condition = device->buttonDown;
-				conditionRemaining = cheat->repeat;
-				negativeConditionRemaining = cheat->negativeRepeat;
-				operationsRemaining = 1;
-				break;
-			case CHEAT_NEVER:
-				condition = false;
-				conditionRemaining = cheat->repeat;
-				negativeConditionRemaining = cheat->negativeRepeat;
-				operationsRemaining = 1;
-				break;
+				case CHEAT_ASSIGN:
+					value = operand;
+					performAssignment = true;
+					break;
+				case CHEAT_ASSIGN_INDIRECT:
+					value = operand;
+					address = _readMem(device->p, address, 4) + cheat->addressOffset;
+					performAssignment = true;
+					break;
+				case CHEAT_AND:
+					value = _readMem(device->p, address, cheat->width) & operand;
+					performAssignment = true;
+					break;
+				case CHEAT_ADD:
+					value = _readMem(device->p, address, cheat->width) + operand;
+					performAssignment = true;
+					break;
+				case CHEAT_SUB:
+					value = _readMem(device->p, address, cheat->width) - operand;
+					performAssignment = true;
+					break;
+				case CHEAT_OR:
+					value = _readMem(device->p, address, cheat->width) | operand;
+					performAssignment = true;
+					break;
+				case CHEAT_IF_EQ:
+					condition = _readMem(device->p, address, cheat->width) == operand;
+					conditionRemaining = cheat->repeat;
+					negativeConditionRemaining = cheat->negativeRepeat;
+					operationsRemaining = 1;
+					break;
+				case CHEAT_IF_NE:
+					condition = _readMem(device->p, address, cheat->width) != operand;
+					conditionRemaining = cheat->repeat;
+					negativeConditionRemaining = cheat->negativeRepeat;
+					operationsRemaining = 1;
+					break;
+				case CHEAT_IF_LT:
+					condition = _readMem(device->p, address, cheat->width) < operand;
+					conditionRemaining = cheat->repeat;
+					negativeConditionRemaining = cheat->negativeRepeat;
+					operationsRemaining = 1;
+					break;
+				case CHEAT_IF_GT:
+					condition = _readMem(device->p, address, cheat->width) > operand;
+					conditionRemaining = cheat->repeat;
+					negativeConditionRemaining = cheat->negativeRepeat;
+					operationsRemaining = 1;
+					break;
+				case CHEAT_IF_LE:
+					condition = _readMem(device->p, address, cheat->width) <= operand;
+					conditionRemaining = cheat->repeat;
+					negativeConditionRemaining = cheat->negativeRepeat;
+					operationsRemaining = 1;
+					break;
+				case CHEAT_IF_GE:
+					condition = _readMem(device->p, address, cheat->width) >= operand;
+					conditionRemaining = cheat->repeat;
+					negativeConditionRemaining = cheat->negativeRepeat;
+					operationsRemaining = 1;
+					break;
+				case CHEAT_IF_ULT:
+					condition = (uint32_t)_readMem(device->p, address, cheat->width) < (uint32_t)operand;
+					conditionRemaining = cheat->repeat;
+					negativeConditionRemaining = cheat->negativeRepeat;
+					operationsRemaining = 1;
+					break;
+				case CHEAT_IF_UGT:
+					condition = (uint32_t)_readMem(device->p, address, cheat->width) > (uint32_t)operand;
+					conditionRemaining = cheat->repeat;
+					negativeConditionRemaining = cheat->negativeRepeat;
+					operationsRemaining = 1;
+					break;
+				case CHEAT_IF_AND:
+					condition = _readMem(device->p, address, cheat->width) & operand;
+					conditionRemaining = cheat->repeat;
+					negativeConditionRemaining = cheat->negativeRepeat;
+					operationsRemaining = 1;
+					break;
+				case CHEAT_IF_LAND:
+					condition = _readMem(device->p, address, cheat->width) && operand;
+					conditionRemaining = cheat->repeat;
+					negativeConditionRemaining = cheat->negativeRepeat;
+					operationsRemaining = 1;
+					break;
+				case CHEAT_IF_NAND:
+					condition = !(_readMem(device->p, address, cheat->width) & operand);
+					conditionRemaining = cheat->repeat;
+					negativeConditionRemaining = cheat->negativeRepeat;
+					operationsRemaining = 1;
+					break;
+				case CHEAT_IF_BUTTON:
+					condition = device->buttonDown;
+					conditionRemaining = cheat->repeat;
+					negativeConditionRemaining = cheat->negativeRepeat;
+					operationsRemaining = 1;
+					break;
+				case CHEAT_NEVER:
+					condition = false;
+					conditionRemaining = cheat->repeat;
+					negativeConditionRemaining = cheat->negativeRepeat;
+					operationsRemaining = 1;
+					break;
 			}
 
 			if (performAssignment) {
@@ -803,7 +777,7 @@ void mCheatPressButton(struct mCheatDevice* device, bool down) {
 
 void mCheatDeviceInit(void* cpu, struct mCPUComponent* component) {
 	UNUSED(cpu);
-	struct mCheatDevice* device = (struct mCheatDevice*) component;
+	struct mCheatDevice* device = (struct mCheatDevice*)component;
 	size_t i;
 	for (i = 0; i < mCheatSetsSize(&device->cheats); ++i) {
 		struct mCheatSet* cheats = *mCheatSetsGetPointer(&device->cheats, i);
@@ -814,7 +788,7 @@ void mCheatDeviceInit(void* cpu, struct mCPUComponent* component) {
 }
 
 void mCheatDeviceDeinit(struct mCPUComponent* component) {
-	struct mCheatDevice* device = (struct mCheatDevice*) component;
+	struct mCheatDevice* device = (struct mCheatDevice*)component;
 	size_t i;
 	for (i = mCheatSetsSize(&device->cheats); i--;) {
 		struct mCheatSet* cheats = *mCheatSetsGetPointer(&device->cheats, i);

@@ -22,19 +22,19 @@ extern "C" {
  *********************/
 /** Special non printable strong characters.
  * They can be inserted to texts to affect the run's direction */
-#define LV_BIDI_LRO  "\xE2\x80\xAD" /*U+202D*/
-#define LV_BIDI_RLO  "\xE2\x80\xAE" /*U+202E*/
+#define LV_BIDI_LRO "\xE2\x80\xAD" /*U+202D*/
+#define LV_BIDI_RLO "\xE2\x80\xAE" /*U+202E*/
 
 /**********************
  *      TYPEDEFS
  **********************/
 typedef enum {
-    LV_BASE_DIR_LTR      = 0x00,
-    LV_BASE_DIR_RTL      = 0x01,
-    LV_BASE_DIR_AUTO     = 0x02,
+	LV_BASE_DIR_LTR = 0x00,
+	LV_BASE_DIR_RTL = 0x01,
+	LV_BASE_DIR_AUTO = 0x02,
 
-    LV_BASE_DIR_NEUTRAL  = 0x20,
-    LV_BASE_DIR_WEAK     = 0x21,
+	LV_BASE_DIR_NEUTRAL = 0x20,
+	LV_BASE_DIR_WEAK = 0x21,
 } lv_base_dir_t;
 
 /**********************
@@ -47,7 +47,7 @@ typedef enum {
  * @param base_dir  LV_BASE_DIR_..., write the calculated base dir here (LV_BASE_DIR_LTR/RTL)
  * @param txt       a text, used with LV_BASE_DIR_AUTO to determine the base direction
  */
-void lv_bidi_calculate_align(lv_text_align_t * align, lv_base_dir_t * base_dir, const char * txt);
+void lv_bidi_calculate_align(lv_text_align_t* align, lv_base_dir_t* base_dir, const char* txt);
 
 #if LV_USE_BIDI
 
@@ -55,7 +55,7 @@ void lv_bidi_calculate_align(lv_text_align_t * align, lv_base_dir_t * base_dir, 
  * Set custom neutrals string
  * @param neutrals   @nullable When NULL the built-in set is used.
  */
-void lv_bidi_set_custom_neutrals_static(const char * neutrals);
+void lv_bidi_set_custom_neutrals_static(const char* neutrals);
 
 /**********************
  *      MACROS

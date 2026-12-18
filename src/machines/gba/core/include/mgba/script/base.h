@@ -14,8 +14,7 @@ CXX_GUARD_START
 #include <mgba-util/geometry.h>
 #include <mgba-util/image.h>
 
-mSCRIPT_DECLARE_STRUCT(mImage)
-mSCRIPT_DECLARE_STRUCT(mRectangle);
+mSCRIPT_DECLARE_STRUCT(mImage) mSCRIPT_DECLARE_STRUCT(mRectangle);
 mSCRIPT_DECLARE_STRUCT(mSize);
 
 struct mScriptContext;

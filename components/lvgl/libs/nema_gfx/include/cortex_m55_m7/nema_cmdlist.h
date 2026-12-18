@@ -36,34 +36,34 @@
 extern "C" {
 #endif
 
-#define CL_NOP      0x010000U
-#define CL_PUSH     0x020000U
-#define CL_RETURN   0x040000U
-#define CL_ABORT    0x080000U
+#define CL_NOP 0x010000U
+#define CL_PUSH 0x020000U
+#define CL_RETURN 0x040000U
+#define CL_ABORT 0x080000U
 
-#define CL_BATCH_SHIFT      12
-#define CL_BATCH_LOOP       0x8000
+#define CL_BATCH_SHIFT 12
+#define CL_BATCH_LOOP 0x8000
 
 #define SUBMISSION_ID_MASK 0xffffff
 
-#define CL_ALIGNMENT_MASK  (0x00000007U) // CL buffer must be 8 byte aligned
+#define CL_ALIGNMENT_MASK (0x00000007U) // CL buffer must be 8 byte aligned
 
 //---------------------------------------------------------------------------
 typedef struct nema_cmdlist_t_ {
-    nema_buffer_t bo;
-    int size;                       /**< Number of entries in the command list */
-    int offset;                     /**< Points to the next address to write */
-    uint32_t flags;                 /**< Flags */
-    int32_t  submission_id;         /**< CL id to wait for */
-    struct nema_cmdlist_t_ *next;   /**< Points to next command list */
-    struct nema_cmdlist_t_ *root;   /**< Points to the head of the list */
+	nema_buffer_t bo;
+	int size;                       /**< Number of entries in the command list */
+	int offset;                     /**< Points to the next address to write */
+	uint32_t flags;                 /**< Flags */
+	int32_t submission_id;         /**< CL id to wait for */
+	struct nema_cmdlist_t_* next;   /**< Points to next command list */
+	struct nema_cmdlist_t_* root;   /**< Points to the head of the list */
 
-    // sectored circular cl related
-    int sectors;                    /**< Number of the sectors that the cl consists of */
-    int sector_size;                /**< Size of each sector */
-    uint32_t sector_id;             /**< Pointer to the current sector of the cl */
-    int32_t internal_submitted_id;  /**< Submitted cl id by the CPU */
-    int32_t internal_executed_id;   /**< Executed  cl id by the GPU */
+	// sectored circular cl related
+	int sectors;                    /**< Number of the sectors that the cl consists of */
+	int sector_size;                /**< Size of each sector */
+	uint32_t sector_id;             /**< Pointer to the current sector of the cl */
+	int32_t internal_submitted_id;  /**< Submitted cl id by the CPU */
+	int32_t internal_executed_id;   /**< Executed  cl id by the GPU */
 } nema_cmdlist_t;
 
 /** \brief Create a new Command List into a preallocated space
@@ -73,7 +73,7 @@ typedef struct nema_cmdlist_t_ {
  * \return The instance of the new Command List
  *
  */
-nema_cmdlist_t nema_cl_create_prealloc(nema_buffer_t *bo);
+nema_cmdlist_t nema_cl_create_prealloc(nema_buffer_t* bo);
 
 /** \brief Create a new, non expandable Command List of specific size
  *
@@ -95,21 +95,21 @@ nema_cmdlist_t nema_cl_create(void);
  * \param cl Pointer to the Command List
  *
  */
-void nema_cl_destroy(nema_cmdlist_t *cl);
+void nema_cl_destroy(nema_cmdlist_t* cl);
 
 /** \brief Reset position of next command to be written to the beginning. Doesn't clear the List's contents.
  *
  * \param cl Pointer to the Command List
  *
  */
-void nema_cl_rewind(nema_cmdlist_t *cl);
+void nema_cl_rewind(nema_cmdlist_t* cl);
 
 /** \brief Define in which Command List each subsequent commands are going to be inserted.
  *
  * \param cl Pointer to the Command List
  *
  */
-void nema_cl_bind(nema_cmdlist_t *cl);
+void nema_cl_bind(nema_cmdlist_t* cl);
 
 /** \brief Define in which Command List each subsequent commands are going to be inserted.
  *         Bind this command list as Circular. It never gets full, it never expands,
@@ -119,7 +119,7 @@ void nema_cl_bind(nema_cmdlist_t *cl);
  * \param cl Pointer to the Command List
  *
  */
-void nema_cl_bind_circular(nema_cmdlist_t *cl);
+void nema_cl_bind_circular(nema_cmdlist_t* cl);
 
 /** \brief Define in which Command List each subsequent commands are going to be inserted.
  *         Bind this command list as Circular which consists of multiple sectors. Minimum
@@ -133,7 +133,7 @@ void nema_cl_bind_circular(nema_cmdlist_t *cl);
  * \param sectors The number of sectors that the Command List is consisted of
  *
  */
-void nema_cl_bind_sectored_circular(nema_cmdlist_t *cl, int sectors);
+void nema_cl_bind_sectored_circular(nema_cmdlist_t* cl, int sectors);
 
 /** \brief Unbind current bound Command List, if any.
  *
@@ -147,17 +147,17 @@ void nema_cl_unbind(void);
  * \return Pointer to the bound Command List
  *
  */
-nema_cmdlist_t *nema_cl_get_bound(void);
+nema_cmdlist_t* nema_cl_get_bound(void);
 
 /** \private */
-void nema_cl_submit_no_irq(nema_cmdlist_t *cl);
+void nema_cl_submit_no_irq(nema_cmdlist_t* cl);
 
 /** \brief Enqueue Command List to the Ring Buffer for execution
  *
  * \param cl Pointer to the Command List
  *
  */
-void nema_cl_submit(nema_cmdlist_t *cl);
+void nema_cl_submit(nema_cmdlist_t* cl);
 
 /** \brief Wait for Command List to finish
  *
@@ -165,7 +165,7 @@ void nema_cl_submit(nema_cmdlist_t *cl);
  * \return 0 if no error has occurred
  *
  */
-int nema_cl_wait(nema_cmdlist_t *cl);
+int nema_cl_wait(nema_cmdlist_t* cl);
 
 /** \brief Add a command to the bound Command List
  *
@@ -182,24 +182,24 @@ void nema_cl_add_cmd(uint32_t reg, uint32_t data);
  * \return 0 if no error has occurred
  *
  */
-int nema_cl_add_multiple_cmds(int cmd_no, uint32_t *cmd);
+int nema_cl_add_multiple_cmds(int cmd_no, uint32_t* cmd);
 
 /** private */
-uint32_t * nema_cl_get_space(int cmd_no);
+uint32_t* nema_cl_get_space(int cmd_no);
 
 /** \brief Branch from the bound Command List to a different one. Return is implied.
  *
  * \param cl Pointer to the Command List to branch to
  *
  */
-void nema_cl_branch(nema_cmdlist_t *cl);
+void nema_cl_branch(nema_cmdlist_t* cl);
 
 /** \brief Jump from the bound Command List to a different one. No return is implied.
  *
  * \param cl Pointer to the Command List to jump to
  *
  */
-void nema_cl_jump(nema_cmdlist_t *cl);
+void nema_cl_jump(nema_cmdlist_t* cl);
 
 /** \brief Add an explicit return command to the bound Command List
  *
@@ -212,7 +212,7 @@ void nema_cl_return(void);
  * \param cl Pointer to the Command List
  *
  */
-int nema_cl_almost_full(nema_cmdlist_t *cl);
+int nema_cl_almost_full(nema_cmdlist_t* cl);
 
 /** \brief Check if there is enough space or expansion can be performed for
  * required commands.

@@ -29,12 +29,12 @@ extern "C" {
 
 typedef struct {
 #if LV_USE_OS
-    lv_mutex_t mutex;
+	lv_mutex_t mutex;
 #endif
-    lv_tlsf_t tlsf;
-    size_t cur_used;
-    size_t max_used;
-    lv_ll_t  pool_ll;
+	lv_tlsf_t tlsf;
+	size_t cur_used;
+	size_t max_used;
+	lv_ll_t pool_ll;
 } lv_tlsf_state_t;
 
 /**********************

@@ -6,170 +6,181 @@
 #include "gba/renderers/software-private.h"
 
 #if defined(__GNUC__) && !defined(__clang__)
-#pragma GCC optimize ("O3")
+#pragma GCC optimize("O3")
 #endif
 
-#define SPRITE_NORMAL_LOOP(DEPTH, TYPE) \
-	SPRITE_YBASE_ ## DEPTH(inY); \
-	unsigned tileData; \
+#define SPRITE_NORMAL_LOOP(DEPTH, TYPE)                \
+	SPRITE_YBASE_##DEPTH(inY);                         \
+	unsigned tileData;                                 \
 	for (; outX < condition; ++outX, inX += xOffset) { \
-		SPRITE_XBASE_ ## DEPTH(inX); \
-		SPRITE_DRAW_PIXEL_ ## DEPTH ## _ ## TYPE(inX); \
+		SPRITE_XBASE_##DEPTH(inX);                     \
+		SPRITE_DRAW_PIXEL_##DEPTH##_##TYPE(inX);       \
 	}
 
-#define SPRITE_MOSAIC_LOOP(DEPTH, TYPE) \
-	SPRITE_YBASE_ ## DEPTH(inY); \
-	unsigned tileData; \
+#define SPRITE_MOSAIC_LOOP(DEPTH, TYPE)                \
+	SPRITE_YBASE_##DEPTH(inY);                         \
+	unsigned tileData;                                 \
 	for (; outX < condition; ++outX, inX += xOffset) { \
 		int localX = inX - xOffset * (outX % mosaicH); \
-		if (localX < 0) { \
-			localX = 0; \
-		} else if (localX > width - 1) {\
-			localX = width - 1; \
-		} \
-		SPRITE_XBASE_ ## DEPTH(localX); \
-		SPRITE_DRAW_PIXEL_ ## DEPTH ## _ ## TYPE(localX); \
+		if (localX < 0) {                              \
+			localX = 0;                                \
+		} else if (localX > width - 1) {               \
+			localX = width - 1;                        \
+		}                                              \
+		SPRITE_XBASE_##DEPTH(localX);                  \
+		SPRITE_DRAW_PIXEL_##DEPTH##_##TYPE(localX);    \
 	}
 
-#define SPRITE_TRANSFORMED_LOOP(DEPTH, TYPE) \
-	unsigned tileData; \
-	unsigned widthMask = ~(width - 1); \
-	unsigned heightMask = ~(height - 1); \
-	for (; outX < condition; ++outX, ++inX) { \
-		xAccum += mat.a; \
-		yAccum += mat.c; \
-		int localX = xAccum >> 8; \
-		int localY = yAccum >> 8; \
-		\
+#define SPRITE_TRANSFORMED_LOOP(DEPTH, TYPE)             \
+	unsigned tileData;                                   \
+	unsigned widthMask = ~(width - 1);                   \
+	unsigned heightMask = ~(height - 1);                 \
+	for (; outX < condition; ++outX, ++inX) {            \
+		xAccum += mat.a;                                 \
+		yAccum += mat.c;                                 \
+		int localX = xAccum >> 8;                        \
+		int localY = yAccum >> 8;                        \
+                                                         \
 		if (localX & widthMask || localY & heightMask) { \
-			break; \
-		} \
-		\
-		SPRITE_YBASE_ ## DEPTH(localY); \
-		SPRITE_XBASE_ ## DEPTH(localX); \
-		SPRITE_DRAW_PIXEL_ ## DEPTH ## _ ## TYPE(localX); \
+			break;                                       \
+		}                                                \
+                                                         \
+		SPRITE_YBASE_##DEPTH(localY);                    \
+		SPRITE_XBASE_##DEPTH(localX);                    \
+		SPRITE_DRAW_PIXEL_##DEPTH##_##TYPE(localX);      \
 	}
 
-#define SPRITE_TRANSFORMED_MOSAIC_LOOP(DEPTH, TYPE) \
-	unsigned tileData; \
-	unsigned widthMask = ~(width - 1); \
-	unsigned heightMask = ~(height - 1); \
-	int localX = xAccum >> 8; \
-	int localY = yAccum >> 8; \
-	for (; outX < condition; ++outX, ++inX) { \
-		xAccum += mat.a; \
-		yAccum += mat.c; \
-		\
-		if (outX % mosaicH == 0) { \
-			localX = xAccum >> 8; \
-			localY = yAccum >> 8; \
-		} \
-		\
+#define SPRITE_TRANSFORMED_MOSAIC_LOOP(DEPTH, TYPE)      \
+	unsigned tileData;                                   \
+	unsigned widthMask = ~(width - 1);                   \
+	unsigned heightMask = ~(height - 1);                 \
+	int localX = xAccum >> 8;                            \
+	int localY = yAccum >> 8;                            \
+	for (; outX < condition; ++outX, ++inX) {            \
+		xAccum += mat.a;                                 \
+		yAccum += mat.c;                                 \
+                                                         \
+		if (outX % mosaicH == 0) {                       \
+			localX = xAccum >> 8;                        \
+			localY = yAccum >> 8;                        \
+		}                                                \
+                                                         \
 		if (localX & widthMask || localY & heightMask) { \
-			continue; \
-		} \
-		\
-		SPRITE_YBASE_ ## DEPTH(localY); \
-		SPRITE_XBASE_ ## DEPTH(localX); \
-		SPRITE_DRAW_PIXEL_ ## DEPTH ## _ ## TYPE(localX); \
+			continue;                                    \
+		}                                                \
+                                                         \
+		SPRITE_YBASE_##DEPTH(localY);                    \
+		SPRITE_XBASE_##DEPTH(localX);                    \
+		SPRITE_DRAW_PIXEL_##DEPTH##_##TYPE(localX);      \
 	}
 
 #define SPRITE_XBASE_16(localX) unsigned xBase = (localX & ~0x7) * 4 + ((localX >> 1) & 2);
 #define SPRITE_YBASE_16(localY) unsigned yBase = (localY & ~0x7) * stride + (localY & 0x7) * 4 + maskHi;
 
-#define SPRITE_DRAW_PIXEL_16_NORMAL(localX) \
-	LOAD_16(tileData, (yBase + ((xBase + charBase) & maskLo)) & 0x7FFE, vramBase); \
-	tileData = (tileData >> ((localX & 3) << 2)) & 0xF; \
-	current = renderer->spriteLayer[outX]; \
-	if ((current & FLAG_ORDER_MASK) > flags) { \
-		if (tileData) { \
-			renderer->spriteLayer[outX] = palette[tileData] | flags; \
-		} else if (current != FLAG_UNWRITTEN) { \
-			renderer->spriteLayer[outX] = (current & ~(FLAG_ORDER_MASK | FLAG_REBLEND | FLAG_TARGET_1)) | (flags & (FLAG_ORDER_MASK | FLAG_REBLEND | FLAG_TARGET_1)); \
-		} \
+#define SPRITE_DRAW_PIXEL_16_NORMAL(localX)                                                               \
+	LOAD_16(tileData, (yBase + ((xBase + charBase) & maskLo)) & 0x7FFE, vramBase);                        \
+	tileData = (tileData >> ((localX & 3) << 2)) & 0xF;                                                   \
+	current = renderer->spriteLayer[outX];                                                                \
+	if ((current & FLAG_ORDER_MASK) > flags) {                                                            \
+		if (tileData) {                                                                                   \
+			renderer->spriteLayer[outX] = palette[tileData] | flags;                                      \
+		} else if (current != FLAG_UNWRITTEN) {                                                           \
+			renderer->spriteLayer[outX] = (current & ~(FLAG_ORDER_MASK | FLAG_REBLEND | FLAG_TARGET_1)) | \
+			                              (flags & (FLAG_ORDER_MASK | FLAG_REBLEND | FLAG_TARGET_1));     \
+		}                                                                                                 \
 	}
 
-#define SPRITE_DRAW_PIXEL_16_NORMAL_OBJWIN(localX) \
-	LOAD_16(tileData, (yBase + ((xBase + charBase) & maskLo)) & 0x7FFE, vramBase); \
-	tileData = (tileData >> ((localX & 3) << 2)) & 0xF; \
-	current = renderer->spriteLayer[outX]; \
-	if ((current & FLAG_ORDER_MASK) > flags) { \
-		if (tileData) { \
+#define SPRITE_DRAW_PIXEL_16_NORMAL_OBJWIN(localX)                                                              \
+	LOAD_16(tileData, (yBase + ((xBase + charBase) & maskLo)) & 0x7FFE, vramBase);                              \
+	tileData = (tileData >> ((localX & 3) << 2)) & 0xF;                                                         \
+	current = renderer->spriteLayer[outX];                                                                      \
+	if ((current & FLAG_ORDER_MASK) > flags) {                                                                  \
+		if (tileData) {                                                                                         \
 			unsigned color = (renderer->row[outX] & FLAG_OBJWIN) ? objwinPalette[tileData] : palette[tileData]; \
-			renderer->spriteLayer[outX] = color | flags; \
-		} else if (current != FLAG_UNWRITTEN) { \
-			renderer->spriteLayer[outX] = (current & ~(FLAG_ORDER_MASK | FLAG_REBLEND | FLAG_TARGET_1)) | (flags & (FLAG_ORDER_MASK | FLAG_REBLEND | FLAG_TARGET_1)); \
-		} \
+			renderer->spriteLayer[outX] = color | flags;                                                        \
+		} else if (current != FLAG_UNWRITTEN) {                                                                 \
+			renderer->spriteLayer[outX] = (current & ~(FLAG_ORDER_MASK | FLAG_REBLEND | FLAG_TARGET_1)) |       \
+			                              (flags & (FLAG_ORDER_MASK | FLAG_REBLEND | FLAG_TARGET_1));           \
+		}                                                                                                       \
 	}
 
-#define SPRITE_DRAW_PIXEL_16_OBJWIN(localX) \
-	LOAD_16(tileData, (yBase + ((xBase + charBase) & maskLo)) & 0x7FFE, vramBase); \
-	tileData = (tileData >> ((localX & 3) << 2)) & 0xF; \
-	if (tileData) { \
-		renderer->row[outX] |= FLAG_OBJWIN; \
-	} else { \
-		current = renderer->spriteLayer[outX]; \
-		if (current != FLAG_UNWRITTEN && (current & FLAG_ORDER_MASK) > flags) { \
-			renderer->spriteLayer[outX] = (current & ~(FLAG_ORDER_MASK | FLAG_REBLEND | FLAG_TARGET_1)) | (flags & (FLAG_ORDER_MASK | FLAG_REBLEND | FLAG_TARGET_1)); \
-		} \
+#define SPRITE_DRAW_PIXEL_16_OBJWIN(localX)                                                               \
+	LOAD_16(tileData, (yBase + ((xBase + charBase) & maskLo)) & 0x7FFE, vramBase);                        \
+	tileData = (tileData >> ((localX & 3) << 2)) & 0xF;                                                   \
+	if (tileData) {                                                                                       \
+		renderer->row[outX] |= FLAG_OBJWIN;                                                               \
+	} else {                                                                                              \
+		current = renderer->spriteLayer[outX];                                                            \
+		if (current != FLAG_UNWRITTEN && (current & FLAG_ORDER_MASK) > flags) {                           \
+			renderer->spriteLayer[outX] = (current & ~(FLAG_ORDER_MASK | FLAG_REBLEND | FLAG_TARGET_1)) | \
+			                              (flags & (FLAG_ORDER_MASK | FLAG_REBLEND | FLAG_TARGET_1));     \
+		}                                                                                                 \
 	}
 
 #define SPRITE_XBASE_256(localX) unsigned xBase = (localX & ~0x7) * 8 + (localX & 6);
 #define SPRITE_YBASE_256(localY) unsigned yBase = (localY & ~0x7) * stride + (localY & 0x7) * 8 + maskHi;
 
-#define SPRITE_DRAW_PIXEL_256_NORMAL(localX) \
-	LOAD_16(tileData, (yBase + ((xBase + charBase) & maskLo)) & 0x7FFE, vramBase); \
-	tileData = (tileData >> ((localX & 1) << 3)) & 0xFF; \
-	current = renderer->spriteLayer[outX]; \
-	if ((current & FLAG_ORDER_MASK) > flags) { \
-		if (tileData) { \
-			renderer->spriteLayer[outX] = palette[tileData] | flags; \
-		} else if (current != FLAG_UNWRITTEN) { \
-			renderer->spriteLayer[outX] = (current & ~(FLAG_ORDER_MASK | FLAG_REBLEND | FLAG_TARGET_1)) | (flags & (FLAG_ORDER_MASK | FLAG_REBLEND | FLAG_TARGET_1)); \
-		} \
+#define SPRITE_DRAW_PIXEL_256_NORMAL(localX)                                                              \
+	LOAD_16(tileData, (yBase + ((xBase + charBase) & maskLo)) & 0x7FFE, vramBase);                        \
+	tileData = (tileData >> ((localX & 1) << 3)) & 0xFF;                                                  \
+	current = renderer->spriteLayer[outX];                                                                \
+	if ((current & FLAG_ORDER_MASK) > flags) {                                                            \
+		if (tileData) {                                                                                   \
+			renderer->spriteLayer[outX] = palette[tileData] | flags;                                      \
+		} else if (current != FLAG_UNWRITTEN) {                                                           \
+			renderer->spriteLayer[outX] = (current & ~(FLAG_ORDER_MASK | FLAG_REBLEND | FLAG_TARGET_1)) | \
+			                              (flags & (FLAG_ORDER_MASK | FLAG_REBLEND | FLAG_TARGET_1));     \
+		}                                                                                                 \
 	}
 
-#define SPRITE_DRAW_PIXEL_256_NORMAL_OBJWIN(localX) \
-	LOAD_16(tileData, (yBase + ((xBase + charBase) & maskLo)) & 0x7FFE, vramBase); \
-	tileData = (tileData >> ((localX & 1) << 3)) & 0xFF; \
-	current = renderer->spriteLayer[outX]; \
-	if ((current & FLAG_ORDER_MASK) > flags) { \
-		if (tileData) { \
+#define SPRITE_DRAW_PIXEL_256_NORMAL_OBJWIN(localX)                                                             \
+	LOAD_16(tileData, (yBase + ((xBase + charBase) & maskLo)) & 0x7FFE, vramBase);                              \
+	tileData = (tileData >> ((localX & 1) << 3)) & 0xFF;                                                        \
+	current = renderer->spriteLayer[outX];                                                                      \
+	if ((current & FLAG_ORDER_MASK) > flags) {                                                                  \
+		if (tileData) {                                                                                         \
 			unsigned color = (renderer->row[outX] & FLAG_OBJWIN) ? objwinPalette[tileData] : palette[tileData]; \
-			renderer->spriteLayer[outX] = color | flags; \
-		} else if (current != FLAG_UNWRITTEN) { \
-			renderer->spriteLayer[outX] = (current & ~(FLAG_ORDER_MASK | FLAG_REBLEND | FLAG_TARGET_1)) | (flags & (FLAG_ORDER_MASK | FLAG_REBLEND | FLAG_TARGET_1)); \
-		} \
+			renderer->spriteLayer[outX] = color | flags;                                                        \
+		} else if (current != FLAG_UNWRITTEN) {                                                                 \
+			renderer->spriteLayer[outX] = (current & ~(FLAG_ORDER_MASK | FLAG_REBLEND | FLAG_TARGET_1)) |       \
+			                              (flags & (FLAG_ORDER_MASK | FLAG_REBLEND | FLAG_TARGET_1));           \
+		}                                                                                                       \
 	}
 
-#define SPRITE_DRAW_PIXEL_256_OBJWIN(localX) \
-	LOAD_16(tileData, (yBase + ((xBase + charBase) & maskLo)) & 0x7FFE, vramBase); \
-	tileData = (tileData >> ((localX & 1) << 3)) & 0xFF; \
-	if (tileData) { \
-		renderer->row[outX] |= FLAG_OBJWIN; \
-	} else { \
-		current = renderer->spriteLayer[outX]; \
-		if (current != FLAG_UNWRITTEN && (current & FLAG_ORDER_MASK) > flags) { \
-			renderer->spriteLayer[outX] = (current & ~(FLAG_ORDER_MASK | FLAG_REBLEND | FLAG_TARGET_1)) | (flags & (FLAG_ORDER_MASK | FLAG_REBLEND | FLAG_TARGET_1)); \
-		} \
+#define SPRITE_DRAW_PIXEL_256_OBJWIN(localX)                                                              \
+	LOAD_16(tileData, (yBase + ((xBase + charBase) & maskLo)) & 0x7FFE, vramBase);                        \
+	tileData = (tileData >> ((localX & 1) << 3)) & 0xFF;                                                  \
+	if (tileData) {                                                                                       \
+		renderer->row[outX] |= FLAG_OBJWIN;                                                               \
+	} else {                                                                                              \
+		current = renderer->spriteLayer[outX];                                                            \
+		if (current != FLAG_UNWRITTEN && (current & FLAG_ORDER_MASK) > flags) {                           \
+			renderer->spriteLayer[outX] = (current & ~(FLAG_ORDER_MASK | FLAG_REBLEND | FLAG_TARGET_1)) | \
+			                              (flags & (FLAG_ORDER_MASK | FLAG_REBLEND | FLAG_TARGET_1));     \
+		}                                                                                                 \
 	}
 
-int GBAVideoSoftwareRendererPreprocessSprite(struct GBAVideoSoftwareRenderer* renderer, struct GBAObj* sprite, int index, int y) {
+int GBAVideoSoftwareRendererPreprocessSprite(struct GBAVideoSoftwareRenderer* renderer, struct GBAObj* sprite,
+                                             int index, int y) {
 	int width = GBAVideoObjSizes[GBAObjAttributesAGetShape(sprite->a) * 4 + GBAObjAttributesBGetSize(sprite->b)][0];
 	int height = GBAVideoObjSizes[GBAObjAttributesAGetShape(sprite->a) * 4 + GBAObjAttributesBGetSize(sprite->b)][1];
 	int start = renderer->start;
 	int end = renderer->end;
 	uint32_t flags = GBAObjAttributesCGetPriority(sprite->c) << OFFSET_PRIORITY;
-	flags |= FLAG_TARGET_1 * ((GBAWindowControlIsBlendEnable(renderer->currentWindow.packed) && renderer->target1Obj && renderer->blendEffect == BLEND_ALPHA) || GBAObjAttributesAGetMode(sprite->a) == OBJ_MODE_SEMITRANSPARENT);
+	flags |= FLAG_TARGET_1 * ((GBAWindowControlIsBlendEnable(renderer->currentWindow.packed) && renderer->target1Obj &&
+	                           renderer->blendEffect == BLEND_ALPHA) ||
+	                          GBAObjAttributesAGetMode(sprite->a) == OBJ_MODE_SEMITRANSPARENT);
 	flags |= FLAG_OBJWIN * (GBAObjAttributesAGetMode(sprite->a) == OBJ_MODE_OBJWIN);
-	if ((flags & FLAG_OBJWIN) && (renderer->currentWindow.priority < renderer->objwin.priority || renderer->d.disableOBJWIN)) {
+	if ((flags & FLAG_OBJWIN) &&
+	    (renderer->currentWindow.priority < renderer->objwin.priority || renderer->d.disableOBJWIN)) {
 		return 0;
 	}
-	int32_t x = (uint32_t) GBAObjAttributesBGetX(sprite->b) << 23;
+	int32_t x = (uint32_t)GBAObjAttributesBGetX(sprite->b) << 23;
 	x >>= 23;
 	x += renderer->objOffsetX;
 	uint16_t* vramBase = &renderer->d.vram[BASE_TILE >> 1];
-	unsigned align = GBAObjAttributesAIs256Color(sprite->a) && !GBARegisterDISPCNTIsObjCharacterMapping(renderer->dispcnt);
+	unsigned align =
+		GBAObjAttributesAIs256Color(sprite->a) && !GBARegisterDISPCNTIsObjCharacterMapping(renderer->dispcnt);
 	unsigned charBase = (GBAObjAttributesCGetTile(sprite->c) & ~align) * 0x20;
 	unsigned maskLo = GBARegisterDISPCNTIsObjCharacterMapping(renderer->dispcnt) ? 0x7FFE : 0x3FE;
 	unsigned maskHi = GBARegisterDISPCNTIsObjCharacterMapping(renderer->dispcnt) ? 0 : charBase & 0x7C00;
@@ -177,11 +188,13 @@ int GBAVideoSoftwareRendererPreprocessSprite(struct GBAVideoSoftwareRenderer* re
 		return 0;
 	}
 
-	int objwinSlowPath = GBARegisterDISPCNTIsObjwinEnable(renderer->dispcnt) && GBAWindowControlGetBlendEnable(renderer->objwin.packed) != GBAWindowControlIsBlendEnable(renderer->currentWindow.packed);
-	int variant = renderer->target1Obj &&
-	              GBAWindowControlIsBlendEnable(renderer->currentWindow.packed) &&
+	int objwinSlowPath = GBARegisterDISPCNTIsObjwinEnable(renderer->dispcnt) &&
+	                     GBAWindowControlGetBlendEnable(renderer->objwin.packed) !=
+	                         GBAWindowControlIsBlendEnable(renderer->currentWindow.packed);
+	int variant = renderer->target1Obj && GBAWindowControlIsBlendEnable(renderer->currentWindow.packed) &&
 	              (renderer->blendEffect == BLEND_BRIGHTEN || renderer->blendEffect == BLEND_DARKEN);
-	if (GBAObjAttributesAGetMode(sprite->a) == OBJ_MODE_SEMITRANSPARENT || (renderer->target1Obj && renderer->blendEffect == BLEND_ALPHA) || objwinSlowPath) {
+	if (GBAObjAttributesAGetMode(sprite->a) == OBJ_MODE_SEMITRANSPARENT ||
+	    (renderer->target1Obj && renderer->blendEffect == BLEND_ALPHA) || objwinSlowPath) {
 		int target2 = renderer->target2Bd;
 		target2 |= renderer->bg[0].target2 && renderer->bg[0].enabled;
 		target2 |= renderer->bg[1].target2 && renderer->bg[1].enabled;
@@ -212,8 +225,10 @@ int GBAVideoSoftwareRendererPreprocessSprite(struct GBAVideoSoftwareRenderer* re
 		}
 	}
 
-	int inY = y - ((int) GBAObjAttributesAGetY(sprite->a) + renderer->objOffsetY);
-	int stride = GBARegisterDISPCNTIsObjCharacterMapping(renderer->dispcnt) ? (width >> !GBAObjAttributesAIs256Color(sprite->a)) : 0x80;
+	int inY = y - ((int)GBAObjAttributesAGetY(sprite->a) + renderer->objOffsetY);
+	int stride = GBARegisterDISPCNTIsObjCharacterMapping(renderer->dispcnt)
+	                 ? (width >> !GBAObjAttributesAIs256Color(sprite->a))
+	                 : 0x80;
 
 	uint32_t current;
 	if (GBAObjAttributesAIsTransformed(sprite->a)) {
@@ -266,7 +281,7 @@ int GBAVideoSoftwareRendererPreprocessSprite(struct GBAVideoSoftwareRenderer* re
 		}
 		if (mat.c) {
 			if ((yAccum >> 8) < 0) {
-				int32_t diffY = - yAccum - 1;
+				int32_t diffY = -yAccum - 1;
 				int32_t y = mat.c ? diffY / mat.c : 0;
 				xAccum += mat.a * y;
 				yAccum += mat.c * y;
@@ -328,7 +343,7 @@ int GBAVideoSoftwareRendererPreprocessSprite(struct GBAVideoSoftwareRenderer* re
 				condition += mosaicH - (condition % mosaicH);
 			}
 		}
-		if ((int) GBAObjAttributesAGetY(sprite->a) + height - 256 >= 0) {
+		if ((int)GBAObjAttributesAGetY(sprite->a) + height - 256 >= 0) {
 			inY += 256;
 		}
 		if (GBAObjAttributesBIsVFlip(sprite->b)) {
@@ -398,7 +413,8 @@ void GBAVideoSoftwareRendererPostprocessSprite(struct GBAVideoSoftwareRenderer* 
 			for (x = renderer->start; x < renderer->end; ++x, ++pixel) {
 				uint32_t color = renderer->spriteLayer[x] & ~FLAG_OBJWIN;
 				uint32_t current = *pixel;
-				if ((color & FLAG_UNWRITTEN) != FLAG_UNWRITTEN && !(current & FLAG_OBJWIN) && (color & FLAG_PRIORITY) >> OFFSET_PRIORITY == priority) {
+				if ((color & FLAG_UNWRITTEN) != FLAG_UNWRITTEN && !(current & FLAG_OBJWIN) &&
+				    (color & FLAG_PRIORITY) >> OFFSET_PRIORITY == priority) {
 					_compositeBlendObjwin(renderer, pixel, color | flags, current);
 				}
 			}
@@ -407,7 +423,8 @@ void GBAVideoSoftwareRendererPostprocessSprite(struct GBAVideoSoftwareRenderer* 
 			for (x = renderer->start; x < renderer->end; ++x, ++pixel) {
 				uint32_t color = renderer->spriteLayer[x] & ~FLAG_OBJWIN;
 				uint32_t current = *pixel;
-				if ((color & FLAG_UNWRITTEN) != FLAG_UNWRITTEN && (current & FLAG_OBJWIN) && (color & FLAG_PRIORITY) >> OFFSET_PRIORITY == priority) {
+				if ((color & FLAG_UNWRITTEN) != FLAG_UNWRITTEN && (current & FLAG_OBJWIN) &&
+				    (color & FLAG_PRIORITY) >> OFFSET_PRIORITY == priority) {
 					_compositeBlendObjwin(renderer, pixel, color | flags, current);
 				}
 			}
@@ -416,7 +433,8 @@ void GBAVideoSoftwareRendererPostprocessSprite(struct GBAVideoSoftwareRenderer* 
 			for (x = renderer->start; x < renderer->end; ++x, ++pixel) {
 				uint32_t color = renderer->spriteLayer[x] & ~FLAG_OBJWIN;
 				uint32_t current = *pixel;
-				if ((color & FLAG_UNWRITTEN) != FLAG_UNWRITTEN && (color & FLAG_PRIORITY) >> OFFSET_PRIORITY == priority) {
+				if ((color & FLAG_UNWRITTEN) != FLAG_UNWRITTEN &&
+				    (color & FLAG_PRIORITY) >> OFFSET_PRIORITY == priority) {
 					_compositeBlendObjwin(renderer, pixel, color | flags, current);
 				}
 			}

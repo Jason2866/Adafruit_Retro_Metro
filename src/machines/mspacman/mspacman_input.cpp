@@ -20,27 +20,19 @@
 // not wired to any physical control -- left at their inactive (1) level.
 #include "mspacman_input.h"
 
-void mspacman_input_update(mspacman_system *system,
-                          bool coin, bool start1, bool start2,
-                          bool up, bool down, bool left, bool right,
-                          bool rotate_button, bool mirror_button) {
-    system->in0 = (uint8_t)(0xFF
-        & ~(up    ? 0x01 : 0)
-        & ~(left  ? 0x02 : 0)
-        & ~(right ? 0x04 : 0)
-        & ~(down  ? 0x08 : 0)
-        & ~(coin  ? 0x20 : 0));
+void mspacman_input_update(mspacman_system* system, bool coin, bool start1, bool start2, bool up, bool down, bool left,
+                           bool right, bool rotate_button, bool mirror_button) {
+	system->in0 = (uint8_t)(0xFF & ~(up ? 0x01 : 0) & ~(left ? 0x02 : 0) & ~(right ? 0x04 : 0) & ~(down ? 0x08 : 0) &
+	                        ~(coin ? 0x20 : 0));
 
-    system->in1 = (uint8_t)(0xFF
-        & ~(start1 ? 0x20 : 0)
-        & ~(start2 ? 0x40 : 0));
+	system->in1 = (uint8_t)(0xFF & ~(start1 ? 0x20 : 0) & ~(start2 ? 0x40 : 0));
 
-    // Edge-detected meta controls -- a press cycles rotation or toggles
-    // the mirror once, not once per frame the button is held. Same shape
-    // as invaders_input.cpp's rotate/mirror handling.
-    static bool prev_rotate = false, prev_mirror = false;
-    if (rotate_button && !prev_rotate) system->rotation = (system->rotation + 1) & 0x03;
-    if (mirror_button && !prev_mirror) system->mirror_x = !system->mirror_x;
-    prev_rotate = rotate_button;
-    prev_mirror = mirror_button;
+	// Edge-detected meta controls -- a press cycles rotation or toggles
+	// the mirror once, not once per frame the button is held. Same shape
+	// as invaders_input.cpp's rotate/mirror handling.
+	static bool prev_rotate = false, prev_mirror = false;
+	if (rotate_button && !prev_rotate) system->rotation = (system->rotation + 1) & 0x03;
+	if (mirror_button && !prev_mirror) system->mirror_x = !system->mirror_x;
+	prev_rotate = rotate_button;
+	prev_mirror = mirror_button;
 }

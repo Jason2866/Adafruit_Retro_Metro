@@ -38,8 +38,8 @@ extern "C" {
  * @param font pointer to a font to use.
  * @return a pointer to reference this theme later
  */
-lv_theme_t * lv_theme_default_init(lv_display_t * disp, lv_color_t color_primary, lv_color_t color_secondary, bool dark,
-                                   const lv_font_t * font);
+lv_theme_t* lv_theme_default_init(lv_display_t* disp, lv_color_t color_primary, lv_color_t color_secondary, bool dark,
+                                  const lv_font_t* font);
 
 /**
  * Check if default theme is initialized
@@ -51,7 +51,7 @@ bool lv_theme_default_is_inited(void);
  * Get default theme
  * @return a pointer to default theme, or NULL if this is not initialized
  */
-lv_theme_t * lv_theme_default_get(void);
+lv_theme_t* lv_theme_default_get(void);
 
 /**
  * Deinitialize the default theme

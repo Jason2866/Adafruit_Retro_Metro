@@ -15,7 +15,7 @@
 #include LV_STDARG_INCLUDE
 
 #if LV_USE_FLOAT == 1
-    #warning "lv_sprintf_rtthread: rtthread not support float in sprintf"
+#warning "lv_sprintf_rtthread: rtthread not support float in sprintf"
 #endif
 
 /*********************
@@ -42,24 +42,22 @@
  *   GLOBAL FUNCTIONS
  **********************/
 
-int lv_snprintf(char * buffer, size_t count, const char * format, ...)
-{
-    LV_ASSERT(format != NULL);
-    LV_ASSERT_MSG(count == 0 || buffer != NULL, "NULL buffer with non-zero count");
+int lv_snprintf(char* buffer, size_t count, const char* format, ...) {
+	LV_ASSERT(format != NULL);
+	LV_ASSERT_MSG(count == 0 || buffer != NULL, "NULL buffer with non-zero count");
 
-    va_list va;
-    va_start(va, format);
-    const int ret = rt_vsnprintf(buffer, count, format, va);
-    va_end(va);
-    return ret;
+	va_list va;
+	va_start(va, format);
+	const int ret = rt_vsnprintf(buffer, count, format, va);
+	va_end(va);
+	return ret;
 }
 
-int lv_vsnprintf(char * buffer, size_t count, const char * format, va_list va)
-{
-    LV_ASSERT(format != NULL);
-    LV_ASSERT_MSG(count == 0 || buffer != NULL, "NULL buffer with non-zero count");
+int lv_vsnprintf(char* buffer, size_t count, const char* format, va_list va) {
+	LV_ASSERT(format != NULL);
+	LV_ASSERT_MSG(count == 0 || buffer != NULL, "NULL buffer with non-zero count");
 
-    return rt_vsnprintf(buffer, count, format, va);
+	return rt_vsnprintf(buffer, count, format, va);
 }
 
 /**********************

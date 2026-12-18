@@ -7,8 +7,8 @@
 
 #define PAL(nibble) (PAL[(L >> ((nibble) * 4)) & 15])
 
-#define V_FLIP  0x8000
-#define H_FLIP  0x0800
+#define V_FLIP 0x8000
+#define H_FLIP 0x0800
 
 static int last_line_counter = 0;
 static int line_counter = 0;
@@ -25,13 +25,11 @@ static uint8_t *framebuffer_top, *framebuffer_bottom;
 /*
 	Draw background tiles between two lines
 */
-static void
-draw_tiles(uint8_t *screen_buffer, int Y1, int Y2, int scroll_x, int scroll_y)
-{
+static void draw_tiles(uint8_t* screen_buffer, int Y1, int Y2, int scroll_x, int scroll_y) {
 	TRACE_GFX("Rendering tiles on lines %3d - %3d\tScroll: (%3d,%3d)\n", Y1, Y2, scroll_x, scroll_y);
 
-	uint32_t _bg_w[] = { 32, 64, 128, 128 };
-	uint32_t _bg_h[] = { 32, 64 };
+	uint32_t _bg_w[] = {32, 64, 128, 128};
+	uint32_t _bg_h[] = {32, 64};
 
 	uint32_t bg_w = _bg_w[(IO_VDC_REG[MWR].W >> 4) & 3]; // Bits 5-4 select the width
 	uint32_t bg_h = _bg_h[(IO_VDC_REG[MWR].W >> 6) & 1]; // Bit 6 selects the height
@@ -44,7 +42,7 @@ draw_tiles(uint8_t *screen_buffer, int Y1, int Y2, int scroll_x, int scroll_y)
 
 	y >>= 3;
 
-	uint8_t *PP = (screen_buffer + XBUF_WIDTH * Y1) - (scroll_x & 7);
+	uint8_t* PP = (screen_buffer + XBUF_WIDTH * Y1) - (scroll_x & 7);
 
 	for (int line = Y1; line < Y2; y++) {
 		x = scroll_x / 8;
@@ -54,17 +52,16 @@ draw_tiles(uint8_t *screen_buffer, int Y1, int Y2, int scroll_x, int scroll_y)
 
 			int no = PCE.VRAM[x + y * bg_w];
 
-			uint8_t *PAL = &PCE.Palette[(no >> 8) & 0x1F0];
-			uint8_t *C = (uint8_t*)(PCE.VRAM + (no & 0x7FF) * 16 + offset);
-			uint8_t *P = PP;
+			uint8_t* PAL = &PCE.Palette[(no >> 8) & 0x1F0];
+			uint8_t* C = (uint8_t*)(PCE.VRAM + (no & 0x7FF) * 16 + offset);
+			uint8_t* P = PP;
 
 			for (int i = 0; i < h; i++, P += XBUF_WIDTH, C += 2) {
 				uint32_t J, L, M;
 
 				J = C[0] | C[1] | C[16] | C[17];
 
-				if (!J)
-					continue;
+				if (!J) continue;
 
 				if (P + 8 >= framebuffer_bottom) {
 					MESSAGE_DEBUG("tile overflow!\n");
@@ -104,10 +101,8 @@ draw_tiles(uint8_t *screen_buffer, int Y1, int Y2, int scroll_x, int scroll_y)
 /*
 	Draw sprite C to framebuffer P
 */
-static void
-draw_sprite(uint8_t *P, const uint16_t *C, int height, uint32_t attr)
-{
-	uint8_t *PAL = &PCE.Palette[256 + ((attr & 0xF) << 4)];
+static void draw_sprite(uint8_t* P, const uint16_t* C, int height, uint32_t attr) {
+	uint8_t* PAL = &PCE.Palette[256 + ((attr & 0xF) << 4)];
 
 	bool hflip = attr & H_FLIP;
 	int inc = 1; //(attr & V_FLIP) ? -1 : 1;
@@ -122,8 +117,7 @@ draw_sprite(uint8_t *P, const uint16_t *C, int height, uint32_t attr)
 		uint32_t J = C[0] | C[16] | C[32] | C[48];
 		uint32_t L1, L2, L, M;
 
-		if (!J)
-			continue;
+		if (!J) continue;
 
 		// This will also need to be handled in draw_sprites... (it could adjust simply constrain the height)
 		if (P + 16 >= framebuffer_bottom) {
@@ -155,8 +149,8 @@ draw_sprite(uint8_t *P, const uint16_t *C, int height, uint32_t attr)
 			if ((J & 0x1000)) P[12] = PAL(7);
 			if ((J & 0x0800)) P[11] = PAL(0);
 			if ((J & 0x0400)) P[10] = PAL(2);
-			if ((J & 0x0200)) P[9]  = PAL(4);
-			if ((J & 0x0100)) P[8]  = PAL(6);
+			if ((J & 0x0200)) P[9] = PAL(4);
+			if ((J & 0x0100)) P[8] = PAL(6);
 
 			L = L1;
 			if ((J & 0x80)) P[7] = PAL(1);
@@ -179,8 +173,8 @@ draw_sprite(uint8_t *P, const uint16_t *C, int height, uint32_t attr)
 			if ((J & 0x0100)) P[7] = PAL(6);
 
 			L = L1;
-			if ((J & 0x80)) P[8]  = PAL(1);
-			if ((J & 0x40)) P[9]  = PAL(3);
+			if ((J & 0x80)) P[8] = PAL(1);
+			if ((J & 0x40)) P[9] = PAL(3);
 			if ((J & 0x20)) P[10] = PAL(5);
 			if ((J & 0x10)) P[11] = PAL(7);
 			if ((J & 0x08)) P[12] = PAL(0);
@@ -196,8 +190,7 @@ draw_sprite(uint8_t *P, const uint16_t *C, int height, uint32_t attr)
 	Draw sprites between two lines
 */
 static void // Do not inline
-draw_sprites(uint8_t *screen_buffer, int Y1, int Y2, int priority)
-{
+draw_sprites(uint8_t* screen_buffer, int Y1, int Y2, int priority) {
 	TRACE_GFX("Rendering sprites on lines %3d - %3d\tPriority: %d\n", Y1, Y2, priority);
 
 	// NOTE: At this time we do not respect bg sprites priority over top sprites.
@@ -208,7 +201,7 @@ draw_sprites(uint8_t *screen_buffer, int Y1, int Y2, int priority)
 	// higher priority and therefore must overwrite later sprites.
 
 	for (int n = 63; n >= 0; n--) {
-		const sprite_t *spr = &PCE.SPRAM[n];
+		const sprite_t* spr = &PCE.SPRAM[n];
 		uint32_t attr = spr->attr;
 
 		if (((attr >> 7) & 1) != priority) {
@@ -235,8 +228,8 @@ draw_sprites(uint8_t *screen_buffer, int Y1, int Y2, int priority)
 
 		cgy *= 16;
 
-		uint8_t *P = screen_buffer + ((attr & V_FLIP ? cgy + y : y) * XBUF_WIDTH) + x;
-		uint16_t *C = PCE.VRAM + (no * 64);
+		uint8_t* P = screen_buffer + ((attr & V_FLIP ? cgy + y : y) * XBUF_WIDTH) + x;
+		uint16_t* C = PCE.VRAM + (no * 64);
 
 		for (int yy = 0; yy <= cgy; yy += 16) {
 			int height = 16;
@@ -270,10 +263,8 @@ draw_sprites(uint8_t *screen_buffer, int Y1, int Y2, int priority)
 /*
 	Hit Check Sprite#0 and others
 */
-static inline bool
-sprite_hit_check(void)
-{
-	const sprite_t *spr = &PCE.SPRAM[0];
+static inline bool sprite_hit_check(void) {
+	const sprite_t* spr = &PCE.SPRAM[0];
 	int x0 = spr->x;
 	int y0 = spr->y;
 	int w0 = (((spr->attr >> 8) & 1) + 1) * 16;
@@ -286,16 +277,13 @@ sprite_hit_check(void)
 		int y = spr->y;
 		int w = (((spr->attr >> 8) & 1) + 1) * 16;
 		int h = (((spr->attr >> 12) & 3) + 1) * 16;
-		if ((x < x0 + w0) && (x + w > x0) && (y < y0 + h0) && (y + h > y0))
-			return 1;
+		if ((x < x0 + w0) && (x + w > x0) && (y < y0 + h0) && (y + h > y0)) return 1;
 	}
 	return 0;
 }
 
 
-void
-gfx_latch_context(int force)
-{
+void gfx_latch_context(int force) {
 	if (!gfx_context.latched || force) { // Context is already saved + we haven't render the line using it
 		gfx_context.scroll_x = IO_VDC_REG[BXR].W;
 		gfx_context.scroll_y = IO_VDC_REG[BYR].W - PCE.ScrollYDiff;
@@ -308,12 +296,10 @@ gfx_latch_context(int force)
 /*
 	Render lines into the buffer from min_line to max_line (inclusive)
 */
-static inline void
-render_lines(int min_line, int max_line)
-{
+static inline void render_lines(int min_line, int max_line) {
 	gfx_context.latched = 0;
 
-	uint8_t *screen_buffer = osd_gfx_framebuffer(PCE.VDC.screen_width, PCE.VDC.screen_height);
+	uint8_t* screen_buffer = osd_gfx_framebuffer(PCE.VDC.screen_width, PCE.VDC.screen_height);
 	if (!screen_buffer) {
 		return;
 	}
@@ -325,10 +311,8 @@ render_lines(int min_line, int max_line)
 	// Retro_Metro: stay inside the frame buffer. The vblank flush can ask for
 	// line 242 of a 242-line buffer, and the width comes from a game register
 	// (Legend of Hero Tonma, Ninja Spirit wrote past the end).
-	if (max_line >= PCE.VDC.screen_height)
-		max_line = PCE.VDC.screen_height - 1;
-	if (min_line > max_line)
-		return;
+	if (max_line >= PCE.VDC.screen_height) max_line = PCE.VDC.screen_height - 1;
+	if (min_line > max_line) return;
 
 	// We must fill the region with color 0 first.
 	size_t screen_width = MIN(IO_VDC_SCREEN_WIDTH, XBUF_WIDTH - 16);
@@ -353,25 +337,19 @@ render_lines(int min_line, int max_line)
 }
 
 
-int
-gfx_init(void)
-{
+int gfx_init(void) {
 	gfx_reset(true);
 	return 0;
 }
 
 
-void
-gfx_reset(bool hard)
-{
+void gfx_reset(bool hard) {
 	last_line_counter = 0;
 	line_counter = 0;
 }
 
 
-void
-gfx_term(void)
-{
+void gfx_term(void) {
 	//
 }
 
@@ -381,9 +359,7 @@ gfx_term(void)
 	More than one interrupt can happen in a single line on real hardware and the cpu
 	would usually receive them one by one. We use an uint32 as a 8 slot buffer.
 */
-void
-gfx_irq(int type)
-{
+void gfx_irq(int type) {
 	/* If IRQ, push it on the stack */
 	if (type >= 0) {
 		PCE.VDC.pending_irqs <<= 4;
@@ -406,9 +382,7 @@ gfx_irq(int type)
 /*
 	Process one scanline
 */
-void
-gfx_run(void)
-{
+void gfx_run(void) {
 	int scanline = PCE.Scanline;
 
 	/* DMA Transfer in "progress" */

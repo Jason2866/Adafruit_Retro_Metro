@@ -14,7 +14,7 @@
 
 mLOG_DEFINE_CATEGORY(GBA_HW, "GBA Pak Hardware", "gba.hardware");
 
-MGBA_EXPORT const int GBA_LUX_LEVELS[10] = { 5, 11, 18, 27, 42, 62, 84, 109, 139, 183 };
+MGBA_EXPORT const int GBA_LUX_LEVELS[10] = {5, 11, 18, 27, 42, 62, 84, 109, 139, 183};
 
 static void _readPins(struct GBACartridgeHardware* hw);
 static void _outputPins(struct GBACartridgeHardware* hw, unsigned pins);
@@ -76,29 +76,26 @@ void GBAHardwareGPIOWrite(struct GBACartridgeHardware* hw, uint32_t address, uin
 		return;
 	}
 	switch (address) {
-	case GPIO_REG_DATA:
-		hw->writeLatch = value & 0xF;
-		if (!hw->p->vbaBugCompat) {
-			hw->pinState &= ~hw->direction;
-			hw->pinState |= hw->writeLatch & hw->direction;
-		} else {
-			hw->pinState = hw->writeLatch;
-		}
-		_readPins(hw);
-		break;
-	case GPIO_REG_DIRECTION:
-		hw->direction = value & 0xF;
-		if (!hw->p->vbaBugCompat) {
-			hw->pinState &= ~hw->direction;
-			hw->pinState |= hw->writeLatch & hw->direction;
+		case GPIO_REG_DATA:
+			hw->writeLatch = value & 0xF;
+			if (!hw->p->vbaBugCompat) {
+				hw->pinState &= ~hw->direction;
+				hw->pinState |= hw->writeLatch & hw->direction;
+			} else {
+				hw->pinState = hw->writeLatch;
+			}
 			_readPins(hw);
-		}
-		break;
-	case GPIO_REG_CONTROL:
-		hw->readWrite = value & 0x1;
-		break;
-	default:
-		mLOG(GBA_HW, WARN, "Invalid GPIO address");
+			break;
+		case GPIO_REG_DIRECTION:
+			hw->direction = value & 0xF;
+			if (!hw->p->vbaBugCompat) {
+				hw->pinState &= ~hw->direction;
+				hw->pinState |= hw->writeLatch & hw->direction;
+				_readPins(hw);
+			}
+			break;
+		case GPIO_REG_CONTROL: hw->readWrite = value & 0x1; break;
+		default: mLOG(GBA_HW, WARN, "Invalid GPIO address");
 	}
 	if (hw->readWrite) {
 		STORE_16(hw->pinState, 0, hw->gpioBase);
@@ -235,16 +232,11 @@ void _rtcBeginCommand(struct GBACartridgeHardware* hw) {
 		hw->rtc.commandActive = true;
 		mLOG(GBA_HW, DEBUG, "Got RTC command %x", RTCCommandDataGetCommand(command));
 		switch (RTCCommandDataGetCommand(command)) {
-		case RTC_RESET:
-			hw->rtc.control = 0;
-			break;
-		case RTC_DATETIME:
-		case RTC_TIME:
-			_rtcUpdateClock(hw);
-			break;
-		case RTC_FORCE_IRQ:
-		case RTC_CONTROL:
-			break;
+			case RTC_RESET: hw->rtc.control = 0; break;
+			case RTC_DATETIME:
+			case RTC_TIME: _rtcUpdateClock(hw); break;
+			case RTC_FORCE_IRQ:
+			case RTC_CONTROL: break;
 		}
 	} else {
 		mLOG(GBA_HW, WARN, "Invalid RTC command byte: %02X", hw->rtc.bits);
@@ -256,16 +248,13 @@ void _rtcBeginCommand(struct GBACartridgeHardware* hw) {
 
 void _rtcProcessByte(struct GBACartridgeHardware* hw) {
 	switch (RTCCommandDataGetCommand(hw->rtc.command)) {
-	case RTC_CONTROL:
-		hw->rtc.control = hw->rtc.bits;
-		break;
-	case RTC_FORCE_IRQ:
-		mLOG(GBA_HW, STUB, "Unimplemented RTC command %u", RTCCommandDataGetCommand(hw->rtc.command));
-		break;
-	case RTC_RESET:
-	case RTC_DATETIME:
-	case RTC_TIME:
-		break;
+		case RTC_CONTROL: hw->rtc.control = hw->rtc.bits; break;
+		case RTC_FORCE_IRQ:
+			mLOG(GBA_HW, STUB, "Unimplemented RTC command %u", RTCCommandDataGetCommand(hw->rtc.command));
+			break;
+		case RTC_RESET:
+		case RTC_DATETIME:
+		case RTC_TIME: break;
 	}
 
 	hw->rtc.bits = 0;
@@ -279,16 +268,11 @@ void _rtcProcessByte(struct GBACartridgeHardware* hw) {
 unsigned _rtcOutput(struct GBACartridgeHardware* hw) {
 	uint8_t outputByte = 0xFF;
 	switch (RTCCommandDataGetCommand(hw->rtc.command)) {
-	case RTC_CONTROL:
-		outputByte = hw->rtc.control;
-		break;
-	case RTC_DATETIME:
-	case RTC_TIME:
-		outputByte = hw->rtc.time[7 - hw->rtc.bytesRemaining];
-		break;
-	case RTC_FORCE_IRQ:
-	case RTC_RESET:
-		break;
+		case RTC_CONTROL: outputByte = hw->rtc.control; break;
+		case RTC_DATETIME:
+		case RTC_TIME: outputByte = hw->rtc.time[7 - hw->rtc.bytesRemaining]; break;
+		case RTC_FORCE_IRQ:
+		case RTC_RESET: break;
 	}
 	unsigned output = (outputByte >> hw->rtc.bitsRead) & 1;
 	if (hw->rtc.bitsRead == 0) {
@@ -435,51 +419,43 @@ void GBAHardwareInitTilt(struct GBACartridgeHardware* hw) {
 
 void GBAHardwareTiltWrite(struct GBACartridgeHardware* hw, uint32_t address, uint8_t value) {
 	switch (address) {
-	case 0x8000:
-		if (value == 0x55) {
-			hw->tiltState = 1;
-		} else {
-			mLOG(GBA_HW, GAME_ERROR, "Tilt sensor wrote wrong byte to %04x: %02x", address, value);
-		}
-		break;
-	case 0x8100:
-		if (value == 0xAA && hw->tiltState == 1) {
-			hw->tiltState = 0;
-			struct mRotationSource* rotationSource = hw->p->rotationSource;
-			if (!rotationSource || !rotationSource->readTiltX || !rotationSource->readTiltY) {
-				return;
+		case 0x8000:
+			if (value == 0x55) {
+				hw->tiltState = 1;
+			} else {
+				mLOG(GBA_HW, GAME_ERROR, "Tilt sensor wrote wrong byte to %04x: %02x", address, value);
 			}
-			if (rotationSource->sample) {
-				rotationSource->sample(rotationSource);
+			break;
+		case 0x8100:
+			if (value == 0xAA && hw->tiltState == 1) {
+				hw->tiltState = 0;
+				struct mRotationSource* rotationSource = hw->p->rotationSource;
+				if (!rotationSource || !rotationSource->readTiltX || !rotationSource->readTiltY) {
+					return;
+				}
+				if (rotationSource->sample) {
+					rotationSource->sample(rotationSource);
+				}
+				int32_t x = rotationSource->readTiltX(rotationSource);
+				int32_t y = rotationSource->readTiltY(rotationSource);
+				// Normalize to ~12 bits, focused on 0x3A0
+				hw->tiltX = 0x3A0 - (x >> 22);
+				hw->tiltY = 0x3A0 - (y >> 22);
+			} else {
+				mLOG(GBA_HW, GAME_ERROR, "Tilt sensor wrote wrong byte to %04x: %02x", address, value);
 			}
-			int32_t x = rotationSource->readTiltX(rotationSource);
-			int32_t y = rotationSource->readTiltY(rotationSource);
-			// Normalize to ~12 bits, focused on 0x3A0
-			hw->tiltX = 0x3A0 - (x >> 22);
-			hw->tiltY = 0x3A0 - (y >> 22);
-		} else {
-			mLOG(GBA_HW, GAME_ERROR, "Tilt sensor wrote wrong byte to %04x: %02x", address, value);
-		}
-		break;
-	default:
-		mLOG(GBA_HW, GAME_ERROR, "Invalid tilt sensor write to %04x: %02x", address, value);
-		break;
+			break;
+		default: mLOG(GBA_HW, GAME_ERROR, "Invalid tilt sensor write to %04x: %02x", address, value); break;
 	}
 }
 
 uint8_t GBAHardwareTiltRead(struct GBACartridgeHardware* hw, uint32_t address) {
 	switch (address) {
-	case 0x8200:
-		return hw->tiltX & 0xFF;
-	case 0x8300:
-		return ((hw->tiltX >> 8) & 0xF) | 0x80;
-	case 0x8400:
-		return hw->tiltY & 0xFF;
-	case 0x8500:
-		return (hw->tiltY >> 8) & 0xF;
-	default:
-		mLOG(GBA_HW, GAME_ERROR, "Invalid tilt sensor read from %04x", address);
-		break;
+		case 0x8200: return hw->tiltX & 0xFF;
+		case 0x8300: return ((hw->tiltX >> 8) & 0xF) | 0x80;
+		case 0x8400: return hw->tiltY & 0xFF;
+		case 0x8500: return (hw->tiltY >> 8) & 0xF;
+		default: mLOG(GBA_HW, GAME_ERROR, "Invalid tilt sensor read from %04x", address); break;
 	}
 	return 0xFF;
 }

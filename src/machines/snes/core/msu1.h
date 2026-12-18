@@ -118,12 +118,12 @@ void msu1_resume(void);
 /* ---- register file ($2000-$2007, core0 inside S9xMainLoop) ------------- */
 
 uint8_t msu1_read_port(uint16_t address);
-void    msu1_write_port(uint16_t address, uint8_t byte);
+void msu1_write_port(uint16_t address, uint8_t byte);
 
 /* Bulk drain of the data port for the fixed-address $2001 DMA path in
  * dma.c. Advances the data-track pointer exactly as `count` single reads
  * of $2001 would. */
-void msu1_data_read_block(uint8_t *dst, uint32_t count);
+void msu1_data_read_block(uint8_t* dst, uint32_t count);
 
 /* Staging buffer for that DMA. Returns NULL — meaning "not an MSU-1
  * transfer, carry on as before" — unless the A-bus address really is
@@ -140,8 +140,7 @@ void msu1_data_read_block(uint8_t *dst, uint32_t count);
  * released in msu1_deinit) — the caller must NOT free it. An FMV pack DMAs
  * the data port every frame, and churning the lwmem arena the ROM lives in
  * at that rate is not worth it. */
-uint8_t *msu1_dma_stage(uint8_t abank, uint16_t aaddress, uint32_t count,
-                        bool in_sa1_dma);
+uint8_t* msu1_dma_stage(uint8_t abank, uint16_t aaddress, uint32_t count, bool in_sa1_dma);
 
 /* ---- streaming (core0, once per frame) --------------------------------- */
 
@@ -156,7 +155,7 @@ void msu1_pump(void);
  * s16), applying the $2006 volume and saturating. `buf` already holds the
  * SNES DSP mix, which S9xMixSamples has clipped to full scale, so the sum
  * genuinely can overflow and the clamp is not decorative. */
-void msu1_mix(int16_t *buf, int frames);
+void msu1_mix(int16_t* buf, int frames);
 
 /* ---- instrumentation --------------------------------------------------- */
 
@@ -193,7 +192,7 @@ bool msu1_backend_available(void);
 uint32_t msu1_backend_open_data(void);
 
 /* Random-access read from the data track. Returns bytes actually read. */
-uint32_t msu1_backend_read_data(uint8_t *dst, uint32_t offset, uint32_t bytes);
+uint32_t msu1_backend_read_data(uint8_t* dst, uint32_t offset, uint32_t bytes);
 
 /* Open <romname>-<track>.pcm, replacing any previously open track.
  * Returns false if the file does not exist (-> TRACK_MISSING). */
@@ -201,7 +200,7 @@ bool msu1_backend_open_track(uint16_t track);
 
 /* Sequential read from the open track. Returns bytes actually read; a short
  * read means end of file. */
-uint32_t msu1_backend_read_track(uint8_t *dst, uint32_t bytes);
+uint32_t msu1_backend_read_track(uint8_t* dst, uint32_t bytes);
 
 /* Absolute seek within the open track. */
 bool msu1_backend_seek_track(uint32_t offset);

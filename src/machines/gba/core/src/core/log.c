@@ -194,11 +194,11 @@ void mLogFilterSave(const struct mLogFilter* filter, struct mCoreConfig* config)
 
 void mLogFilterSet(struct mLogFilter* filter, const char* category, int levels) {
 	levels |= 0x80;
-	HashTableInsert(&filter->categories, category, (void*)(intptr_t) levels);
+	HashTableInsert(&filter->categories, category, (void*)(intptr_t)levels);
 	// Can't do this eagerly because not all categories are initialized immediately
 	int cat = mLogCategoryById(category);
 	if (cat >= 0) {
-		TableInsert(&filter->levels, cat, (void*)(intptr_t) levels);
+		TableInsert(&filter->levels, cat, (void*)(intptr_t)levels);
 	}
 }
 
@@ -219,20 +219,20 @@ bool mLogFilterTest(const struct mLogFilter* filter, int category, enum mLogLeve
 	return level & filter->defaultLevels;
 }
 
-int mLogFilterLevels(const struct mLogFilter* filter , int category) {
-	int value = (intptr_t) TableLookup(&filter->levels, category);
+int mLogFilterLevels(const struct mLogFilter* filter, int category) {
+	int value = (intptr_t)TableLookup(&filter->levels, category);
 	if (value) {
 		return value;
 	}
 	const char* cat = mLogCategoryId(category);
 	if (cat) {
-		value = (intptr_t) HashTableLookup(&filter->categories, cat);
+		value = (intptr_t)HashTableLookup(&filter->categories, cat);
 	}
 	return value;
 }
 
 void _mCoreStandardLog(struct mLogger* logger, int category, enum mLogLevel level, const char* format, va_list args) {
-	struct mStandardLogger* stdlog = (struct mStandardLogger*) logger;
+	struct mStandardLogger* stdlog = (struct mStandardLogger*)logger;
 
 	if (!mLogFilterTest(logger->filter, category, level)) {
 		return;

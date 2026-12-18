@@ -27,128 +27,101 @@
 
 #define CYCLES_PER_LINE 228
 
-enum {
-  SLOT_BIOS   = 0,
-  SLOT_CARD   = 1,
-  SLOT_CART   = 2,
-  SLOT_EXP    = 3
-};
+enum { SLOT_BIOS = 0, SLOT_CARD = 1, SLOT_CART = 2, SLOT_EXP = 3 };
+
+enum { MAPPER_NONE = 0, MAPPER_SEGA = 1, MAPPER_CODIES = 2, MAPPER_KOREA = 3, MAPPER_KOREA_MSX = 4 };
+
+enum { DISPLAY_NTSC = 0, DISPLAY_PAL = 1 };
+
+enum { FPS_NTSC = 60, FPS_PAL = 50 };
+
+enum { CLOCK_NTSC = 3579545, CLOCK_PAL = 3546895, CLOCK_NTSC_SMS1 = 3579527 };
 
 enum {
-  MAPPER_NONE       = 0,
-  MAPPER_SEGA       = 1,
-  MAPPER_CODIES     = 2,
-  MAPPER_KOREA      = 3,
-  MAPPER_KOREA_MSX  = 4
+	CONSOLE_COLECO = 0x10,
+	CONSOLE_SG1000 = 0x11,
+	CONSOLE_SC3000 = 0x12,
+	CONSOLE_SF7000 = 0x13,
+
+	CONSOLE_SMS = 0x20,
+	CONSOLE_SMS2 = 0x21,
+
+	CONSOLE_GG = 0x40,
+	CONSOLE_GGMS = 0x41,
 };
 
-enum {
-  DISPLAY_NTSC    = 0,
-  DISPLAY_PAL     = 1
-};
+#define HWTYPE_TMS CONSOLE_COLECO
+#define HWTYPE_SMS CONSOLE_SMS
+#define HWTYPE_GG CONSOLE_GG
 
-enum {
-  FPS_NTSC    = 60,
-  FPS_PAL     = 50
-};
+#define IS_TMS (sms.console & HWTYPE_TMS)
+#define IS_SMS (sms.console & HWTYPE_SMS)
+#define IS_GG (sms.console & HWTYPE_GG)
 
-enum {
-  CLOCK_NTSC      = 3579545,
-  CLOCK_PAL       = 3546895,
-  CLOCK_NTSC_SMS1 = 3579527
-};
-
-enum {
-  CONSOLE_COLECO  = 0x10,
-  CONSOLE_SG1000  = 0x11,
-  CONSOLE_SC3000  = 0x12,
-  CONSOLE_SF7000  = 0x13,
-
-  CONSOLE_SMS     = 0x20,
-  CONSOLE_SMS2    = 0x21,
-
-  CONSOLE_GG      = 0x40,
-  CONSOLE_GGMS    = 0x41,
-};
-
-#define HWTYPE_TMS  CONSOLE_COLECO
-#define HWTYPE_SMS  CONSOLE_SMS
-#define HWTYPE_GG   CONSOLE_GG
-
-#define IS_TMS    (sms.console & HWTYPE_TMS)
-#define IS_SMS    (sms.console & HWTYPE_SMS)
-#define IS_GG     (sms.console & HWTYPE_GG)
-
-#define SMS_WIDTH  256
+#define SMS_WIDTH 256
 #define SMS_HEIGHT 192
-#define GG_WIDTH   160
-#define GG_HEIGHT  144
+#define GG_WIDTH 160
+#define GG_HEIGHT 144
 
-enum {
-  TERRITORY_DOMESTIC  = 0,
-  TERRITORY_EXPORT    = 1
-};
+enum { TERRITORY_DOMESTIC = 0, TERRITORY_EXPORT = 1 };
 
 /* SMS context */
 typedef struct {
-  uint8 pdr;    /* Parallel data register */
-  uint8 ddr;    /* Data direction register */
-  uint8 txdata; /* Transmit data buffer */
-  uint8 rxdata; /* Receive data buffer */
+	uint8 pdr;    /* Parallel data register */
+	uint8 ddr;    /* Data direction register */
+	uint8 txdata; /* Transmit data buffer */
+	uint8 rxdata; /* Receive data buffer */
 
-  uint8 sctrl;  /* Serial mode control and status */
-  uint8 _pad00;
-  uint8 _pad01;
-  uint8 _pad02;
+	uint8 sctrl;  /* Serial mode control and status */
+	uint8 _pad00;
+	uint8 _pad01;
+	uint8 _pad02;
 } __attribute__((packed, aligned(1))) sio_t;
 
-typedef struct
-{
-  uint8 *wram; // [0x2000];
+typedef struct {
+	uint8* wram; // [0x2000];
 
-  uint8 paused;
-  uint8 save;
-  uint8 territory;
-  uint8 console;
+	uint8 paused;
+	uint8 save;
+	uint8 territory;
+	uint8 console;
 
-  uint8 display;
-  uint8 fm_detect;
-  uint8 glasses_3d;
-  uint8 hlatch;
+	uint8 display;
+	uint8 fm_detect;
+	uint8 glasses_3d;
+	uint8 hlatch;
 
-  uint8 use_fm;
-  uint8 memctrl;
-  uint8 ioctrl;
+	uint8 use_fm;
+	uint8 memctrl;
+	uint8 ioctrl;
 
-  uint8 device[2];
-  uint8 gun_offset;
+	uint8 device[2];
+	uint8 gun_offset;
 
-  sio_t sio;
+	sio_t sio;
 } sms_t;
 
 /* BIOS ROM */
-typedef struct
-{
-  uint8 *rom;
-  uint8 enabled;
-  uint8 pages;
-  uint8 fcr[4];
+typedef struct {
+	uint8* rom;
+	uint8 enabled;
+	uint8 pages;
+	uint8 fcr[4];
 } bios_t;
 
-typedef struct
-{
-  uint8 *rom;
-  uint8 *fcr;
-  uint8 pages;
-  uint8 mapper;
+typedef struct {
+	uint8* rom;
+	uint8* fcr;
+	uint8 pages;
+	uint8 mapper;
 } slot_t;
 
 typedef struct {
-  uint8* rom; //[0x2000];  /* BIOS ROM */
-  uint8 pio_mode;     /* PIO mode */
-  uint8 keypad[2];    /* Keypad inputs */
-  uint8 port53;
-  uint8 port7F;
+	uint8* rom; //[0x2000];  /* BIOS ROM */
+	uint8 pio_mode;     /* PIO mode */
+	uint8 keypad[2];    /* Keypad inputs */
+	uint8 port53;
+	uint8 port7F;
 } coleco_t;
 
 /* Global data */

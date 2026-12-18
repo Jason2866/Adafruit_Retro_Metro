@@ -46,157 +46,224 @@
 #include <errno.h>
 
 static const struct mCoreChannelInfo _GBAVideoLayers[] = {
-	{ GBA_LAYER_BG0, "bg0", "Background 0", NULL },
-	{ GBA_LAYER_BG1, "bg1", "Background 1", NULL },
-	{ GBA_LAYER_BG2, "bg2", "Background 2", NULL },
-	{ GBA_LAYER_BG3, "bg3", "Background 3", NULL },
-	{ GBA_LAYER_OBJ, "obj", "Objects", NULL },
-	{ GBA_LAYER_WIN0, "win0", "Window 0", NULL },
-	{ GBA_LAYER_WIN1, "win1", "Window 1", NULL },
-	{ GBA_LAYER_OBJWIN, "objwin", "Object Window", NULL },
+	{GBA_LAYER_BG0, "bg0", "Background 0", NULL}, {GBA_LAYER_BG1, "bg1", "Background 1", NULL},
+	{GBA_LAYER_BG2, "bg2", "Background 2", NULL}, {GBA_LAYER_BG3, "bg3", "Background 3", NULL},
+	{GBA_LAYER_OBJ, "obj", "Objects", NULL},      {GBA_LAYER_WIN0, "win0", "Window 0", NULL},
+	{GBA_LAYER_WIN1, "win1", "Window 1", NULL},   {GBA_LAYER_OBJWIN, "objwin", "Object Window", NULL},
 };
 
 static const struct mCoreChannelInfo _GBAAudioChannels[] = {
-	{ 0, "ch1", "PSG Channel 1", "Square/Sweep" },
-	{ 1, "ch2", "PSG Channel 2", "Square" },
-	{ 2, "ch3", "PSG Channel 3", "PCM" },
-	{ 3, "ch4", "PSG Channel 4", "Noise" },
-	{ 4, "chA", "FIFO Channel A", NULL },
-	{ 5, "chB", "FIFO Channel B", NULL },
+	{0, "ch1", "PSG Channel 1", "Square/Sweep"}, {1, "ch2", "PSG Channel 2", "Square"},
+	{2, "ch3", "PSG Channel 3", "PCM"},          {3, "ch4", "PSG Channel 4", "Noise"},
+	{4, "chA", "FIFO Channel A", NULL},          {5, "chB", "FIFO Channel B", NULL},
 };
 
 static const struct mCoreMemoryBlock _GBAMemoryBlocks[] = {
-	{ -1, "mem", "All", "All", 0, 0x10000000, 0x10000000, mCORE_MEMORY_VIRTUAL },
-	{ GBA_REGION_BIOS, "bios", "BIOS", "BIOS (16kiB)", GBA_BASE_BIOS, GBA_SIZE_BIOS, GBA_SIZE_BIOS, mCORE_MEMORY_READ | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_EWRAM, "wram", "EWRAM", "Working RAM (256kiB)", GBA_BASE_EWRAM, GBA_BASE_EWRAM + GBA_SIZE_EWRAM, GBA_SIZE_EWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_IWRAM, "iwram", "IWRAM", "Internal Working RAM (32kiB)", GBA_BASE_IWRAM, GBA_BASE_IWRAM + GBA_SIZE_IWRAM, GBA_SIZE_IWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_IO, "io", "MMIO", "Memory-Mapped I/O", GBA_BASE_IO, GBA_BASE_IO + GBA_SIZE_IO, GBA_SIZE_IO, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_PALETTE_RAM, "palette", "Palette", "Palette RAM (1kiB)", GBA_BASE_PALETTE_RAM, GBA_BASE_PALETTE_RAM + GBA_SIZE_PALETTE_RAM, GBA_SIZE_PALETTE_RAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_VRAM, "vram", "VRAM", "Video RAM (96kiB)", GBA_BASE_VRAM, GBA_BASE_VRAM + GBA_SIZE_VRAM, GBA_SIZE_VRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_OAM, "oam", "OAM", "OBJ Attribute Memory (1kiB)", GBA_BASE_OAM, GBA_BASE_OAM + GBA_SIZE_OAM, GBA_SIZE_OAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_ROM0, "cart0", "ROM", "Game Pak (32MiB)", GBA_BASE_ROM0, GBA_BASE_ROM0 + GBA_SIZE_ROM0, GBA_SIZE_ROM0, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_ROM1, "cart1", "ROM WS1", "Game Pak (Waitstate 1)", GBA_BASE_ROM1, GBA_BASE_ROM1 + GBA_SIZE_ROM1, GBA_SIZE_ROM1, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_ROM2, "cart2", "ROM WS2", "Game Pak (Waitstate 2)", GBA_BASE_ROM2, GBA_BASE_ROM2 + GBA_SIZE_ROM2, GBA_SIZE_ROM2, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED },
+	{-1, "mem", "All", "All", 0, 0x10000000, 0x10000000, mCORE_MEMORY_VIRTUAL},
+	{GBA_REGION_BIOS, "bios", "BIOS", "BIOS (16kiB)", GBA_BASE_BIOS, GBA_SIZE_BIOS, GBA_SIZE_BIOS,
+	 mCORE_MEMORY_READ | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_EWRAM, "wram", "EWRAM", "Working RAM (256kiB)", GBA_BASE_EWRAM, GBA_BASE_EWRAM + GBA_SIZE_EWRAM,
+	 GBA_SIZE_EWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_IWRAM, "iwram", "IWRAM", "Internal Working RAM (32kiB)", GBA_BASE_IWRAM,
+	 GBA_BASE_IWRAM + GBA_SIZE_IWRAM, GBA_SIZE_IWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_IO, "io", "MMIO", "Memory-Mapped I/O", GBA_BASE_IO, GBA_BASE_IO + GBA_SIZE_IO, GBA_SIZE_IO,
+	 mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_PALETTE_RAM, "palette", "Palette", "Palette RAM (1kiB)", GBA_BASE_PALETTE_RAM,
+	 GBA_BASE_PALETTE_RAM + GBA_SIZE_PALETTE_RAM, GBA_SIZE_PALETTE_RAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_VRAM, "vram", "VRAM", "Video RAM (96kiB)", GBA_BASE_VRAM, GBA_BASE_VRAM + GBA_SIZE_VRAM, GBA_SIZE_VRAM,
+	 mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_OAM, "oam", "OAM", "OBJ Attribute Memory (1kiB)", GBA_BASE_OAM, GBA_BASE_OAM + GBA_SIZE_OAM,
+	 GBA_SIZE_OAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_ROM0, "cart0", "ROM", "Game Pak (32MiB)", GBA_BASE_ROM0, GBA_BASE_ROM0 + GBA_SIZE_ROM0, GBA_SIZE_ROM0,
+	 mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_ROM1, "cart1", "ROM WS1", "Game Pak (Waitstate 1)", GBA_BASE_ROM1, GBA_BASE_ROM1 + GBA_SIZE_ROM1,
+	 GBA_SIZE_ROM1, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_ROM2, "cart2", "ROM WS2", "Game Pak (Waitstate 2)", GBA_BASE_ROM2, GBA_BASE_ROM2 + GBA_SIZE_ROM2,
+	 GBA_SIZE_ROM2, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED},
 };
 
 static const struct mCoreMemoryBlock _GBAMemoryBlocksSRAM[] = {
-	{ -1, "mem", "All", "All", 0, 0x10000000, 0x10000000, mCORE_MEMORY_VIRTUAL },
-	{ GBA_REGION_BIOS, "bios", "BIOS", "BIOS (16kiB)", GBA_BASE_BIOS, GBA_SIZE_BIOS, GBA_SIZE_BIOS, mCORE_MEMORY_READ | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_EWRAM, "wram", "EWRAM", "Working RAM (256kiB)", GBA_BASE_EWRAM, GBA_BASE_EWRAM + GBA_SIZE_EWRAM, GBA_SIZE_EWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_IWRAM, "iwram", "IWRAM", "Internal Working RAM (32kiB)", GBA_BASE_IWRAM, GBA_BASE_IWRAM + GBA_SIZE_IWRAM, GBA_SIZE_IWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_IO, "io", "MMIO", "Memory-Mapped I/O", GBA_BASE_IO, GBA_BASE_IO + GBA_SIZE_IO, GBA_SIZE_IO, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_PALETTE_RAM, "palette", "Palette", "Palette RAM (1kiB)", GBA_BASE_PALETTE_RAM, GBA_BASE_PALETTE_RAM + GBA_SIZE_PALETTE_RAM, GBA_SIZE_PALETTE_RAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_VRAM, "vram", "VRAM", "Video RAM (96kiB)", GBA_BASE_VRAM, GBA_BASE_VRAM + GBA_SIZE_VRAM, GBA_SIZE_VRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_OAM, "oam", "OAM", "OBJ Attribute Memory (1kiB)", GBA_BASE_OAM, GBA_BASE_OAM + GBA_SIZE_OAM, GBA_SIZE_OAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_ROM0, "cart0", "ROM", "Game Pak (32MiB)", GBA_BASE_ROM0, GBA_BASE_ROM0 + GBA_SIZE_ROM0, GBA_SIZE_ROM0, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_ROM1, "cart1", "ROM WS1", "Game Pak (Waitstate 1)", GBA_BASE_ROM1, GBA_BASE_ROM1 + GBA_SIZE_ROM1, GBA_SIZE_ROM1, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_ROM2, "cart2", "ROM WS2", "Game Pak (Waitstate 2)", GBA_BASE_ROM2, GBA_BASE_ROM2 + GBA_SIZE_ROM2, GBA_SIZE_ROM2, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_SRAM, "sram", "SRAM", "Static RAM (32kiB)", GBA_BASE_SRAM, GBA_BASE_SRAM + GBA_SIZE_SRAM, GBA_SIZE_SRAM, true },
+	{-1, "mem", "All", "All", 0, 0x10000000, 0x10000000, mCORE_MEMORY_VIRTUAL},
+	{GBA_REGION_BIOS, "bios", "BIOS", "BIOS (16kiB)", GBA_BASE_BIOS, GBA_SIZE_BIOS, GBA_SIZE_BIOS,
+	 mCORE_MEMORY_READ | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_EWRAM, "wram", "EWRAM", "Working RAM (256kiB)", GBA_BASE_EWRAM, GBA_BASE_EWRAM + GBA_SIZE_EWRAM,
+	 GBA_SIZE_EWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_IWRAM, "iwram", "IWRAM", "Internal Working RAM (32kiB)", GBA_BASE_IWRAM,
+	 GBA_BASE_IWRAM + GBA_SIZE_IWRAM, GBA_SIZE_IWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_IO, "io", "MMIO", "Memory-Mapped I/O", GBA_BASE_IO, GBA_BASE_IO + GBA_SIZE_IO, GBA_SIZE_IO,
+	 mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_PALETTE_RAM, "palette", "Palette", "Palette RAM (1kiB)", GBA_BASE_PALETTE_RAM,
+	 GBA_BASE_PALETTE_RAM + GBA_SIZE_PALETTE_RAM, GBA_SIZE_PALETTE_RAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_VRAM, "vram", "VRAM", "Video RAM (96kiB)", GBA_BASE_VRAM, GBA_BASE_VRAM + GBA_SIZE_VRAM, GBA_SIZE_VRAM,
+	 mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_OAM, "oam", "OAM", "OBJ Attribute Memory (1kiB)", GBA_BASE_OAM, GBA_BASE_OAM + GBA_SIZE_OAM,
+	 GBA_SIZE_OAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_ROM0, "cart0", "ROM", "Game Pak (32MiB)", GBA_BASE_ROM0, GBA_BASE_ROM0 + GBA_SIZE_ROM0, GBA_SIZE_ROM0,
+	 mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_ROM1, "cart1", "ROM WS1", "Game Pak (Waitstate 1)", GBA_BASE_ROM1, GBA_BASE_ROM1 + GBA_SIZE_ROM1,
+	 GBA_SIZE_ROM1, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_ROM2, "cart2", "ROM WS2", "Game Pak (Waitstate 2)", GBA_BASE_ROM2, GBA_BASE_ROM2 + GBA_SIZE_ROM2,
+	 GBA_SIZE_ROM2, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_SRAM, "sram", "SRAM", "Static RAM (32kiB)", GBA_BASE_SRAM, GBA_BASE_SRAM + GBA_SIZE_SRAM, GBA_SIZE_SRAM,
+	 true},
 };
 
 static const struct mCoreMemoryBlock _GBAMemoryBlocksSRAM512[] = {
-	{ -1, "mem", "All", "All", 0, 0x10000000, 0x10000000, mCORE_MEMORY_VIRTUAL },
-	{ GBA_REGION_BIOS, "bios", "BIOS", "BIOS (16kiB)", GBA_BASE_BIOS, GBA_SIZE_BIOS, GBA_SIZE_BIOS, mCORE_MEMORY_READ | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_EWRAM, "wram", "EWRAM", "Working RAM (256kiB)", GBA_BASE_EWRAM, GBA_BASE_EWRAM + GBA_SIZE_EWRAM, GBA_SIZE_EWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_IWRAM, "iwram", "IWRAM", "Internal Working RAM (32kiB)", GBA_BASE_IWRAM, GBA_BASE_IWRAM + GBA_SIZE_IWRAM, GBA_SIZE_IWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_IO, "io", "MMIO", "Memory-Mapped I/O", GBA_BASE_IO, GBA_BASE_IO + GBA_SIZE_IO, GBA_SIZE_IO, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_PALETTE_RAM, "palette", "Palette", "Palette RAM (1kiB)", GBA_BASE_PALETTE_RAM, GBA_BASE_PALETTE_RAM + GBA_SIZE_PALETTE_RAM, GBA_SIZE_PALETTE_RAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_VRAM, "vram", "VRAM", "Video RAM (96kiB)", GBA_BASE_VRAM, GBA_BASE_VRAM + GBA_SIZE_VRAM, GBA_SIZE_VRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_OAM, "oam", "OAM", "OBJ Attribute Memory (1kiB)", GBA_BASE_OAM, GBA_BASE_OAM + GBA_SIZE_OAM, GBA_SIZE_OAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_ROM0, "cart0", "ROM", "Game Pak (32MiB)", GBA_BASE_ROM0, GBA_BASE_ROM0 + GBA_SIZE_ROM0, GBA_SIZE_ROM0, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_ROM1, "cart1", "ROM WS1", "Game Pak (Waitstate 1)", GBA_BASE_ROM1, GBA_BASE_ROM1 + GBA_SIZE_ROM1, GBA_SIZE_ROM1, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_ROM2, "cart2", "ROM WS2", "Game Pak (Waitstate 2)", GBA_BASE_ROM2, GBA_BASE_ROM2 + GBA_SIZE_ROM2, GBA_SIZE_ROM2, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_SRAM, "sram", "SRAM", "Static RAM (64kiB)", GBA_BASE_SRAM, GBA_BASE_SRAM + GBA_SIZE_SRAM512, GBA_SIZE_SRAM512, true },
+	{-1, "mem", "All", "All", 0, 0x10000000, 0x10000000, mCORE_MEMORY_VIRTUAL},
+	{GBA_REGION_BIOS, "bios", "BIOS", "BIOS (16kiB)", GBA_BASE_BIOS, GBA_SIZE_BIOS, GBA_SIZE_BIOS,
+	 mCORE_MEMORY_READ | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_EWRAM, "wram", "EWRAM", "Working RAM (256kiB)", GBA_BASE_EWRAM, GBA_BASE_EWRAM + GBA_SIZE_EWRAM,
+	 GBA_SIZE_EWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_IWRAM, "iwram", "IWRAM", "Internal Working RAM (32kiB)", GBA_BASE_IWRAM,
+	 GBA_BASE_IWRAM + GBA_SIZE_IWRAM, GBA_SIZE_IWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_IO, "io", "MMIO", "Memory-Mapped I/O", GBA_BASE_IO, GBA_BASE_IO + GBA_SIZE_IO, GBA_SIZE_IO,
+	 mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_PALETTE_RAM, "palette", "Palette", "Palette RAM (1kiB)", GBA_BASE_PALETTE_RAM,
+	 GBA_BASE_PALETTE_RAM + GBA_SIZE_PALETTE_RAM, GBA_SIZE_PALETTE_RAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_VRAM, "vram", "VRAM", "Video RAM (96kiB)", GBA_BASE_VRAM, GBA_BASE_VRAM + GBA_SIZE_VRAM, GBA_SIZE_VRAM,
+	 mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_OAM, "oam", "OAM", "OBJ Attribute Memory (1kiB)", GBA_BASE_OAM, GBA_BASE_OAM + GBA_SIZE_OAM,
+	 GBA_SIZE_OAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_ROM0, "cart0", "ROM", "Game Pak (32MiB)", GBA_BASE_ROM0, GBA_BASE_ROM0 + GBA_SIZE_ROM0, GBA_SIZE_ROM0,
+	 mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_ROM1, "cart1", "ROM WS1", "Game Pak (Waitstate 1)", GBA_BASE_ROM1, GBA_BASE_ROM1 + GBA_SIZE_ROM1,
+	 GBA_SIZE_ROM1, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_ROM2, "cart2", "ROM WS2", "Game Pak (Waitstate 2)", GBA_BASE_ROM2, GBA_BASE_ROM2 + GBA_SIZE_ROM2,
+	 GBA_SIZE_ROM2, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_SRAM, "sram", "SRAM", "Static RAM (64kiB)", GBA_BASE_SRAM, GBA_BASE_SRAM + GBA_SIZE_SRAM512,
+	 GBA_SIZE_SRAM512, true},
 };
 
 static const struct mCoreMemoryBlock _GBAMemoryBlocksFlash512[] = {
-	{ -1, "mem", "All", "All", 0, 0x10000000, 0x10000000, mCORE_MEMORY_VIRTUAL },
-	{ GBA_REGION_BIOS, "bios", "BIOS", "BIOS (16kiB)", GBA_BASE_BIOS, GBA_SIZE_BIOS, GBA_SIZE_BIOS, mCORE_MEMORY_READ | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_EWRAM, "wram", "EWRAM", "Working RAM (256kiB)", GBA_BASE_EWRAM, GBA_BASE_EWRAM + GBA_SIZE_EWRAM, GBA_SIZE_EWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_IWRAM, "iwram", "IWRAM", "Internal Working RAM (32kiB)", GBA_BASE_IWRAM, GBA_BASE_IWRAM + GBA_SIZE_IWRAM, GBA_SIZE_IWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_IO, "io", "MMIO", "Memory-Mapped I/O", GBA_BASE_IO, GBA_BASE_IO + GBA_SIZE_IO, GBA_SIZE_IO, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_PALETTE_RAM, "palette", "Palette", "Palette RAM (1kiB)", GBA_BASE_PALETTE_RAM, GBA_BASE_PALETTE_RAM + GBA_SIZE_PALETTE_RAM, GBA_SIZE_PALETTE_RAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_VRAM, "vram", "VRAM", "Video RAM (96kiB)", GBA_BASE_VRAM, GBA_BASE_VRAM + GBA_SIZE_VRAM, GBA_SIZE_VRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_OAM, "oam", "OAM", "OBJ Attribute Memory (1kiB)", GBA_BASE_OAM, GBA_BASE_OAM + GBA_SIZE_OAM, GBA_SIZE_OAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_ROM0, "cart0", "ROM", "Game Pak (32MiB)", GBA_BASE_ROM0, GBA_BASE_ROM0 + GBA_SIZE_ROM0, GBA_SIZE_ROM0, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_ROM1, "cart1", "ROM WS1", "Game Pak (Waitstate 1)", GBA_BASE_ROM1, GBA_BASE_ROM1 + GBA_SIZE_ROM1, GBA_SIZE_ROM1, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_ROM2, "cart2", "ROM WS2", "Game Pak (Waitstate 2)", GBA_BASE_ROM2, GBA_BASE_ROM2 + GBA_SIZE_ROM2, GBA_SIZE_ROM2, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_SRAM, "sram", "Flash", "Flash Memory (64kiB)", GBA_BASE_SRAM, GBA_BASE_SRAM + GBA_SIZE_FLASH512, GBA_SIZE_FLASH512, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
+	{-1, "mem", "All", "All", 0, 0x10000000, 0x10000000, mCORE_MEMORY_VIRTUAL},
+	{GBA_REGION_BIOS, "bios", "BIOS", "BIOS (16kiB)", GBA_BASE_BIOS, GBA_SIZE_BIOS, GBA_SIZE_BIOS,
+	 mCORE_MEMORY_READ | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_EWRAM, "wram", "EWRAM", "Working RAM (256kiB)", GBA_BASE_EWRAM, GBA_BASE_EWRAM + GBA_SIZE_EWRAM,
+	 GBA_SIZE_EWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_IWRAM, "iwram", "IWRAM", "Internal Working RAM (32kiB)", GBA_BASE_IWRAM,
+	 GBA_BASE_IWRAM + GBA_SIZE_IWRAM, GBA_SIZE_IWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_IO, "io", "MMIO", "Memory-Mapped I/O", GBA_BASE_IO, GBA_BASE_IO + GBA_SIZE_IO, GBA_SIZE_IO,
+	 mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_PALETTE_RAM, "palette", "Palette", "Palette RAM (1kiB)", GBA_BASE_PALETTE_RAM,
+	 GBA_BASE_PALETTE_RAM + GBA_SIZE_PALETTE_RAM, GBA_SIZE_PALETTE_RAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_VRAM, "vram", "VRAM", "Video RAM (96kiB)", GBA_BASE_VRAM, GBA_BASE_VRAM + GBA_SIZE_VRAM, GBA_SIZE_VRAM,
+	 mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_OAM, "oam", "OAM", "OBJ Attribute Memory (1kiB)", GBA_BASE_OAM, GBA_BASE_OAM + GBA_SIZE_OAM,
+	 GBA_SIZE_OAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_ROM0, "cart0", "ROM", "Game Pak (32MiB)", GBA_BASE_ROM0, GBA_BASE_ROM0 + GBA_SIZE_ROM0, GBA_SIZE_ROM0,
+	 mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_ROM1, "cart1", "ROM WS1", "Game Pak (Waitstate 1)", GBA_BASE_ROM1, GBA_BASE_ROM1 + GBA_SIZE_ROM1,
+	 GBA_SIZE_ROM1, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_ROM2, "cart2", "ROM WS2", "Game Pak (Waitstate 2)", GBA_BASE_ROM2, GBA_BASE_ROM2 + GBA_SIZE_ROM2,
+	 GBA_SIZE_ROM2, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_SRAM, "sram", "Flash", "Flash Memory (64kiB)", GBA_BASE_SRAM, GBA_BASE_SRAM + GBA_SIZE_FLASH512,
+	 GBA_SIZE_FLASH512, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
 };
 
 static const struct mCoreMemoryBlock _GBAMemoryBlocksFlash1M[] = {
-	{ -1, "mem", "All", "All", 0, 0x10000000, 0x10000000, mCORE_MEMORY_VIRTUAL },
-	{ GBA_REGION_BIOS, "bios", "BIOS", "BIOS (16kiB)", GBA_BASE_BIOS, GBA_SIZE_BIOS, GBA_SIZE_BIOS, mCORE_MEMORY_READ | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_EWRAM, "wram", "EWRAM", "Working RAM (256kiB)", GBA_BASE_EWRAM, GBA_BASE_EWRAM + GBA_SIZE_EWRAM, GBA_SIZE_EWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_IWRAM, "iwram", "IWRAM", "Internal Working RAM (32kiB)", GBA_BASE_IWRAM, GBA_BASE_IWRAM + GBA_SIZE_IWRAM, GBA_SIZE_IWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_IO, "io", "MMIO", "Memory-Mapped I/O", GBA_BASE_IO, GBA_BASE_IO + GBA_SIZE_IO, GBA_SIZE_IO, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_PALETTE_RAM, "palette", "Palette", "Palette RAM (1kiB)", GBA_BASE_PALETTE_RAM, GBA_BASE_PALETTE_RAM + GBA_SIZE_PALETTE_RAM, GBA_SIZE_PALETTE_RAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_VRAM, "vram", "VRAM", "Video RAM (96kiB)", GBA_BASE_VRAM, GBA_BASE_VRAM + GBA_SIZE_VRAM, GBA_SIZE_VRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_OAM, "oam", "OAM", "OBJ Attribute Memory (1kiB)", GBA_BASE_OAM, GBA_BASE_OAM + GBA_SIZE_OAM, GBA_SIZE_OAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_ROM0, "cart0", "ROM", "Game Pak (32MiB)", GBA_BASE_ROM0, GBA_BASE_ROM0 + GBA_SIZE_ROM0, GBA_SIZE_ROM0, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_ROM1, "cart1", "ROM WS1", "Game Pak (Waitstate 1)", GBA_BASE_ROM1, GBA_BASE_ROM1 + GBA_SIZE_ROM1, GBA_SIZE_ROM1, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_ROM2, "cart2", "ROM WS2", "Game Pak (Waitstate 2)", GBA_BASE_ROM2, GBA_BASE_ROM2 + GBA_SIZE_ROM2, GBA_SIZE_ROM2, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_SRAM, "sram", "Flash", "Flash Memory (128kiB)", GBA_BASE_SRAM, GBA_BASE_SRAM + GBA_SIZE_FLASH512, GBA_SIZE_FLASH1M, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED, 1, GBA_BASE_SRAM },
+	{-1, "mem", "All", "All", 0, 0x10000000, 0x10000000, mCORE_MEMORY_VIRTUAL},
+	{GBA_REGION_BIOS, "bios", "BIOS", "BIOS (16kiB)", GBA_BASE_BIOS, GBA_SIZE_BIOS, GBA_SIZE_BIOS,
+	 mCORE_MEMORY_READ | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_EWRAM, "wram", "EWRAM", "Working RAM (256kiB)", GBA_BASE_EWRAM, GBA_BASE_EWRAM + GBA_SIZE_EWRAM,
+	 GBA_SIZE_EWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_IWRAM, "iwram", "IWRAM", "Internal Working RAM (32kiB)", GBA_BASE_IWRAM,
+	 GBA_BASE_IWRAM + GBA_SIZE_IWRAM, GBA_SIZE_IWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_IO, "io", "MMIO", "Memory-Mapped I/O", GBA_BASE_IO, GBA_BASE_IO + GBA_SIZE_IO, GBA_SIZE_IO,
+	 mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_PALETTE_RAM, "palette", "Palette", "Palette RAM (1kiB)", GBA_BASE_PALETTE_RAM,
+	 GBA_BASE_PALETTE_RAM + GBA_SIZE_PALETTE_RAM, GBA_SIZE_PALETTE_RAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_VRAM, "vram", "VRAM", "Video RAM (96kiB)", GBA_BASE_VRAM, GBA_BASE_VRAM + GBA_SIZE_VRAM, GBA_SIZE_VRAM,
+	 mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_OAM, "oam", "OAM", "OBJ Attribute Memory (1kiB)", GBA_BASE_OAM, GBA_BASE_OAM + GBA_SIZE_OAM,
+	 GBA_SIZE_OAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_ROM0, "cart0", "ROM", "Game Pak (32MiB)", GBA_BASE_ROM0, GBA_BASE_ROM0 + GBA_SIZE_ROM0, GBA_SIZE_ROM0,
+	 mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_ROM1, "cart1", "ROM WS1", "Game Pak (Waitstate 1)", GBA_BASE_ROM1, GBA_BASE_ROM1 + GBA_SIZE_ROM1,
+	 GBA_SIZE_ROM1, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_ROM2, "cart2", "ROM WS2", "Game Pak (Waitstate 2)", GBA_BASE_ROM2, GBA_BASE_ROM2 + GBA_SIZE_ROM2,
+	 GBA_SIZE_ROM2, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_SRAM, "sram", "Flash", "Flash Memory (128kiB)", GBA_BASE_SRAM, GBA_BASE_SRAM + GBA_SIZE_FLASH512,
+	 GBA_SIZE_FLASH1M, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED, 1, GBA_BASE_SRAM},
 };
 
 static const struct mCoreMemoryBlock _GBAMemoryBlocksEEPROM[] = {
-	{ -1, "mem", "All", "All", 0, 0x10000000, 0x10000000, mCORE_MEMORY_VIRTUAL },
-	{ GBA_REGION_BIOS, "bios", "BIOS", "BIOS (16kiB)", GBA_BASE_BIOS, GBA_SIZE_BIOS, GBA_SIZE_BIOS, mCORE_MEMORY_READ | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_EWRAM, "wram", "EWRAM", "Working RAM (256kiB)", GBA_BASE_EWRAM, GBA_BASE_EWRAM + GBA_SIZE_EWRAM, GBA_SIZE_EWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_IWRAM, "iwram", "IWRAM", "Internal Working RAM (32kiB)", GBA_BASE_IWRAM, GBA_BASE_IWRAM + GBA_SIZE_IWRAM, GBA_SIZE_IWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_IO, "io", "MMIO", "Memory-Mapped I/O", GBA_BASE_IO, GBA_BASE_IO + GBA_SIZE_IO, GBA_SIZE_IO, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_PALETTE_RAM, "palette", "Palette", "Palette RAM (1kiB)", GBA_BASE_PALETTE_RAM, GBA_BASE_PALETTE_RAM + GBA_SIZE_PALETTE_RAM, GBA_SIZE_PALETTE_RAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_VRAM, "vram", "VRAM", "Video RAM (96kiB)", GBA_BASE_VRAM, GBA_BASE_VRAM + GBA_SIZE_VRAM, GBA_SIZE_VRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_OAM, "oam", "OAM", "OBJ Attribute Memory (1kiB)", GBA_BASE_OAM, GBA_BASE_OAM + GBA_SIZE_OAM, GBA_SIZE_OAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_ROM0, "cart0", "ROM", "Game Pak (32MiB)", GBA_BASE_ROM0, GBA_BASE_ROM0 + GBA_SIZE_ROM0, GBA_SIZE_ROM0, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_ROM1, "cart1", "ROM WS1", "Game Pak (Waitstate 1)", GBA_BASE_ROM1, GBA_BASE_ROM1 + GBA_SIZE_ROM1, GBA_SIZE_ROM1, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_ROM2, "cart2", "ROM WS2", "Game Pak (Waitstate 2)", GBA_BASE_ROM2, GBA_BASE_ROM2 + GBA_SIZE_ROM2, GBA_SIZE_ROM2, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_SRAM_MIRROR, "eeprom", "EEPROM", "EEPROM (8kiB)", 0, GBA_SIZE_EEPROM, GBA_SIZE_EEPROM, mCORE_MEMORY_RW },
+	{-1, "mem", "All", "All", 0, 0x10000000, 0x10000000, mCORE_MEMORY_VIRTUAL},
+	{GBA_REGION_BIOS, "bios", "BIOS", "BIOS (16kiB)", GBA_BASE_BIOS, GBA_SIZE_BIOS, GBA_SIZE_BIOS,
+	 mCORE_MEMORY_READ | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_EWRAM, "wram", "EWRAM", "Working RAM (256kiB)", GBA_BASE_EWRAM, GBA_BASE_EWRAM + GBA_SIZE_EWRAM,
+	 GBA_SIZE_EWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_IWRAM, "iwram", "IWRAM", "Internal Working RAM (32kiB)", GBA_BASE_IWRAM,
+	 GBA_BASE_IWRAM + GBA_SIZE_IWRAM, GBA_SIZE_IWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_IO, "io", "MMIO", "Memory-Mapped I/O", GBA_BASE_IO, GBA_BASE_IO + GBA_SIZE_IO, GBA_SIZE_IO,
+	 mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_PALETTE_RAM, "palette", "Palette", "Palette RAM (1kiB)", GBA_BASE_PALETTE_RAM,
+	 GBA_BASE_PALETTE_RAM + GBA_SIZE_PALETTE_RAM, GBA_SIZE_PALETTE_RAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_VRAM, "vram", "VRAM", "Video RAM (96kiB)", GBA_BASE_VRAM, GBA_BASE_VRAM + GBA_SIZE_VRAM, GBA_SIZE_VRAM,
+	 mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_OAM, "oam", "OAM", "OBJ Attribute Memory (1kiB)", GBA_BASE_OAM, GBA_BASE_OAM + GBA_SIZE_OAM,
+	 GBA_SIZE_OAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_ROM0, "cart0", "ROM", "Game Pak (32MiB)", GBA_BASE_ROM0, GBA_BASE_ROM0 + GBA_SIZE_ROM0, GBA_SIZE_ROM0,
+	 mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_ROM1, "cart1", "ROM WS1", "Game Pak (Waitstate 1)", GBA_BASE_ROM1, GBA_BASE_ROM1 + GBA_SIZE_ROM1,
+	 GBA_SIZE_ROM1, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_ROM2, "cart2", "ROM WS2", "Game Pak (Waitstate 2)", GBA_BASE_ROM2, GBA_BASE_ROM2 + GBA_SIZE_ROM2,
+	 GBA_SIZE_ROM2, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_SRAM_MIRROR, "eeprom", "EEPROM", "EEPROM (8kiB)", 0, GBA_SIZE_EEPROM, GBA_SIZE_EEPROM, mCORE_MEMORY_RW},
 };
 
 static const struct mCoreMemoryBlock _GBAMemoryBlocksEEPROM512[] = {
-	{ -1, "mem", "All", "All", 0, 0x10000000, 0x10000000, mCORE_MEMORY_VIRTUAL },
-	{ GBA_REGION_BIOS, "bios", "BIOS", "BIOS (16kiB)", GBA_BASE_BIOS, GBA_SIZE_BIOS, GBA_SIZE_BIOS, mCORE_MEMORY_READ | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_EWRAM, "wram", "EWRAM", "Working RAM (256kiB)", GBA_BASE_EWRAM, GBA_BASE_EWRAM + GBA_SIZE_EWRAM, GBA_SIZE_EWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_IWRAM, "iwram", "IWRAM", "Internal Working RAM (32kiB)", GBA_BASE_IWRAM, GBA_BASE_IWRAM + GBA_SIZE_IWRAM, GBA_SIZE_IWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_IO, "io", "MMIO", "Memory-Mapped I/O", GBA_BASE_IO, GBA_BASE_IO + GBA_SIZE_IO, GBA_SIZE_IO, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_PALETTE_RAM, "palette", "Palette", "Palette RAM (1kiB)", GBA_BASE_PALETTE_RAM, GBA_BASE_PALETTE_RAM + GBA_SIZE_PALETTE_RAM, GBA_SIZE_PALETTE_RAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_VRAM, "vram", "VRAM", "Video RAM (96kiB)", GBA_BASE_VRAM, GBA_BASE_VRAM + GBA_SIZE_VRAM, GBA_SIZE_VRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_OAM, "oam", "OAM", "OBJ Attribute Memory (1kiB)", GBA_BASE_OAM, GBA_BASE_OAM + GBA_SIZE_OAM, GBA_SIZE_OAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_ROM0, "cart0", "ROM", "Game Pak (32MiB)", GBA_BASE_ROM0, GBA_BASE_ROM0 + GBA_SIZE_ROM0, GBA_SIZE_ROM0, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_ROM1, "cart1", "ROM WS1", "Game Pak (Waitstate 1)", GBA_BASE_ROM1, GBA_BASE_ROM1 + GBA_SIZE_ROM1, GBA_SIZE_ROM1, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_ROM2, "cart2", "ROM WS2", "Game Pak (Waitstate 2)", GBA_BASE_ROM2, GBA_BASE_ROM2 + GBA_SIZE_ROM2, GBA_SIZE_ROM2, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED },
-	{ GBA_REGION_SRAM_MIRROR, "eeprom", "EEPROM", "EEPROM (512B)", 0, GBA_SIZE_EEPROM, GBA_SIZE_EEPROM512, mCORE_MEMORY_RW },
+	{-1, "mem", "All", "All", 0, 0x10000000, 0x10000000, mCORE_MEMORY_VIRTUAL},
+	{GBA_REGION_BIOS, "bios", "BIOS", "BIOS (16kiB)", GBA_BASE_BIOS, GBA_SIZE_BIOS, GBA_SIZE_BIOS,
+	 mCORE_MEMORY_READ | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_EWRAM, "wram", "EWRAM", "Working RAM (256kiB)", GBA_BASE_EWRAM, GBA_BASE_EWRAM + GBA_SIZE_EWRAM,
+	 GBA_SIZE_EWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_IWRAM, "iwram", "IWRAM", "Internal Working RAM (32kiB)", GBA_BASE_IWRAM,
+	 GBA_BASE_IWRAM + GBA_SIZE_IWRAM, GBA_SIZE_IWRAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_IO, "io", "MMIO", "Memory-Mapped I/O", GBA_BASE_IO, GBA_BASE_IO + GBA_SIZE_IO, GBA_SIZE_IO,
+	 mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_PALETTE_RAM, "palette", "Palette", "Palette RAM (1kiB)", GBA_BASE_PALETTE_RAM,
+	 GBA_BASE_PALETTE_RAM + GBA_SIZE_PALETTE_RAM, GBA_SIZE_PALETTE_RAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_VRAM, "vram", "VRAM", "Video RAM (96kiB)", GBA_BASE_VRAM, GBA_BASE_VRAM + GBA_SIZE_VRAM, GBA_SIZE_VRAM,
+	 mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_OAM, "oam", "OAM", "OBJ Attribute Memory (1kiB)", GBA_BASE_OAM, GBA_BASE_OAM + GBA_SIZE_OAM,
+	 GBA_SIZE_OAM, mCORE_MEMORY_RW | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_ROM0, "cart0", "ROM", "Game Pak (32MiB)", GBA_BASE_ROM0, GBA_BASE_ROM0 + GBA_SIZE_ROM0, GBA_SIZE_ROM0,
+	 mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_ROM1, "cart1", "ROM WS1", "Game Pak (Waitstate 1)", GBA_BASE_ROM1, GBA_BASE_ROM1 + GBA_SIZE_ROM1,
+	 GBA_SIZE_ROM1, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_ROM2, "cart2", "ROM WS2", "Game Pak (Waitstate 2)", GBA_BASE_ROM2, GBA_BASE_ROM2 + GBA_SIZE_ROM2,
+	 GBA_SIZE_ROM2, mCORE_MEMORY_READ | mCORE_MEMORY_WORM | mCORE_MEMORY_MAPPED},
+	{GBA_REGION_SRAM_MIRROR, "eeprom", "EEPROM", "EEPROM (512B)", 0, GBA_SIZE_EEPROM, GBA_SIZE_EEPROM512,
+	 mCORE_MEMORY_RW},
 };
 
 static const struct mCoreScreenRegion _GBAScreenRegions[] = {
-	{ 0, "Screen", 0, 0, GBA_VIDEO_HORIZONTAL_PIXELS, GBA_VIDEO_VERTICAL_PIXELS }
-};
+	{0, "Screen", 0, 0, GBA_VIDEO_HORIZONTAL_PIXELS, GBA_VIDEO_VERTICAL_PIXELS}};
 
 static const struct mCoreRegisterInfo _GBARegisters[] = {
-	{ "r0", NULL, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR },
-	{ "r1", NULL, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR },
-	{ "r2", NULL, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR },
-	{ "r3", NULL, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR },
-	{ "r4", NULL, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR },
-	{ "r5", NULL, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR },
-	{ "r6", NULL, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR },
-	{ "r7", NULL, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR },
-	{ "r8", NULL, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR },
-	{ "r9", NULL, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR },
-	{ "r10", NULL, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR },
-	{ "r11", NULL, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR },
-	{ "r12", (const char*[]) { "ip", NULL }, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR },
-	{ "sp", (const char*[]) { "r13", NULL }, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR },
-	{ "lr", (const char*[]) { "r14", NULL }, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR },
-	{ "pc", (const char*[]) { "r15", NULL }, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR },
-	{ "cpsr", NULL, 4, 0xF00000FF, mCORE_REGISTER_FLAGS },
-	{ "spsr", NULL, 4, 0xF00000FF, mCORE_REGISTER_FLAGS },
-	{ "spsr_irq", NULL, 4, 0xF00000FF, mCORE_REGISTER_FLAGS },
-	{ "spsr_fiq", NULL, 4, 0xF00000FF, mCORE_REGISTER_FLAGS },
-	{ "spsr_svc", NULL, 4, 0xF00000FF, mCORE_REGISTER_FLAGS },
-	{ "spsr_abt", NULL, 4, 0xF00000FF, mCORE_REGISTER_FLAGS },
-	{ "spsr_und", NULL, 4, 0xF00000FF, mCORE_REGISTER_FLAGS },
+	{"r0", NULL, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR},
+	{"r1", NULL, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR},
+	{"r2", NULL, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR},
+	{"r3", NULL, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR},
+	{"r4", NULL, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR},
+	{"r5", NULL, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR},
+	{"r6", NULL, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR},
+	{"r7", NULL, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR},
+	{"r8", NULL, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR},
+	{"r9", NULL, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR},
+	{"r10", NULL, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR},
+	{"r11", NULL, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR},
+	{"r12", (const char*[]){"ip", NULL}, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR},
+	{"sp", (const char*[]){"r13", NULL}, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR},
+	{"lr", (const char*[]){"r14", NULL}, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR},
+	{"pc", (const char*[]){"r15", NULL}, 4, 0xFFFFFFFF, mCORE_REGISTER_GPR},
+	{"cpsr", NULL, 4, 0xF00000FF, mCORE_REGISTER_FLAGS},
+	{"spsr", NULL, 4, 0xF00000FF, mCORE_REGISTER_FLAGS},
+	{"spsr_irq", NULL, 4, 0xF00000FF, mCORE_REGISTER_FLAGS},
+	{"spsr_fiq", NULL, 4, 0xF00000FF, mCORE_REGISTER_FLAGS},
+	{"spsr_svc", NULL, 4, 0xF00000FF, mCORE_REGISTER_FLAGS},
+	{"spsr_abt", NULL, 4, 0xF00000FF, mCORE_REGISTER_FLAGS},
+	{"spsr_und", NULL, 4, 0xF00000FF, mCORE_REGISTER_FLAGS},
 };
 
 struct mVideoLogContext;
@@ -234,31 +301,16 @@ struct GBACore {
 };
 
 #define _MAX(A, B) ((A > B) ? (A) : (B))
-static_assert(sizeof(((struct GBACore*) 0)->memoryBlocks) >=
-	_MAX(
-		_MAX(
-			_MAX(
-				sizeof(_GBAMemoryBlocksSRAM),
-				sizeof(_GBAMemoryBlocksSRAM512)
-			),
-			_MAX(
-				sizeof(_GBAMemoryBlocksFlash512),
-				sizeof(_GBAMemoryBlocksFlash1M)
-			)
-		),
-		_MAX(
-			_MAX(
-				sizeof(_GBAMemoryBlocksEEPROM),
-				sizeof(_GBAMemoryBlocksEEPROM512)
-			),
-			sizeof(_GBAMemoryBlocks)
-		)
-	),
-	"GBACore memoryBlocks sized too small");
+static_assert(sizeof(((struct GBACore*)0)->memoryBlocks) >=
+                  _MAX(_MAX(_MAX(sizeof(_GBAMemoryBlocksSRAM), sizeof(_GBAMemoryBlocksSRAM512)),
+                            _MAX(sizeof(_GBAMemoryBlocksFlash512), sizeof(_GBAMemoryBlocksFlash1M))),
+                       _MAX(_MAX(sizeof(_GBAMemoryBlocksEEPROM), sizeof(_GBAMemoryBlocksEEPROM512)),
+                            sizeof(_GBAMemoryBlocks))),
+              "GBACore memoryBlocks sized too small");
 #undef _MAX
 
 static bool _GBACoreInit(struct mCore* core) {
-	struct GBACore* gbacore = (struct GBACore*) core;
+	struct GBACore* gbacore = (struct GBACore*)core;
 
 	struct ARMCore* cpu = anonymousMemoryMap(sizeof(struct ARMCore));
 	struct GBA* gba = anonymousMemoryMap(sizeof(struct GBA));
@@ -331,7 +383,7 @@ static void _GBACoreDeinit(struct mCore* core) {
 	}
 #endif
 
-	struct GBACore* gbacore = (struct GBACore*) core;
+	struct GBACore* gbacore = (struct GBACore*)core;
 	free(gbacore->debuggerPlatform);
 	if (gbacore->cheatDevice) {
 		mCheatDeviceDestroy(gbacore->cheatDevice);
@@ -348,14 +400,13 @@ static enum mPlatform _GBACorePlatform(const struct mCore* core) {
 static bool _GBACoreSupportsFeature(const struct mCore* core, enum mCoreFeature feature) {
 	UNUSED(core);
 	switch (feature) {
-	case mCORE_FEATURE_OPENGL:
+		case mCORE_FEATURE_OPENGL:
 #ifdef BUILD_GLES3
-		return true;
+			return true;
 #else
-		return false;
+			return false;
 #endif
-	default:
-		return false;
+		default: return false;
 	}
 }
 
@@ -374,7 +425,7 @@ static void _GBACoreLoadConfig(struct mCore* core, const struct mCoreConfig* con
 	gba->video.frameskip = core->opts.frameskip;
 
 #if !defined(MINIMAL_CORE) || MINIMAL_CORE < 2
-	struct GBACore* gbacore = (struct GBACore*) core;
+	struct GBACore* gbacore = (struct GBACore*)core;
 	gbacore->overrides = mCoreConfigGetOverridesConst(config);
 #endif
 
@@ -454,14 +505,15 @@ static void _GBACoreReloadConfigOption(struct mCore* core, const char* option, c
 		return;
 	}
 
-	struct GBACore* gbacore = (struct GBACore*) core;
+	struct GBACore* gbacore = (struct GBACore*)core;
 #ifdef BUILD_GLES3
 	if (strcmp("videoScale", option) == 0) {
 		if (config != &core->config) {
 			mCoreConfigCopyValue(&core->config, config, "videoScale");
 		}
 		bool value;
-		if (gbacore->glRenderer.outputTex != (unsigned) -1 && mCoreConfigGetBoolValue(&core->config, "hwaccelVideo", &value) && value) {
+		if (gbacore->glRenderer.outputTex != (unsigned)-1 &&
+		    mCoreConfigGetBoolValue(&core->config, "hwaccelVideo", &value) && value) {
 			int scale;
 			mCoreConfigGetIntValue(config, "videoScale", &scale);
 			GBAVideoGLRendererSetScale(&gbacore->glRenderer, scale);
@@ -476,7 +528,8 @@ static void _GBACoreReloadConfigOption(struct mCore* core, const char* option, c
 		}
 #ifdef BUILD_GLES3
 		bool value;
-		if (gbacore->glRenderer.outputTex != (unsigned) -1 && mCoreConfigGetBoolValue(&core->config, "hwaccelVideo", &value) && value) {
+		if (gbacore->glRenderer.outputTex != (unsigned)-1 &&
+		    mCoreConfigGetBoolValue(&core->config, "hwaccelVideo", &value) && value) {
 			mCoreConfigGetIntValue(&core->config, "videoScale", &gbacore->glRenderer.scale);
 			renderer = &gbacore->glRenderer.d;
 		} else {
@@ -504,7 +557,7 @@ static void _GBACoreReloadConfigOption(struct mCore* core, const char* option, c
 }
 
 static void _GBACoreSetOverride(struct mCore* core, const void* override) {
-	struct GBACore* gbacore = (struct GBACore*) core;
+	struct GBACore* gbacore = (struct GBACore*)core;
 	memcpy(&gbacore->override, override, sizeof(gbacore->override));
 	gbacore->hasOverride = true;
 }
@@ -518,8 +571,8 @@ static void _GBACoreBaseVideoSize(const struct mCore* core, unsigned* width, uns
 static void _GBACoreCurrentVideoSize(const struct mCore* core, unsigned* width, unsigned* height) {
 	int scale = 1;
 #ifdef BUILD_GLES3
-	const struct GBACore* gbacore = (const struct GBACore*) core;
-	if (gbacore->glRenderer.outputTex != (unsigned) -1) {
+	const struct GBACore* gbacore = (const struct GBACore*)core;
+	if (gbacore->glRenderer.outputTex != (unsigned)-1) {
 		scale = gbacore->glRenderer.scale;
 	}
 #else
@@ -532,8 +585,8 @@ static void _GBACoreCurrentVideoSize(const struct mCore* core, unsigned* width, 
 
 static unsigned _GBACoreVideoScale(const struct mCore* core) {
 #ifdef BUILD_GLES3
-	const struct GBACore* gbacore = (const struct GBACore*) core;
-	if (gbacore->glRenderer.outputTex != (unsigned) -1) {
+	const struct GBACore* gbacore = (const struct GBACore*)core;
+	if (gbacore->glRenderer.outputTex != (unsigned)-1) {
 		return gbacore->glRenderer.scale;
 	}
 #else
@@ -549,7 +602,7 @@ static size_t _GBACoreScreenRegions(const struct mCore* core, const struct mCore
 }
 
 static void _GBACoreSetVideoBuffer(struct mCore* core, mColor* buffer, size_t stride) {
-	struct GBACore* gbacore = (struct GBACore*) core;
+	struct GBACore* gbacore = (struct GBACore*)core;
 	gbacore->renderer.outputBuffer = buffer;
 	gbacore->renderer.outputBufferStride = stride;
 	memset(gbacore->renderer.scanlineDirty, 0xFFFFFFFF, sizeof(gbacore->renderer.scanlineDirty));
@@ -557,7 +610,7 @@ static void _GBACoreSetVideoBuffer(struct mCore* core, mColor* buffer, size_t st
 
 static void _GBACoreSetVideoGLTex(struct mCore* core, unsigned texid) {
 #ifdef BUILD_GLES3
-	struct GBACore* gbacore = (struct GBACore*) core;
+	struct GBACore* gbacore = (struct GBACore*)core;
 	gbacore->glRenderer.outputTex = texid;
 	gbacore->glRenderer.outputTexDirty = true;
 #else
@@ -606,7 +659,8 @@ static void _GBACoreRemoveCoreCallbacks(struct mCore* core, const struct mCoreCa
 	size_t i;
 
 	for (i = 0; i < mCoreCallbacksListSize(&gba->coreCallbacks); ++i) {
-		if (memcmp(mCoreCallbacksListGetConstPointer(&gba->coreCallbacks, i), coreCallbacks, sizeof(*coreCallbacks)) == 0) {
+		if (memcmp(mCoreCallbacksListGetConstPointer(&gba->coreCallbacks, i), coreCallbacks, sizeof(*coreCallbacks)) ==
+		    0) {
 			mCoreCallbacksListShift(&gba->coreCallbacks, i, 1);
 			break;
 		}
@@ -632,7 +686,7 @@ static void _GBACoreSetAVStream(struct mCore* core, struct mAVStream* stream) {
 }
 
 static bool _GBACoreLoadROM(struct mCore* core, struct VFile* vf) {
-	struct GBACore* gbacore = (struct GBACore*) core;
+	struct GBACore* gbacore = (struct GBACore*)core;
 #ifdef USE_ELF
 	struct ELF* elf = ELFOpen(vf);
 	if (elf) {
@@ -686,7 +740,7 @@ static bool _GBACoreLoadPatch(struct mCore* core, struct VFile* vf) {
 }
 
 static void _GBACoreUnloadROM(struct mCore* core) {
-	struct GBACore* gbacore = (struct GBACore*) core;
+	struct GBACore* gbacore = (struct GBACore*)core;
 	struct ARMCore* cpu = core->cpu;
 	if (gbacore->cheatDevice) {
 		ARMHotplugDetach(cpu, CPU_COMPONENT_CHEAT_DEVICE);
@@ -698,7 +752,7 @@ static void _GBACoreUnloadROM(struct mCore* core) {
 }
 
 static size_t _GBACoreROMSize(const struct mCore* core) {
-	const struct GBA* gba = (const struct GBA*) core->board;
+	const struct GBA* gba = (const struct GBA*)core->board;
 	if (gba->romVf) {
 		return gba->romVf->size(gba->romVf);
 	}
@@ -709,49 +763,47 @@ static size_t _GBACoreROMSize(const struct mCore* core) {
 }
 
 static void _GBACoreChecksum(const struct mCore* core, void* data, enum mCoreChecksumType type) {
-	const struct GBA* gba = (const struct GBA*) core->board;
+	const struct GBA* gba = (const struct GBA*)core->board;
 	switch (type) {
-	case mCHECKSUM_CRC32:
-		memcpy(data, &gba->romCrc32, sizeof(gba->romCrc32));
-		break;
-	case mCHECKSUM_MD5:
-		if (gba->romVf) {
-			md5File(gba->romVf, data);
-		} else if (gba->mbVf) {
-			md5File(gba->mbVf, data);
-		} else if (gba->memory.rom && gba->isPristine) {
-			md5Buffer(gba->memory.rom, gba->pristineRomSize, data);
-		} else if (gba->memory.rom) {
-			md5Buffer(gba->memory.rom, gba->memory.romSize, data);
-		} else {
-			md5Buffer("", 0, data);
-		}
-		break;
-	case mCHECKSUM_SHA1:
-		if (gba->romVf) {
-			sha1File(gba->romVf, data);
-		} else if (gba->mbVf) {
-			sha1File(gba->mbVf, data);
-		} else if (gba->memory.rom && gba->isPristine) {
-			sha1Buffer(gba->memory.rom, gba->pristineRomSize, data);
-		} else if (gba->memory.rom) {
-			sha1Buffer(gba->memory.rom, gba->memory.romSize, data);
-		} else {
-			sha1Buffer("", 0, data);
-		}
-		break;
+		case mCHECKSUM_CRC32: memcpy(data, &gba->romCrc32, sizeof(gba->romCrc32)); break;
+		case mCHECKSUM_MD5:
+			if (gba->romVf) {
+				md5File(gba->romVf, data);
+			} else if (gba->mbVf) {
+				md5File(gba->mbVf, data);
+			} else if (gba->memory.rom && gba->isPristine) {
+				md5Buffer(gba->memory.rom, gba->pristineRomSize, data);
+			} else if (gba->memory.rom) {
+				md5Buffer(gba->memory.rom, gba->memory.romSize, data);
+			} else {
+				md5Buffer("", 0, data);
+			}
+			break;
+		case mCHECKSUM_SHA1:
+			if (gba->romVf) {
+				sha1File(gba->romVf, data);
+			} else if (gba->mbVf) {
+				sha1File(gba->mbVf, data);
+			} else if (gba->memory.rom && gba->isPristine) {
+				sha1Buffer(gba->memory.rom, gba->pristineRomSize, data);
+			} else if (gba->memory.rom) {
+				sha1Buffer(gba->memory.rom, gba->memory.romSize, data);
+			} else {
+				sha1Buffer("", 0, data);
+			}
+			break;
 	}
 	return;
 }
 
 static void _GBACoreReset(struct mCore* core) {
-	struct GBACore* gbacore = (struct GBACore*) core;
-	struct GBA* gba = (struct GBA*) core->board;
+	struct GBACore* gbacore = (struct GBACore*)core;
+	struct GBA* gba = (struct GBA*)core->board;
 	bool value;
 	UNUSED(value);
 	if (gbacore->renderer.outputBuffer
 #ifdef BUILD_GLES3
-	    || gbacore->glRenderer.outputTex != (unsigned) -1
+	    || gbacore->glRenderer.outputTex != (unsigned)-1
 #endif
 	) {
 		struct GBAVideoRenderer* renderer = NULL;
@@ -759,7 +811,8 @@ static void _GBACoreReset(struct mCore* core) {
 			renderer = &gbacore->renderer.d;
 		}
 #ifdef BUILD_GLES3
-		if (gbacore->glRenderer.outputTex != (unsigned) -1 && mCoreConfigGetBoolValue(&core->config, "hwaccelVideo", &value) && value) {
+		if (gbacore->glRenderer.outputTex != (unsigned)-1 &&
+		    mCoreConfigGetBoolValue(&core->config, "hwaccelVideo", &value) && value) {
 			mCoreConfigGetIntValue(&core->config, "videoScale", &gbacore->glRenderer.scale);
 			renderer = &gbacore->glRenderer.d;
 		} else {
@@ -877,7 +930,8 @@ MGBA_HOT_HIGH static void _GBACoreRunFrame(struct mCore* core) {
 	struct GBA* gba = core->board;
 	uint32_t frameCounter = gba->video.frameCounter;
 	uint32_t startCycle = mTimingCurrentTime(&gba->timing);
-	while (gba->video.frameCounter == frameCounter && mTimingCurrentTime(&gba->timing) - startCycle < VIDEO_TOTAL_LENGTH + VIDEO_HORIZONTAL_LENGTH) {
+	while (gba->video.frameCounter == frameCounter &&
+	       mTimingCurrentTime(&gba->timing) - startCycle < VIDEO_TOTAL_LENGTH + VIDEO_HORIZONTAL_LENGTH) {
 		ARMRunLoop(core->cpu);
 	}
 }
@@ -895,7 +949,7 @@ static void _GBACoreRunLoop(struct mCore* core) {
 // core, else NULL (then getPixels has it).
 const void* GBACoreLatestFrame(struct mCore* core) {
 #if MGBA_THREAD_RENDER
-	struct GBACore* gbacore = (struct GBACore*) core;
+	struct GBACore* gbacore = (struct GBACore*)core;
 	struct GBA* gba = core->board;
 	if (gba->video.renderer == &gbacore->threadRenderer.d) {
 		return GBAVideoThreadRendererLatestFrame(&gbacore->threadRenderer);
@@ -934,13 +988,14 @@ static bool _GBACoreLoadExtraState(struct mCore* core, const struct mStateExtdat
 	struct mStateExtdataItem item;
 	bool ok = true;
 	if (mStateExtdataGet(extdata, EXTDATA_SUBSYSTEM_START + GBA_SUBSYSTEM_VIDEO_RENDERER, &item)) {
-		if ((uint32_t) item.size > sizeof(uint32_t)) {
+		if ((uint32_t)item.size > sizeof(uint32_t)) {
 			uint32_t type;
 			LOAD_32(type, 0, item.data);
 			if (type == gba->video.renderer->rendererId(gba->video.renderer)) {
 				ok = gba->video.renderer->loadState(gba->video.renderer,
-				                                    (void*) ((uintptr_t) item.data + sizeof(uint32_t)),
-				                                    item.size - sizeof(type)) && ok;
+				                                    (void*)((uintptr_t)item.data + sizeof(uint32_t)),
+				                                    item.size - sizeof(type)) &&
+				     ok;
 			}
 		} else if (item.data) {
 			ok = false;
@@ -948,13 +1003,13 @@ static bool _GBACoreLoadExtraState(struct mCore* core, const struct mStateExtdat
 	}
 	if (gba->sio.driver && gba->sio.driver->driverId && gba->sio.driver->loadState &&
 	    mStateExtdataGet(extdata, EXTDATA_SUBSYSTEM_START + GBA_SUBSYSTEM_SIO_DRIVER, &item)) {
-		if ((uint32_t) item.size > sizeof(uint32_t)) {
+		if ((uint32_t)item.size > sizeof(uint32_t)) {
 			uint32_t type;
 			LOAD_32(type, 0, item.data);
 			if (type == gba->sio.driver->driverId(gba->sio.driver)) {
-				ok = gba->sio.driver->loadState(gba->sio.driver,
-				                                (void*) ((uintptr_t) item.data + sizeof(uint32_t)),
-				                                item.size - sizeof(type)) && ok;
+				ok = gba->sio.driver->loadState(gba->sio.driver, (void*)((uintptr_t)item.data + sizeof(uint32_t)),
+				                                item.size - sizeof(type)) &&
+				     ok;
 			}
 		} else if (item.data) {
 			ok = false;
@@ -975,7 +1030,7 @@ static bool _GBACoreSaveExtraState(struct mCore* core, struct mStateExtdata* ext
 		item.clean = free;
 		uint32_t type = gba->video.renderer->rendererId(gba->video.renderer);
 		STORE_32(type, 0, item.data);
-		memcpy((void*) ((uintptr_t) item.data + sizeof(uint32_t)), buffer, size);
+		memcpy((void*)((uintptr_t)item.data + sizeof(uint32_t)), buffer, size);
 		mStateExtdataPut(extdata, EXTDATA_SUBSYSTEM_START + GBA_SUBSYSTEM_VIDEO_RENDERER, &item);
 	}
 	if (buffer) {
@@ -993,7 +1048,7 @@ static bool _GBACoreSaveExtraState(struct mCore* core, struct mStateExtdata* ext
 			item.clean = free;
 			uint32_t type = gba->sio.driver->driverId(gba->sio.driver);
 			STORE_32(type, 0, item.data);
-			memcpy((void*) ((uintptr_t) item.data + sizeof(uint32_t)), buffer, size);
+			memcpy((void*)((uintptr_t)item.data + sizeof(uint32_t)), buffer, size);
 			mStateExtdataPut(extdata, EXTDATA_SUBSYSTEM_START + GBA_SUBSYSTEM_SIO_DRIVER, &item);
 		}
 		if (buffer) {
@@ -1051,34 +1106,21 @@ static void _GBACoreGetGameInfo(const struct mCore* core, struct mGameInfo* info
 static void _GBACoreSetPeripheral(struct mCore* core, int type, void* periph) {
 	struct GBA* gba = core->board;
 	switch (type) {
-	case mPERIPH_ROTATION:
-		gba->rotationSource = periph;
-		break;
-	case mPERIPH_RUMBLE:
-		gba->rumble = periph;
-		break;
-	case mPERIPH_GBA_LUMINANCE:
-		gba->luminanceSource = periph;
-		break;
-	case mPERIPH_GBA_LINK_PORT:
-		GBASIOSetDriver(&gba->sio, periph);
-		break;
-	default:
-		return;
+		case mPERIPH_ROTATION: gba->rotationSource = periph; break;
+		case mPERIPH_RUMBLE: gba->rumble = periph; break;
+		case mPERIPH_GBA_LUMINANCE: gba->luminanceSource = periph; break;
+		case mPERIPH_GBA_LINK_PORT: GBASIOSetDriver(&gba->sio, periph); break;
+		default: return;
 	}
 }
 
 static void* _GBACoreGetPeripheral(struct mCore* core, int type) {
 	struct GBA* gba = core->board;
 	switch (type) {
-	case mPERIPH_ROTATION:
-		return gba->rotationSource;
-	case mPERIPH_RUMBLE:
-		return gba->rumble;
-	case mPERIPH_GBA_LUMINANCE:
-		return gba->luminanceSource;
-	default:
-		return NULL;
+		case mPERIPH_ROTATION: return gba->rotationSource;
+		case mPERIPH_RUMBLE: return gba->rumble;
+		case mPERIPH_GBA_LUMINANCE: return gba->luminanceSource;
+		default: return NULL;
 	}
 }
 
@@ -1090,7 +1132,6 @@ static uint32_t _GBACoreBusRead8(struct mCore* core, uint32_t address) {
 static uint32_t _GBACoreBusRead16(struct mCore* core, uint32_t address) {
 	struct ARMCore* cpu = core->cpu;
 	return cpu->memory.load16(cpu, address, 0);
-
 }
 
 static uint32_t _GBACoreBusRead32(struct mCore* core, uint32_t address) {
@@ -1151,43 +1192,44 @@ static void _GBACoreRawWrite32(struct mCore* core, uint32_t address, int segment
 
 size_t _GBACoreListMemoryBlocks(const struct mCore* core, const struct mCoreMemoryBlock** blocks) {
 	const struct GBA* gba = core->board;
-	struct GBACore* gbacore = (struct GBACore*) core;
+	struct GBACore* gbacore = (struct GBACore*)core;
 
 	if (gbacore->memoryBlockType != gba->memory.savedata.type) {
 		switch (gba->memory.savedata.type) {
-		case GBA_SAVEDATA_SRAM:
-			memcpy(gbacore->memoryBlocks, _GBAMemoryBlocksSRAM, sizeof(_GBAMemoryBlocksSRAM));
-			gbacore->nMemoryBlocks = sizeof(_GBAMemoryBlocksSRAM) / sizeof(*_GBAMemoryBlocksSRAM);
-			break;
-		case GBA_SAVEDATA_SRAM512:
-			memcpy(gbacore->memoryBlocks, _GBAMemoryBlocksSRAM512, sizeof(_GBAMemoryBlocksSRAM512));
-			gbacore->nMemoryBlocks = sizeof(_GBAMemoryBlocksSRAM512) / sizeof(*_GBAMemoryBlocksSRAM512);
-			break;
-		case GBA_SAVEDATA_FLASH512:
-			memcpy(gbacore->memoryBlocks, _GBAMemoryBlocksFlash512, sizeof(_GBAMemoryBlocksFlash512));
-			gbacore->nMemoryBlocks = sizeof(_GBAMemoryBlocksFlash512) / sizeof(*_GBAMemoryBlocksFlash512);
-			break;
-		case GBA_SAVEDATA_FLASH1M:
-			memcpy(gbacore->memoryBlocks, _GBAMemoryBlocksFlash1M, sizeof(_GBAMemoryBlocksFlash1M));
-			gbacore->nMemoryBlocks = sizeof(_GBAMemoryBlocksFlash1M) / sizeof(*_GBAMemoryBlocksFlash1M);
-			break;
-		case GBA_SAVEDATA_EEPROM:
-			memcpy(gbacore->memoryBlocks, _GBAMemoryBlocksEEPROM, sizeof(_GBAMemoryBlocksEEPROM));
-			gbacore->nMemoryBlocks = sizeof(_GBAMemoryBlocksEEPROM) / sizeof(*_GBAMemoryBlocksEEPROM);
-			break;
-		case GBA_SAVEDATA_EEPROM512:
-			memcpy(gbacore->memoryBlocks, _GBAMemoryBlocksEEPROM512, sizeof(_GBAMemoryBlocksEEPROM512));
-			gbacore->nMemoryBlocks = sizeof(_GBAMemoryBlocksEEPROM512) / sizeof(*_GBAMemoryBlocksEEPROM512);
-			break;
-		default:
-			memcpy(gbacore->memoryBlocks, _GBAMemoryBlocks, sizeof(_GBAMemoryBlocks));
-			gbacore->nMemoryBlocks = sizeof(_GBAMemoryBlocks) / sizeof(*_GBAMemoryBlocks);
-			break;
+			case GBA_SAVEDATA_SRAM:
+				memcpy(gbacore->memoryBlocks, _GBAMemoryBlocksSRAM, sizeof(_GBAMemoryBlocksSRAM));
+				gbacore->nMemoryBlocks = sizeof(_GBAMemoryBlocksSRAM) / sizeof(*_GBAMemoryBlocksSRAM);
+				break;
+			case GBA_SAVEDATA_SRAM512:
+				memcpy(gbacore->memoryBlocks, _GBAMemoryBlocksSRAM512, sizeof(_GBAMemoryBlocksSRAM512));
+				gbacore->nMemoryBlocks = sizeof(_GBAMemoryBlocksSRAM512) / sizeof(*_GBAMemoryBlocksSRAM512);
+				break;
+			case GBA_SAVEDATA_FLASH512:
+				memcpy(gbacore->memoryBlocks, _GBAMemoryBlocksFlash512, sizeof(_GBAMemoryBlocksFlash512));
+				gbacore->nMemoryBlocks = sizeof(_GBAMemoryBlocksFlash512) / sizeof(*_GBAMemoryBlocksFlash512);
+				break;
+			case GBA_SAVEDATA_FLASH1M:
+				memcpy(gbacore->memoryBlocks, _GBAMemoryBlocksFlash1M, sizeof(_GBAMemoryBlocksFlash1M));
+				gbacore->nMemoryBlocks = sizeof(_GBAMemoryBlocksFlash1M) / sizeof(*_GBAMemoryBlocksFlash1M);
+				break;
+			case GBA_SAVEDATA_EEPROM:
+				memcpy(gbacore->memoryBlocks, _GBAMemoryBlocksEEPROM, sizeof(_GBAMemoryBlocksEEPROM));
+				gbacore->nMemoryBlocks = sizeof(_GBAMemoryBlocksEEPROM) / sizeof(*_GBAMemoryBlocksEEPROM);
+				break;
+			case GBA_SAVEDATA_EEPROM512:
+				memcpy(gbacore->memoryBlocks, _GBAMemoryBlocksEEPROM512, sizeof(_GBAMemoryBlocksEEPROM512));
+				gbacore->nMemoryBlocks = sizeof(_GBAMemoryBlocksEEPROM512) / sizeof(*_GBAMemoryBlocksEEPROM512);
+				break;
+			default:
+				memcpy(gbacore->memoryBlocks, _GBAMemoryBlocks, sizeof(_GBAMemoryBlocks));
+				gbacore->nMemoryBlocks = sizeof(_GBAMemoryBlocks) / sizeof(*_GBAMemoryBlocks);
+				break;
 		}
 
 		size_t i;
 		for (i = 0; i < gbacore->nMemoryBlocks; ++i) {
-			if (gbacore->memoryBlocks[i].id == GBA_REGION_ROM0 || gbacore->memoryBlocks[i].id == GBA_REGION_ROM1 || gbacore->memoryBlocks[i].id == GBA_REGION_ROM2) {
+			if (gbacore->memoryBlocks[i].id == GBA_REGION_ROM0 || gbacore->memoryBlocks[i].id == GBA_REGION_ROM1 ||
+			    gbacore->memoryBlocks[i].id == GBA_REGION_ROM2) {
 				gbacore->memoryBlocks[i].size = gba->memory.romSize;
 			}
 		}
@@ -1203,40 +1245,25 @@ size_t _GBACoreListMemoryBlocks(const struct mCore* core, const struct mCoreMemo
 void* _GBACoreGetMemoryBlock(struct mCore* core, size_t id, size_t* sizeOut) {
 	struct GBA* gba = core->board;
 	switch (id) {
-	default:
-		return NULL;
-	case GBA_REGION_BIOS:
-		*sizeOut = GBA_SIZE_BIOS;
-		return gba->memory.bios;
-	case GBA_REGION_EWRAM:
-		*sizeOut = GBA_SIZE_EWRAM;
-		return gba->memory.wram;
-	case GBA_REGION_IWRAM:
-		*sizeOut = GBA_SIZE_IWRAM;
-		return gba->memory.iwram;
-	case GBA_REGION_PALETTE_RAM:
-		*sizeOut = GBA_SIZE_PALETTE_RAM;
-		return gba->video.palette;
-	case GBA_REGION_VRAM:
-		*sizeOut = GBA_SIZE_VRAM;
-		return gba->video.vram;
-	case GBA_REGION_OAM:
-		*sizeOut = GBA_SIZE_OAM;
-		return gba->video.oam.raw;
-	case GBA_REGION_ROM0:
-	case GBA_REGION_ROM1:
-	case GBA_REGION_ROM2:
-		*sizeOut = gba->memory.romSize;
-		return gba->memory.rom;
-	case GBA_REGION_SRAM:
-		if (gba->memory.savedata.type == GBA_SAVEDATA_FLASH1M) {
-			*sizeOut = GBA_SIZE_FLASH1M;
-			return gba->memory.savedata.currentBank;
-		}
-		// Fall through
-	case GBA_REGION_SRAM_MIRROR:
-		*sizeOut = GBASavedataSize(&gba->memory.savedata);
-		return gba->memory.savedata.data;
+		default: return NULL;
+		case GBA_REGION_BIOS: *sizeOut = GBA_SIZE_BIOS; return gba->memory.bios;
+		case GBA_REGION_EWRAM: *sizeOut = GBA_SIZE_EWRAM; return gba->memory.wram;
+		case GBA_REGION_IWRAM: *sizeOut = GBA_SIZE_IWRAM; return gba->memory.iwram;
+		case GBA_REGION_PALETTE_RAM: *sizeOut = GBA_SIZE_PALETTE_RAM; return gba->video.palette;
+		case GBA_REGION_VRAM: *sizeOut = GBA_SIZE_VRAM; return gba->video.vram;
+		case GBA_REGION_OAM: *sizeOut = GBA_SIZE_OAM; return gba->video.oam.raw;
+		case GBA_REGION_ROM0:
+		case GBA_REGION_ROM1:
+		case GBA_REGION_ROM2: *sizeOut = gba->memory.romSize; return gba->memory.rom;
+		case GBA_REGION_SRAM:
+			if (gba->memory.savedata.type == GBA_SAVEDATA_FLASH1M) {
+				*sizeOut = GBA_SIZE_FLASH1M;
+				return gba->memory.savedata.currentBank;
+			}
+			// Fall through
+		case GBA_REGION_SRAM_MIRROR:
+			*sizeOut = GBASavedataSize(&gba->memory.savedata);
+			return gba->memory.savedata.data;
 	}
 }
 
@@ -1249,49 +1276,46 @@ static size_t _GBACoreListRegisters(const struct mCore* core, const struct mCore
 static bool _GBACoreReadRegister(const struct mCore* core, const char* name, int32_t* out) {
 	struct ARMCore* cpu = core->cpu;
 	switch (name[0]) {
-	case 'r':
-	case 'R':
-		++name;
-		break;
-	case 'c':
-	case 'C':
-		if (strcmp(name, "cpsr") == 0 || strcmp(name, "CPSR") == 0) {
-			*out = cpu->cpsr.packed;
-			_ARMReadCPSR(cpu);
-			return true;
-		}
-		return false;
-	case 'i':
-	case 'I':
-		if (strcmp(name, "ip") == 0 || strcmp(name, "IP") == 0) {
-			*out = cpu->gprs[12];
-			return true;
-		}
-		return false;
-	case 's':
-	case 'S':
-		if (strcmp(name, "sp") == 0 || strcmp(name, "SP") == 0) {
-			*out = cpu->gprs[ARM_SP];
-			return true;
-		}
-		// TODO: SPSR
-		return false;
-	case 'l':
-	case 'L':
-		if (strcmp(name, "lr") == 0 || strcmp(name, "LR") == 0) {
-			*out = cpu->gprs[ARM_LR];
-			return true;
-		}
-		return false;
-	case 'p':
-	case 'P':
-		if (strcmp(name, "pc") == 0 || strcmp(name, "PC") == 0) {
-			*out = cpu->gprs[ARM_PC];
-			return true;
-		}
-		return false;
-	default:
-		return false;
+		case 'r':
+		case 'R': ++name; break;
+		case 'c':
+		case 'C':
+			if (strcmp(name, "cpsr") == 0 || strcmp(name, "CPSR") == 0) {
+				*out = cpu->cpsr.packed;
+				_ARMReadCPSR(cpu);
+				return true;
+			}
+			return false;
+		case 'i':
+		case 'I':
+			if (strcmp(name, "ip") == 0 || strcmp(name, "IP") == 0) {
+				*out = cpu->gprs[12];
+				return true;
+			}
+			return false;
+		case 's':
+		case 'S':
+			if (strcmp(name, "sp") == 0 || strcmp(name, "SP") == 0) {
+				*out = cpu->gprs[ARM_SP];
+				return true;
+			}
+			// TODO: SPSR
+			return false;
+		case 'l':
+		case 'L':
+			if (strcmp(name, "lr") == 0 || strcmp(name, "LR") == 0) {
+				*out = cpu->gprs[ARM_LR];
+				return true;
+			}
+			return false;
+		case 'p':
+		case 'P':
+			if (strcmp(name, "pc") == 0 || strcmp(name, "PC") == 0) {
+				*out = cpu->gprs[ARM_PC];
+				return true;
+			}
+			return false;
+		default: return false;
 	}
 
 	char* parseEnd;
@@ -1307,62 +1331,61 @@ static bool _GBACoreReadRegister(const struct mCore* core, const char* name, int
 static bool _GBACoreWriteRegister(struct mCore* core, const char* name, int32_t in) {
 	struct ARMCore* cpu = core->cpu;
 	switch (name[0]) {
-	case 'r':
-	case 'R':
-		++name;
-		break;
-	case 'c':
-	case 'C':
-		if (strcmp(name, "cpsr") == 0) {
-			uint32_t pc = cpu->gprs[ARM_PC] & -WORD_SIZE_THUMB;
-			enum ExecutionMode mode = cpu->cpsr.t;
-			cpu->cpsr.packed = in & 0xF00000FF;
-			_ARMReadCPSR(cpu);
-			if (mode != cpu->cpsr.t) {
-				// Mode changed, flush the prefetch
-				if (cpu->cpsr.t == MODE_ARM) {
-					pc &= -WORD_SIZE_ARM;
-					LOAD_32(cpu->prefetch[0], (pc - WORD_SIZE_ARM) & cpu->memory.activeMask, cpu->memory.activeRegion);
-					LOAD_32(cpu->prefetch[1], pc & cpu->memory.activeMask, cpu->memory.activeRegion);
-				} else {
-					LOAD_16(cpu->prefetch[0], (pc - WORD_SIZE_THUMB) & cpu->memory.activeMask, cpu->memory.activeRegion);
-					LOAD_16(cpu->prefetch[1], pc & cpu->memory.activeMask, cpu->memory.activeRegion);
+		case 'r':
+		case 'R': ++name; break;
+		case 'c':
+		case 'C':
+			if (strcmp(name, "cpsr") == 0) {
+				uint32_t pc = cpu->gprs[ARM_PC] & -WORD_SIZE_THUMB;
+				enum ExecutionMode mode = cpu->cpsr.t;
+				cpu->cpsr.packed = in & 0xF00000FF;
+				_ARMReadCPSR(cpu);
+				if (mode != cpu->cpsr.t) {
+					// Mode changed, flush the prefetch
+					if (cpu->cpsr.t == MODE_ARM) {
+						pc &= -WORD_SIZE_ARM;
+						LOAD_32(cpu->prefetch[0], (pc - WORD_SIZE_ARM) & cpu->memory.activeMask,
+						        cpu->memory.activeRegion);
+						LOAD_32(cpu->prefetch[1], pc & cpu->memory.activeMask, cpu->memory.activeRegion);
+					} else {
+						LOAD_16(cpu->prefetch[0], (pc - WORD_SIZE_THUMB) & cpu->memory.activeMask,
+						        cpu->memory.activeRegion);
+						LOAD_16(cpu->prefetch[1], pc & cpu->memory.activeMask, cpu->memory.activeRegion);
+					}
 				}
+				return true;
 			}
-			return true;
-		}
-		return false;
-	case 'i':
-	case 'I':
-		if (strcmp(name, "ip") == 0 || strcmp(name, "IP") == 0) {
-			cpu->gprs[12] = in;
-			return true;
-		}
-		return false;
-	case 's':
-	case 'S':
-		if (strcmp(name, "sp") == 0 || strcmp(name, "SP") == 0) {
-			cpu->gprs[ARM_SP] = in;
-			return true;
-		}
-		// TODO: SPSR
-		return false;
-	case 'l':
-	case 'L':
-		if (strcmp(name, "lr") == 0 || strcmp(name, "LR") == 0) {
-			cpu->gprs[ARM_LR] = in;
-			return true;
-		}
-		return false;
-	case 'p':
-	case 'P':
-		if (strcmp(name, "pc") == 0 || strcmp(name, "PC") == 0) {
-			name = "15";
-			break;
-		}
-		return false;
-	default:
-		return false;
+			return false;
+		case 'i':
+		case 'I':
+			if (strcmp(name, "ip") == 0 || strcmp(name, "IP") == 0) {
+				cpu->gprs[12] = in;
+				return true;
+			}
+			return false;
+		case 's':
+		case 'S':
+			if (strcmp(name, "sp") == 0 || strcmp(name, "SP") == 0) {
+				cpu->gprs[ARM_SP] = in;
+				return true;
+			}
+			// TODO: SPSR
+			return false;
+		case 'l':
+		case 'L':
+			if (strcmp(name, "lr") == 0 || strcmp(name, "LR") == 0) {
+				cpu->gprs[ARM_LR] = in;
+				return true;
+			}
+			return false;
+		case 'p':
+		case 'P':
+			if (strcmp(name, "pc") == 0 || strcmp(name, "PC") == 0) {
+				name = "15";
+				break;
+			}
+			return false;
+		default: return false;
 	}
 
 	char* parseEnd;
@@ -1386,17 +1409,15 @@ static bool _GBACoreWriteRegister(struct mCore* core, const char* name, int32_t 
 static bool _GBACoreSupportsDebuggerType(struct mCore* core, enum mDebuggerType type) {
 	UNUSED(core);
 	switch (type) {
-	case DEBUGGER_CUSTOM:
-	case DEBUGGER_CLI:
-	case DEBUGGER_GDB:
-		return true;
-	default:
-		return false;
+		case DEBUGGER_CUSTOM:
+		case DEBUGGER_CLI:
+		case DEBUGGER_GDB: return true;
+		default: return false;
 	}
 }
 
 static struct mDebuggerPlatform* _GBACoreDebuggerPlatform(struct mCore* core) {
-	struct GBACore* gbacore = (struct GBACore*) core;
+	struct GBACore* gbacore = (struct GBACore*)core;
 	if (!gbacore->debuggerPlatform) {
 		gbacore->debuggerPlatform = ARMDebuggerPlatformCreate();
 	}
@@ -1497,10 +1518,10 @@ static bool _GBACoreLookupIdentifier(struct mCore* core, const char* name, int32
 #endif
 
 static struct mCheatDevice* _GBACoreCheatDevice(struct mCore* core) {
-	struct GBACore* gbacore = (struct GBACore*) core;
+	struct GBACore* gbacore = (struct GBACore*)core;
 	if (!gbacore->cheatDevice) {
 		gbacore->cheatDevice = GBACheatDeviceCreate();
-		((struct ARMCore*) core->cpu)->components[CPU_COMPONENT_CHEAT_DEVICE] = &gbacore->cheatDevice->d;
+		((struct ARMCore*)core->cpu)->components[CPU_COMPONENT_CHEAT_DEVICE] = &gbacore->cheatDevice->d;
 		ARMHotplugAttach(core->cpu, CPU_COMPONENT_CHEAT_DEVICE);
 		gbacore->cheatDevice->p = core;
 	}
@@ -1566,91 +1587,70 @@ static size_t _GBACoreListAudioChannels(const struct mCore* core, const struct m
 static void _GBACoreEnableVideoLayer(struct mCore* core, size_t id, bool enable) {
 	struct GBA* gba = core->board;
 	switch (id) {
-	case GBA_LAYER_BG0:
-	case GBA_LAYER_BG1:
-	case GBA_LAYER_BG2:
-	case GBA_LAYER_BG3:
-		gba->video.renderer->disableBG[id] = !enable;
-		break;
-	case GBA_LAYER_OBJ:
-		gba->video.renderer->disableOBJ = !enable;
-		break;
-	case GBA_LAYER_WIN0:
-		gba->video.renderer->disableWIN[0] = !enable;
-		break;
-	case GBA_LAYER_WIN1:
-		gba->video.renderer->disableWIN[1] = !enable;
-		break;
-	case GBA_LAYER_OBJWIN:
-		gba->video.renderer->disableOBJWIN = !enable;
-		break;
-	default:
-		break;
+		case GBA_LAYER_BG0:
+		case GBA_LAYER_BG1:
+		case GBA_LAYER_BG2:
+		case GBA_LAYER_BG3: gba->video.renderer->disableBG[id] = !enable; break;
+		case GBA_LAYER_OBJ: gba->video.renderer->disableOBJ = !enable; break;
+		case GBA_LAYER_WIN0: gba->video.renderer->disableWIN[0] = !enable; break;
+		case GBA_LAYER_WIN1: gba->video.renderer->disableWIN[1] = !enable; break;
+		case GBA_LAYER_OBJWIN: gba->video.renderer->disableOBJWIN = !enable; break;
+		default: break;
 	}
 }
 
 static void _GBACoreEnableAudioChannel(struct mCore* core, size_t id, bool enable) {
 	struct GBA* gba = core->board;
 	switch (id) {
-	case 0:
-	case 1:
-	case 2:
-	case 3:
-		gba->audio.psg.forceDisableCh[id] = !enable;
-		break;
-	case 4:
-		gba->audio.forceDisableChA = !enable;
-		break;
-	case 5:
-		gba->audio.forceDisableChB = !enable;
-		break;
-	default:
-		break;
+		case 0:
+		case 1:
+		case 2:
+		case 3: gba->audio.psg.forceDisableCh[id] = !enable; break;
+		case 4: gba->audio.forceDisableChA = !enable; break;
+		case 5: gba->audio.forceDisableChB = !enable; break;
+		default: break;
 	}
 }
 
 static void _GBACoreAdjustVideoLayer(struct mCore* core, size_t id, int32_t x, int32_t y) {
-	struct GBACore* gbacore = (struct GBACore*) core;
+	struct GBACore* gbacore = (struct GBACore*)core;
 	switch (id) {
-	case GBA_LAYER_BG0:
-	case GBA_LAYER_BG1:
-	case GBA_LAYER_BG2:
-	case GBA_LAYER_BG3:
-		gbacore->renderer.bg[id].offsetX = x;
-		gbacore->renderer.bg[id].offsetY = y;
+		case GBA_LAYER_BG0:
+		case GBA_LAYER_BG1:
+		case GBA_LAYER_BG2:
+		case GBA_LAYER_BG3: gbacore->renderer.bg[id].offsetX = x; gbacore->renderer.bg[id].offsetY = y;
 #ifdef BUILD_GLES3
-		gbacore->glRenderer.bg[id].offsetX = x;
-		gbacore->glRenderer.bg[id].offsetY = y;
+			gbacore->glRenderer.bg[id].offsetX = x;
+			gbacore->glRenderer.bg[id].offsetY = y;
 #endif
-		break;
-	case GBA_LAYER_OBJ:
-		gbacore->renderer.objOffsetX = x;
-		gbacore->renderer.objOffsetY = y;
-		gbacore->renderer.oamDirty = 1;
+			break;
+		case GBA_LAYER_OBJ:
+			gbacore->renderer.objOffsetX = x;
+			gbacore->renderer.objOffsetY = y;
+			gbacore->renderer.oamDirty = 1;
 #ifdef BUILD_GLES3
-		gbacore->glRenderer.objOffsetX = x;
-		gbacore->glRenderer.objOffsetY = y;
-		gbacore->glRenderer.oamDirty = 1;
+			gbacore->glRenderer.objOffsetX = x;
+			gbacore->glRenderer.objOffsetY = y;
+			gbacore->glRenderer.oamDirty = 1;
 #endif
-		break;
-	case GBA_LAYER_WIN0:
-	case GBA_LAYER_WIN1:
-		gbacore->renderer.winN[id - GBA_LAYER_WIN0].offsetX = x;
-		gbacore->renderer.winN[id - GBA_LAYER_WIN0].offsetY = y;
+			break;
+		case GBA_LAYER_WIN0:
+		case GBA_LAYER_WIN1:
+			gbacore->renderer.winN[id - GBA_LAYER_WIN0].offsetX = x;
+			gbacore->renderer.winN[id - GBA_LAYER_WIN0].offsetY = y;
 #ifdef BUILD_GLES3
-		gbacore->glRenderer.winN[id - GBA_LAYER_WIN0].offsetX = x;
-		gbacore->glRenderer.winN[id - GBA_LAYER_WIN0].offsetY = y;
+			gbacore->glRenderer.winN[id - GBA_LAYER_WIN0].offsetX = x;
+			gbacore->glRenderer.winN[id - GBA_LAYER_WIN0].offsetY = y;
 #endif
-		break;
-	default:
-		return;
+			break;
+		default: return;
 	}
 	memset(gbacore->renderer.scanlineDirty, 0xFFFFFFFF, sizeof(gbacore->renderer.scanlineDirty));
 }
 
 #ifndef MINIMAL_CORE
 static void _GBACoreStartVideoLog(struct mCore* core, struct mVideoLogContext* context) {
-	struct GBACore* gbacore = (struct GBACore*) core;
+	struct GBACore* gbacore = (struct GBACore*)core;
 	struct GBA* gba = core->board;
 	gbacore->logContext = context;
 
@@ -1669,7 +1669,7 @@ static void _GBACoreStartVideoLog(struct mCore* core, struct mVideoLogContext* c
 }
 
 static void _GBACoreEndVideoLog(struct mCore* core) {
-	struct GBACore* gbacore = (struct GBACore*) core;
+	struct GBACore* gbacore = (struct GBACore*)core;
 	struct GBA* gba = core->board;
 	if (gbacore->vlProxy.logger) {
 		GBAVideoProxyRendererUnshim(&gba->video, &gbacore->vlProxy);
@@ -1788,9 +1788,9 @@ struct mCore* GBACoreCreate(void) {
 }
 
 #ifndef MINIMAL_CORE
-static void _GBAVLPStartFrameCallback(void *context) {
+static void _GBAVLPStartFrameCallback(void* context) {
 	struct mCore* core = context;
-	struct GBACore* gbacore = (struct GBACore*) core;
+	struct GBACore* gbacore = (struct GBACore*)core;
 	struct GBA* gba = core->board;
 
 	if (!mVideoLoggerRendererRun(gbacore->vlProxy.logger, true)) {
@@ -1802,7 +1802,7 @@ static void _GBAVLPStartFrameCallback(void *context) {
 }
 
 static bool _GBAVLPInit(struct mCore* core) {
-	struct GBACore* gbacore = (struct GBACore*) core;
+	struct GBACore* gbacore = (struct GBACore*)core;
 	if (!_GBACoreInit(core)) {
 		return false;
 	}
@@ -1818,7 +1818,7 @@ static bool _GBAVLPInit(struct mCore* core) {
 }
 
 static void _GBAVLPDeinit(struct mCore* core) {
-	struct GBACore* gbacore = (struct GBACore*) core;
+	struct GBACore* gbacore = (struct GBACore*)core;
 	if (gbacore->logContext) {
 		mVideoLogContextDestroy(core, gbacore->logContext, true);
 	}
@@ -1826,8 +1826,8 @@ static void _GBAVLPDeinit(struct mCore* core) {
 }
 
 static void _GBAVLPReset(struct mCore* core) {
-	struct GBACore* gbacore = (struct GBACore*) core;
-	struct GBA* gba = (struct GBA*) core->board;
+	struct GBACore* gbacore = (struct GBACore*)core;
+	struct GBA* gba = (struct GBA*)core->board;
 	if (gba->video.renderer == &gbacore->vlProxy.d) {
 		GBAVideoProxyRendererUnshim(&gba->video, &gbacore->vlProxy);
 	} else if (gbacore->renderer.outputBuffer) {
@@ -1846,9 +1846,10 @@ static void _GBAVLPReset(struct mCore* core) {
 }
 
 static bool _GBAVLPLoadROM(struct mCore* core, struct VFile* vf) {
-	struct GBACore* gbacore = (struct GBACore*) core;
+	struct GBACore* gbacore = (struct GBACore*)core;
 	gbacore->logContext = mVideoLogContextCreate(NULL);
-	if (!mVideoLogContextLoad(gbacore->logContext, vf) || !mVideoLoggerAttachChannel(gbacore->vlProxy.logger, gbacore->logContext, 0)) {
+	if (!mVideoLogContextLoad(gbacore->logContext, vf) ||
+	    !mVideoLoggerAttachChannel(gbacore->vlProxy.logger, gbacore->logContext, 0)) {
 		mVideoLogContextDestroy(core, gbacore->logContext, false);
 		gbacore->logContext = NULL;
 		return false;
@@ -1857,7 +1858,7 @@ static bool _GBAVLPLoadROM(struct mCore* core, struct VFile* vf) {
 }
 
 static bool _GBAVLPLoadState(struct mCore* core, const void* state) {
-	struct GBA* gba = (struct GBA*) core->board;
+	struct GBA* gba = (struct GBA*)core->board;
 
 	gba->timing.root = NULL;
 	gba->cpu->gprs[ARM_PC] = GBA_BASE_EWRAM;

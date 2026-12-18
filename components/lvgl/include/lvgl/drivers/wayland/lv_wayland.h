@@ -52,7 +52,7 @@ uint8_t lv_wayland_get_output_count(void);
  * @return the connector name, e.g. "HDMI-A-1", or NULL if `output` is out of range.
  *         The string is owned by the driver and stays valid until `lv_wayland_deinit`
  */
-const char * lv_wayland_get_output_name(uint8_t output);
+const char* lv_wayland_get_output_name(uint8_t output);
 
 /**
  * Get the size of a physical output
@@ -62,7 +62,7 @@ const char * lv_wayland_get_output_name(uint8_t output);
  * @return true if the size is known, false if `output` is out of range or the
  *         compositor hasn't reported a size yet
  */
-bool lv_wayland_get_output_size(uint8_t output, int32_t * width, int32_t * height);
+bool lv_wayland_get_output_size(uint8_t output, int32_t* width, int32_t* height);
 
 /**
  * Look up a physical output by name and get its size
@@ -72,7 +72,7 @@ bool lv_wayland_get_output_size(uint8_t output, int32_t * width, int32_t * heigh
  * @return the index of the output, to be passed to `lv_wayland_window_set_physical_display`,
  *         or -1 if no output goes by that name
  */
-int32_t lv_wayland_get_display_size(const char * name, int32_t * width, int32_t * height);
+int32_t lv_wayland_get_display_size(const char* name, int32_t* width, int32_t* height);
 
 /**********************
  *      MACROS

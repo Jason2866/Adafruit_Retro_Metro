@@ -64,7 +64,7 @@ struct VFile* VFileFromFILE(FILE* file) {
 }
 
 bool _vffClose(struct VFile* vf) {
-	struct VFileFILE* vff = (struct VFileFILE*) vf;
+	struct VFileFILE* vff = (struct VFileFILE*)vf;
 	if (fclose(vff->file) < 0) {
 		return false;
 	}
@@ -73,23 +73,23 @@ bool _vffClose(struct VFile* vf) {
 }
 
 off_t _vffSeek(struct VFile* vf, off_t offset, int whence) {
-	struct VFileFILE* vff = (struct VFileFILE*) vf;
+	struct VFileFILE* vff = (struct VFileFILE*)vf;
 	fseek(vff->file, offset, whence);
 	return ftell(vff->file);
 }
 
 ssize_t _vffRead(struct VFile* vf, void* buffer, size_t size) {
-	struct VFileFILE* vff = (struct VFileFILE*) vf;
+	struct VFileFILE* vff = (struct VFileFILE*)vf;
 	return fread(buffer, 1, size, vff->file);
 }
 
 ssize_t _vffWrite(struct VFile* vf, const void* buffer, size_t size) {
-	struct VFileFILE* vff = (struct VFileFILE*) vf;
+	struct VFileFILE* vff = (struct VFileFILE*)vf;
 	return fwrite(buffer, 1, size, vff->file);
 }
 
 static void* _vffMap(struct VFile* vf, size_t size, int flags) {
-	struct VFileFILE* vff = (struct VFileFILE*) vf;
+	struct VFileFILE* vff = (struct VFileFILE*)vf;
 	if (flags & MAP_WRITE) {
 		vff->writable = true;
 	}
@@ -105,7 +105,7 @@ static void* _vffMap(struct VFile* vf, size_t size, int flags) {
 }
 
 static void _vffUnmap(struct VFile* vf, void* memory, size_t size) {
-	struct VFileFILE* vff = (struct VFileFILE*) vf;
+	struct VFileFILE* vff = (struct VFileFILE*)vf;
 	if (vff->writable) {
 		long pos = ftell(vff->file);
 		fseek(vff->file, 0, SEEK_SET);
@@ -116,14 +116,14 @@ static void _vffUnmap(struct VFile* vf, void* memory, size_t size) {
 }
 
 static void _vffTruncate(struct VFile* vf, size_t size) {
-	struct VFileFILE* vff = (struct VFileFILE*) vf;
+	struct VFileFILE* vff = (struct VFileFILE*)vf;
 	long pos = ftell(vff->file);
 	fseek(vff->file, 0, SEEK_END);
 	ssize_t realSize = ftell(vff->file);
 	if (realSize < 0) {
 		return;
 	}
-	while (size > (size_t) realSize) {
+	while (size > (size_t)realSize) {
 		static const char zeros[128] = "";
 		size_t diff = size - realSize;
 		if (diff > sizeof(zeros)) {
@@ -136,7 +136,7 @@ static void _vffTruncate(struct VFile* vf, size_t size) {
 }
 
 static ssize_t _vffSize(struct VFile* vf) {
-	struct VFileFILE* vff = (struct VFileFILE*) vf;
+	struct VFileFILE* vff = (struct VFileFILE*)vf;
 	long pos = ftell(vff->file);
 	fseek(vff->file, 0, SEEK_END);
 	ssize_t size = ftell(vff->file);
@@ -145,7 +145,7 @@ static ssize_t _vffSize(struct VFile* vf) {
 }
 
 static bool _vffSync(struct VFile* vf, void* buffer, size_t size) {
-	struct VFileFILE* vff = (struct VFileFILE*) vf;
+	struct VFileFILE* vff = (struct VFileFILE*)vf;
 	if (buffer && size) {
 		long pos = ftell(vff->file);
 		fseek(vff->file, 0, SEEK_SET);

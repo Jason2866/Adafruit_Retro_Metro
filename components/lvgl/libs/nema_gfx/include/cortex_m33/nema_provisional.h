@@ -70,8 +70,8 @@ void nema_fill_triangle_fan_f(float* vertices, int num_vertices, int stride, uin
  * \param color color of the triangle
  *
  */
-void nema_draw_triangle_aa(float x0, float y0, float x1, float y1, float x2, float y2,
-                           float border_width, uint32_t color);
+void nema_draw_triangle_aa(float x0, float y0, float x1, float y1, float x2, float y2, float border_width,
+                           uint32_t color);
 
 
 /** \brief Draw a colored rectangle with rounded edges and specific border width. Apply AA if available.

@@ -18,7 +18,8 @@ void mBitmapCacheInit(struct mBitmapCache* cache) {
 }
 
 static void _freeCache(struct mBitmapCache* cache) {
-	size_t size = mBitmapCacheSystemInfoGetHeight(cache->sysConfig) * mBitmapCacheSystemInfoGetBuffers(cache->sysConfig);
+	size_t size =
+		mBitmapCacheSystemInfoGetHeight(cache->sysConfig) * mBitmapCacheSystemInfoGetBuffers(cache->sysConfig);
 	if (cache->cache) {
 		mappedMemoryFree(cache->cache, mBitmapCacheSystemInfoGetWidth(cache->sysConfig) * size * sizeof(mColor));
 		cache->cache = NULL;
@@ -38,7 +39,8 @@ static void _redoCacheSize(struct mBitmapCache* cache) {
 		return;
 	}
 
-	size_t size = mBitmapCacheSystemInfoGetHeight(cache->sysConfig) * mBitmapCacheSystemInfoGetBuffers(cache->sysConfig);
+	size_t size =
+		mBitmapCacheSystemInfoGetHeight(cache->sysConfig) * mBitmapCacheSystemInfoGetBuffers(cache->sysConfig);
 	cache->cache = anonymousMemoryMap(mBitmapCacheSystemInfoGetWidth(cache->sysConfig) * size * sizeof(mColor));
 	cache->status = anonymousMemoryMap(size * sizeof(*cache->status));
 	if (mBitmapCacheSystemInfoIsUsesPalette(cache->sysConfig)) {
@@ -114,22 +116,20 @@ void mBitmapCacheWritePalette(struct mBitmapCache* cache, uint32_t entry, mColor
 }
 
 uint32_t _lookupEntry8(void* vram, uint32_t offset) {
-	return ((uint8_t*) vram)[offset];
+	return ((uint8_t*)vram)[offset];
 }
 
 uint32_t _lookupEntry15(void* vram, uint32_t offset) {
-	return mColorFrom555(((uint16_t*) vram)[offset]);
+	return mColorFrom555(((uint16_t*)vram)[offset]);
 }
 
 void mBitmapCacheCleanRow(struct mBitmapCache* cache, struct mBitmapCacheEntry* entry, unsigned y) {
-	mColor* row = &cache->cache[(cache->buffer * mBitmapCacheSystemInfoGetHeight(cache->sysConfig) + y) * mBitmapCacheSystemInfoGetWidth(cache->sysConfig)];
+	mColor* row = &cache->cache[(cache->buffer * mBitmapCacheSystemInfoGetHeight(cache->sysConfig) + y) *
+	                            mBitmapCacheSystemInfoGetWidth(cache->sysConfig)];
 	size_t location = cache->buffer + mBitmapCacheSystemInfoGetBuffers(cache->sysConfig) * y;
 	struct mBitmapCacheEntry* status = &cache->status[location];
 	struct mBitmapCacheEntry desiredStatus = {
-		.paletteVersion = cache->globalPaletteVersion,
-		.vramVersion = entry->vramVersion,
-		.vramClean = 1
-	};
+		.paletteVersion = cache->globalPaletteVersion, .vramVersion = entry->vramVersion, .vramClean = 1};
 
 	if (entry) {
 		entry[location] = desiredStatus;
@@ -144,17 +144,15 @@ void mBitmapCacheCleanRow(struct mBitmapCache* cache, struct mBitmapCacheEntry* 
 	int bpe = mBitmapCacheSystemInfoGetEntryBPP(cache->sysConfig);
 	uint32_t (*lookupEntry)(void*, uint32_t);
 	switch (bpe) {
-	case 3:
-		lookupEntry = _lookupEntry8;
-		vram = &cache->vram[offset + cache->bitsStart[cache->buffer]];
-		break;
-	case 4:
-		lookupEntry = _lookupEntry15;
-		vram = &cache->vram[offset * 2 + cache->bitsStart[cache->buffer]];
-		break;
-	default:
-		abort();
-		break;
+		case 3:
+			lookupEntry = _lookupEntry8;
+			vram = &cache->vram[offset + cache->bitsStart[cache->buffer]];
+			break;
+		case 4:
+			lookupEntry = _lookupEntry15;
+			vram = &cache->vram[offset * 2 + cache->bitsStart[cache->buffer]];
+			break;
+		default: abort(); break;
 	}
 
 	size_t x;
@@ -173,15 +171,13 @@ void mBitmapCacheCleanRow(struct mBitmapCache* cache, struct mBitmapCacheEntry* 
 bool mBitmapCacheCheckRow(struct mBitmapCache* cache, const struct mBitmapCacheEntry* entry, unsigned y) {
 	size_t location = cache->buffer + mBitmapCacheSystemInfoGetBuffers(cache->sysConfig) * y;
 	struct mBitmapCacheEntry desiredStatus = {
-		.paletteVersion = cache->globalPaletteVersion,
-		.vramVersion = entry->vramVersion,
-		.vramClean = 1
-	};
+		.paletteVersion = cache->globalPaletteVersion, .vramVersion = entry->vramVersion, .vramClean = 1};
 
 	return memcmp(&entry[location], &desiredStatus, sizeof(*entry)) == 0;
 }
 
 const mColor* mBitmapCacheGetRow(struct mBitmapCache* cache, unsigned y) {
-	mColor* row = &cache->cache[(cache->buffer * mBitmapCacheSystemInfoGetHeight(cache->sysConfig) + y) * mBitmapCacheSystemInfoGetWidth(cache->sysConfig)];
+	mColor* row = &cache->cache[(cache->buffer * mBitmapCacheSystemInfoGetHeight(cache->sysConfig) + y) *
+	                            mBitmapCacheSystemInfoGetWidth(cache->sysConfig)];
 	return row;
 }

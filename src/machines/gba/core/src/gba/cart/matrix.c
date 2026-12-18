@@ -58,49 +58,33 @@ void GBAMatrixReset(struct GBA* gba) {
 
 void GBAMatrixWrite(struct GBA* gba, uint32_t address, uint32_t value) {
 	switch (address) {
-	case 0x0:
-		gba->memory.matrix.cmd = value;
-		switch (value) {
-		case 0x01:
-		case 0x11:
-			_remapMatrix(gba);
-			break;
-		default:
-			mLOG(GBA_MEM, STUB, "Unknown Matrix command: %08X", value);
-			break;
-		}
-		return;
-	case 0x4:
-		gba->memory.matrix.paddr = value & 0x03FFFFFF;
-		return;
-	case 0x8:
-		gba->memory.matrix.vaddr = value & 0x007FFFFF;
-		return;
-	case 0xC:
-		if (value == 0) {
-			mLOG(GBA_MEM, ERROR, "Rejecting Matrix write for size 0");
+		case 0x0:
+			gba->memory.matrix.cmd = value;
+			switch (value) {
+				case 0x01:
+				case 0x11: _remapMatrix(gba); break;
+				default: mLOG(GBA_MEM, STUB, "Unknown Matrix command: %08X", value); break;
+			}
 			return;
-		}
-		gba->memory.matrix.size = value << 9;
-		return;
+		case 0x4: gba->memory.matrix.paddr = value & 0x03FFFFFF; return;
+		case 0x8: gba->memory.matrix.vaddr = value & 0x007FFFFF; return;
+		case 0xC:
+			if (value == 0) {
+				mLOG(GBA_MEM, ERROR, "Rejecting Matrix write for size 0");
+				return;
+			}
+			gba->memory.matrix.size = value << 9;
+			return;
 	}
 	mLOG(GBA_MEM, STUB, "Unknown Matrix write: %08X:%04X", address, value);
 }
 
 void GBAMatrixWrite16(struct GBA* gba, uint32_t address, uint16_t value) {
 	switch (address) {
-	case 0x0:
-		GBAMatrixWrite(gba, address, value | (gba->memory.matrix.cmd & 0xFFFF0000));
-		break;
-	case 0x4:
-		GBAMatrixWrite(gba, address, value | (gba->memory.matrix.paddr & 0xFFFF0000));
-		break;
-	case 0x8:
-		GBAMatrixWrite(gba, address, value | (gba->memory.matrix.vaddr & 0xFFFF0000));
-		break;
-	case 0xC:
-		GBAMatrixWrite(gba, address, value | (gba->memory.matrix.size & 0xFFFF0000));
-		break;
+		case 0x0: GBAMatrixWrite(gba, address, value | (gba->memory.matrix.cmd & 0xFFFF0000)); break;
+		case 0x4: GBAMatrixWrite(gba, address, value | (gba->memory.matrix.paddr & 0xFFFF0000)); break;
+		case 0x8: GBAMatrixWrite(gba, address, value | (gba->memory.matrix.vaddr & 0xFFFF0000)); break;
+		case 0xC: GBAMatrixWrite(gba, address, value | (gba->memory.matrix.size & 0xFFFF0000)); break;
 	}
 }
 

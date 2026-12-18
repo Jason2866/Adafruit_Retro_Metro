@@ -27,8 +27,8 @@ extern "C" {
 /* ARM address-space masks (16K ROM window, 8K RAM window) */
 #define THUMB_ROMADDMASK 0x7FFF
 #define THUMB_RAMADDMASK 0x1FFF
-#define THUMB_ROMSIZE    (THUMB_ROMADDMASK + 1)
-#define THUMB_RAMSIZE    (THUMB_RAMADDMASK + 1)
+#define THUMB_ROMSIZE (THUMB_ROMADDMASK + 1)
+#define THUMB_RAMSIZE (THUMB_RAMADDMASK + 1)
 
 /* Processor modes */
 #define THUMB_MODE_USR 0x10
@@ -53,24 +53,23 @@ extern "C" {
   Interpreter state. Plain struct, no methods. The rom/ram buffers are
   owned by the caller (the cartridge), exactly as in the original.
 */
-typedef struct Thumbulator
-{
-  const uint16_t* rom;   /* caller-owned ROM image (16-bit words)    */
-  uint16_t*       ram;   /* caller-owned RAM (16-bit words)          */
+typedef struct Thumbulator {
+	const uint16_t* rom;   /* caller-owned ROM image (16-bit words)    */
+	uint16_t* ram;   /* caller-owned RAM (16-bit words)          */
 
-  uint32_t halfadd;
-  uint32_t cpsr;
-  uint32_t reg_sys[16];  /* system mode registers      */
-  uint32_t reg_svc[16];  /* supervisor mode registers  */
-  uint32_t mamcr;
+	uint32_t halfadd;
+	uint32_t cpsr;
+	uint32_t reg_sys[16];  /* system mode registers      */
+	uint32_t reg_svc[16];  /* supervisor mode registers  */
+	uint32_t mamcr;
 
-  /* Diagnostic counters (kept for parity with the original) */
-  uint64_t instructions;
-  uint64_t fetches;
-  uint64_t reads;
-  uint64_t writes;
+	/* Diagnostic counters (kept for parity with the original) */
+	uint64_t instructions;
+	uint64_t fetches;
+	uint64_t reads;
+	uint64_t writes;
 
-  /*
+	/*
     Cycle-accounting state, needed by the CDF/BUS cartridges (DPC+ does
     not use it). The ARM code paces its audio from a memory-mapped LPC2103
     Timer 1, which advances by an exact integer ratio of ARM ticks per
@@ -79,11 +78,11 @@ typedef struct Thumbulator
     and deterministic -- no floating point, matching the core's DPC music
     clock approach. thumb_run() (DPC+) leaves all of this at zero.
   */
-  uint32_t t1_tcr;         /* Timer 1 control register (bit 0 = enable)   */
-  uint32_t t1_tc;          /* Timer 1 counter (read by ARM audio code)    */
-  uint32_t timer_num;      /* ARM-ticks-per-6507-cycle ratio numerator    */
-  uint32_t timer_den;      /* ...denominator                              */
-  uint32_t timer_frac;     /* fractional remainder, units of 1/timer_den  */
+	uint32_t t1_tcr;         /* Timer 1 control register (bit 0 = enable)   */
+	uint32_t t1_tc;          /* Timer 1 counter (read by ARM audio code)    */
+	uint32_t timer_num;      /* ARM-ticks-per-6507-cycle ratio numerator    */
+	uint32_t timer_den;      /* ...denominator                              */
+	uint32_t timer_frac;     /* fractional remainder, units of 1/timer_den  */
 
   /*
     Configurable reset vectors. DPC+ enters at 0xc0b with SP 0x40001fb4
@@ -91,9 +90,9 @@ typedef struct Thumbulator
     thumb_init_ex() (thumb_init keeps the DPC+ defaults), so a single
     interpreter serves every ARM cartridge.
   */
-  uint32_t c_start;        /* entry PC (the +2/THUMB adjustment is applied) */
-  uint32_t c_stack;        /* initial SP (r13) */
-  uint32_t c_base;         /* initial LR (r14) */
+	uint32_t c_start;        /* entry PC (the +2/THUMB adjustment is applied) */
+	uint32_t c_stack;        /* initial SP (r13) */
+	uint32_t c_base;         /* initial LR (r14) */
 
   /*
     ARM-to-cartridge callback, used by CDF and BUS. Their ARM drivers
@@ -104,9 +103,9 @@ typedef struct Thumbulator
     address map (see THUMB_CONFIG_*); it is THUMB_CONFIG_DPCPLUS by
     default, which disables the hook entirely.
   */
-  int      config;
-  void*    cart;
-  uint32_t (*callback)(void* cart, uint8_t fn, uint32_t v1, uint32_t v2);
+	int config;
+	void* cart;
+	uint32_t (*callback)(void* cart, uint8_t fn, uint32_t v1, uint32_t v2);
 } Thumbulator;
 
 /*
@@ -114,8 +113,7 @@ typedef struct Thumbulator
   C++ constructor; no allocation is performed. 'traponfatal' is accepted
   for source compatibility but, as in the original build, unused.
 */
-void thumb_init(Thumbulator* self, const uint16_t* rom, uint16_t* ram,
-                int traponfatal);
+void thumb_init(Thumbulator* self, const uint16_t* rom, uint16_t* ram, int traponfatal);
 
 /*
   Like thumb_init, but with an explicit entry point / stack / link value,
@@ -123,9 +121,8 @@ void thumb_init(Thumbulator* self, const uint16_t* rom, uint16_t* ram,
   thumb_init() is equivalent to thumb_init_ex() with the DPC+ defaults
   (start 0xc09, stack 0x40001fb4, base 0xc00).
 */
-void thumb_init_ex(Thumbulator* self, const uint16_t* rom, uint16_t* ram,
-                   int traponfatal,
-                   uint32_t c_start, uint32_t c_stack, uint32_t c_base);
+void thumb_init_ex(Thumbulator* self, const uint16_t* rom, uint16_t* ram, int traponfatal, uint32_t c_start,
+                   uint32_t c_stack, uint32_t c_base);
 
 /*
   Reset to the power-on state and set the entry point. Returns 0.
@@ -134,16 +131,16 @@ int thumb_reset(Thumbulator* self);
 
 /* Memory-mapped LPC2103 Timer 1 registers (used by CDF/BUS ARM audio) */
 #define THUMB_T1TCR 0xE0008004u  /* Timer 1 control register */
-#define THUMB_T1TC  0xE0008008u  /* Timer 1 counter          */
+#define THUMB_T1TC 0xE0008008u  /* Timer 1 counter          */
 
 /*
   ARM driver configuration, selecting the BX callback address map. Only
   the CDF/BUS families use the callback; DPC+ leaves it disabled.
 */
-#define THUMB_CONFIG_DPCPLUS  0
-#define THUMB_CONFIG_CDF      1  /* CDF0                          */
-#define THUMB_CONFIG_CDF1     2  /* CDF1 / CDFJ / CDFJ+ address map */
-#define THUMB_CONFIG_BUS      3
+#define THUMB_CONFIG_DPCPLUS 0
+#define THUMB_CONFIG_CDF 1  /* CDF0                          */
+#define THUMB_CONFIG_CDF1 2  /* CDF1 / CDFJ / CDFJ+ address map */
+#define THUMB_CONFIG_BUS 3
 
 /*
   Register the cartridge callback. 'cart' is passed back verbatim to 'cb';
@@ -151,7 +148,7 @@ int thumb_reset(Thumbulator* self);
   THUMB_CONFIG_DPCPLUS (or a NULL cb) disables the hook.
 */
 void thumb_set_callback(Thumbulator* self, int config, void* cart,
-    uint32_t (*cb)(void* cart, uint8_t fn, uint32_t v1, uint32_t v2));
+                        uint32_t (*cb)(void* cart, uint8_t fn, uint32_t v1, uint32_t v2));
 
 /*
   Set the ARM timer scaling as an exact integer ratio of ARM ticks per

@@ -38,11 +38,11 @@ extern "C" {
 // pixel/palette caches this file actually renders from. Not needed again
 // after that (unlike system->rom, which the CPU keeps reading all game
 // long).
-#define MSPACMAN_GFX_ROM_SIZE      0x2000 // pacman.5e (tiles) + pacman.5f (sprites)
+#define MSPACMAN_GFX_ROM_SIZE 0x2000 // pacman.5e (tiles) + pacman.5f (sprites)
 #define MSPACMAN_PALETTE_PROM_SIZE 0x0020 // 82s123.7f
-#define MSPACMAN_LOOKUP_PROM_SIZE  0x0100 // 82s126.4a
+#define MSPACMAN_LOOKUP_PROM_SIZE 0x0100 // 82s126.4a
 
-extern uint8_t *mspacman_gfx_rom;  // Retro_Metro: in PSRAM, see src/arch/rm_psram.h
+extern uint8_t* mspacman_gfx_rom;  // Retro_Metro: in PSRAM, see src/arch/rm_psram.h
 extern uint8_t mspacman_palette_prom[MSPACMAN_PALETTE_PROM_SIZE];
 extern uint8_t mspacman_lookup_prom[MSPACMAN_LOOKUP_PROM_SIZE];
 
@@ -67,7 +67,7 @@ void mspacman_video_build_caches(void);
 // cache and the separate whole-frame entry point with it (DEVNOTES #79) --
 // same change as pacman_video.h documents, and the reason those two
 // orientations no longer show red.
-void mspacman_video_render_scanline(const mspacman_system *system, uint32_t dvi_y, uint16_t *buf);
+void mspacman_video_render_scanline(const mspacman_system* system, uint32_t dvi_y, uint16_t* buf);
 
 // Boot-time asset-load error screen: floods every scanline with a solid
 // color, bypassing game VRAM entirely. Caller loops this forever.

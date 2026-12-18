@@ -24,13 +24,13 @@
 // It gives each function its own section, ".iram1.<__COUNTER__>"
 // (esp_attr.h), so --gc-sections still discards unused machines' hot code,
 // as the contract in arch.h requires.
-#define ARCADE_FAST_FUNC(name)     IRAM_ATTR name
-#define ARCADE_FAST_SECTION(tag)   IRAM_ATTR
+#define ARCADE_FAST_FUNC(name) IRAM_ATTR name
+#define ARCADE_FAST_SECTION(tag) IRAM_ATTR
 
 // esp_timer_get_time() is documented ISR-safe and is placed in IRAM by
 // ESP-IDF, which is what the ISR contract requires.
-#define ARCADE_ISR_TIME_US()       ((uint32_t)esp_timer_get_time())
-#define ARCADE_TIME_US64()         ((uint64_t)esp_timer_get_time())
+#define ARCADE_ISR_TIME_US() ((uint32_t)esp_timer_get_time())
+#define ARCADE_TIME_US64() ((uint64_t)esp_timer_get_time())
 
 #endif // ESP32
 #endif // ARCADE_ARCH_ESP32_H

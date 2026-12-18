@@ -308,7 +308,7 @@ void mCoreConfigPortableIniPath(char* out, size_t outLength) {
 		CFURLRef url = CFBundleCopyBundleURL(mainBundle);
 		CFURLRef suburl = CFURLCreateCopyDeletingLastPathComponent(kCFAllocatorDefault, url);
 		CFRelease(url);
-		CFURLGetFileSystemRepresentation(suburl, true, (UInt8*) out, outLength);
+		CFURLGetFileSystemRepresentation(suburl, true, (UInt8*)out, outLength);
 		CFRelease(suburl);
 	}
 #endif
@@ -511,8 +511,10 @@ static void _configEnum(const char* key, const char* value, void* user) {
 	}
 }
 
-void mCoreConfigEnumerate(const struct mCoreConfig* config, const char* prefix, void (*handler)(const char* key, const char* value, enum mCoreConfigLevel type, void* user), void* user) {
-	struct mCoreConfigEnumerateData handlerData = { handler, prefix, user, mCONFIG_LEVEL_DEFAULT };
+void mCoreConfigEnumerate(const struct mCoreConfig* config, const char* prefix,
+                          void (*handler)(const char* key, const char* value, enum mCoreConfigLevel type, void* user),
+                          void* user) {
+	struct mCoreConfigEnumerateData handlerData = {handler, prefix, user, mCONFIG_LEVEL_DEFAULT};
 	ConfigurationEnumerate(&config->defaultsTable, config->port, _configEnum, &handlerData);
 	handlerData.level = mCONFIG_LEVEL_CUSTOM;
 	ConfigurationEnumerate(&config->configTable, config->port, _configEnum, &handlerData);

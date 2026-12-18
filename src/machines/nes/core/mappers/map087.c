@@ -25,21 +25,19 @@
 #include "../nes/nes.h"
 
 
-static void map_write(uint32 address, uint8 value)
-{
-    mmc_bankvrom(8, 0x0000, (value & 3) >> 1);
+static void map_write(uint32 address, uint8 value) {
+	mmc_bankvrom(8, 0x0000, (value & 3) >> 1);
 }
 
 
-mapintf_t map87_intf =
-{
-    .number     = 87,
-    .name       = "Mapper 087",
-    .init       = NULL,
-    .vblank     = NULL,
-    .hblank     = NULL,
-    .get_state  = NULL,
-    .set_state  = NULL,
-    .mem_read   = {},
-    .mem_write  = {{0x6000, 0x7FFF, map_write}},
+mapintf_t map87_intf = {
+	.number = 87,
+	.name = "Mapper 087",
+	.init = NULL,
+	.vblank = NULL,
+	.hblank = NULL,
+	.get_state = NULL,
+	.set_state = NULL,
+	.mem_read = {},
+	.mem_write = {{0x6000, 0x7FFF, map_write}},
 };

@@ -32,7 +32,7 @@ extern "C" {
  **********************/
 
 struct _lv_button_t {
-    lv_obj_t obj;
+	lv_obj_t obj;
 };
 
 

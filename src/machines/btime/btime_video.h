@@ -21,13 +21,13 @@ extern "C" {
 // renderer reads the planar ROM bytes directly every frame (see
 // btime_video.cpp's header for why that is cheaper here than a decode
 // cache), so they stay live for the life of the machine.
-#define BTIME_GFX1_SIZE   0x6000 // chars AND sprites: 3 planes x 0x2000
-#define BTIME_GFX2_SIZE   0x1800 // background tiles:  3 planes x 0x0800
+#define BTIME_GFX1_SIZE 0x6000 // chars AND sprites: 3 planes x 0x2000
+#define BTIME_GFX2_SIZE 0x1800 // background tiles:  3 planes x 0x0800
 #define BTIME_BG_MAP_SIZE 0x0800 // ab03.6b: 8 pages x 256 tile numbers
 
-extern uint8_t *btime_gfx1;  // Retro_Metro: in PSRAM, see src/arch/rm_psram.h
-extern uint8_t *btime_gfx2;  // Retro_Metro: in PSRAM, see src/arch/rm_psram.h
-extern uint8_t *btime_bg_map;  // Retro_Metro: in PSRAM, see src/arch/rm_psram.h
+extern uint8_t* btime_gfx1;  // Retro_Metro: in PSRAM, see src/arch/rm_psram.h
+extern uint8_t* btime_gfx2;  // Retro_Metro: in PSRAM, see src/arch/rm_psram.h
+extern uint8_t* btime_bg_map;  // Retro_Metro: in PSRAM, see src/arch/rm_psram.h
 
 // Builds the bit-spread lookup table this renderer uses instead of decode
 // caches. Call once at load time; cheap and idempotent.
@@ -43,8 +43,7 @@ void btime_video_palette_write(uint8_t index, uint8_t value);
 // canvas coordinate every renderer here uses; see arcade_hal_video.h)
 // into `buf`. Exposed so btime_machine.cpp can call it once per
 // scanline interleaved with CPU execution.
-void btime_video_render_scanline(const btime_system *system, uint32_t dvi_y,
-                                 uint16_t *buf);
+void btime_video_render_scanline(const btime_system* system, uint32_t dvi_y, uint16_t* buf);
 
 // Boot-time asset-load error screen: floods every scanline with a solid
 // colour, bypassing game VRAM entirely. Caller loops this forever.

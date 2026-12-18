@@ -32,37 +32,37 @@ extern "C" {
 #define RM_PCE_FPS 59.826105  // 7159090 Hz / (455 x 263) cycles a frame
 
 // Pad bits (PCE-GO's).
-#define RM_PCE_I      0x01  // button I (right)
-#define RM_PCE_II     0x02  // button II (left)
+#define RM_PCE_I 0x01  // button I (right)
+#define RM_PCE_II 0x02  // button II (left)
 #define RM_PCE_SELECT 0x04
-#define RM_PCE_RUN    0x08
-#define RM_PCE_UP     0x10
-#define RM_PCE_RIGHT  0x20
-#define RM_PCE_DOWN   0x40
-#define RM_PCE_LEFT   0x80
+#define RM_PCE_RUN 0x08
+#define RM_PCE_UP 0x10
+#define RM_PCE_RIGHT 0x20
+#define RM_PCE_DOWN 0x40
+#define RM_PCE_LEFT 0x80
 
 // `rom` is copied (the core takes ownership of its copy).
-bool rm_pce_start(uint8_t *rom, size_t size, uint32_t sample_rate, const char *save_path, char *err, size_t err_cap);
+bool rm_pce_start(uint8_t* rom, size_t size, uint32_t sample_rate, const char* save_path, char* err, size_t err_cap);
 void rm_pce_stop(void);
 bool rm_pce_running(void);
 
 void rm_pce_set_pad(uint8_t bits);
 void rm_pce_run_frame(void);
-const uint16_t *rm_pce_frame(void);  // RGB565, rm_pce_frame_format()->w x h
+const uint16_t* rm_pce_frame(void);  // RGB565, rm_pce_frame_format()->w x h
 // The picture's size and display aspect this frame: 256x224 shows at 4:3,
 // and a wider mode (a faster dot clock, narrower pixels) or a taller one at
 // the matching shape.
-const rm_video_format_t *rm_pce_frame_format(void);
-uint32_t rm_pce_audio(int16_t *out, uint32_t cap);
+const rm_video_format_t* rm_pce_frame_format(void);
+uint32_t rm_pce_audio(int16_t* out, uint32_t cap);
 
 bool rm_pce_has_battery(void);  // false: HuCards don't have one
 bool rm_pce_save(void);
 
-bool rm_pce_state_save(const char *path);
-bool rm_pce_state_load(const char *path);
+bool rm_pce_state_save(const char* path);
+bool rm_pce_state_load(const char* path);
 void rm_pce_reset(void);
 
-const char *rm_pce_info(void);  // "256x224"
+const char* rm_pce_info(void);  // "256x224"
 
 #ifdef __cplusplus
 }

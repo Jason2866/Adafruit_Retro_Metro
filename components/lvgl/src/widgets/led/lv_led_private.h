@@ -29,9 +29,9 @@ extern "C" {
 
 /** Data of led */
 struct _lv_led_t {
-    lv_obj_t obj;
-    lv_color_t color;
-    uint8_t bright;     /**< Current brightness of the LED (0..255)*/
+	lv_obj_t obj;
+	lv_color_t color;
+	uint8_t bright;     /**< Current brightness of the LED (0..255)*/
 };
 
 

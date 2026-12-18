@@ -7,13 +7,13 @@
 
 #ifndef NDEBUG
 static int _checkIntegrity(struct mCircleBuffer* buffer) {
-	if ((int8_t*) buffer->writePtr - (int8_t*) buffer->readPtr == (ssize_t) buffer->size) {
+	if ((int8_t*)buffer->writePtr - (int8_t*)buffer->readPtr == (ssize_t)buffer->size) {
 		return 1;
 	}
-	if ((ssize_t) (buffer->capacity - buffer->size) == ((int8_t*) buffer->writePtr - (int8_t*) buffer->readPtr)) {
+	if ((ssize_t)(buffer->capacity - buffer->size) == ((int8_t*)buffer->writePtr - (int8_t*)buffer->readPtr)) {
 		return 1;
 	}
-	if ((ssize_t) (buffer->capacity - buffer->size) == ((int8_t*) buffer->readPtr - (int8_t*) buffer->writePtr)) {
+	if ((ssize_t)(buffer->capacity - buffer->size) == ((int8_t*)buffer->readPtr - (int8_t*)buffer->writePtr)) {
 		return 1;
 	}
 	return 0;
@@ -52,7 +52,7 @@ int mCircleBufferWrite8(struct mCircleBuffer* buffer, int8_t value) {
 	}
 	*data = value;
 	++data;
-	size_t size = (int8_t*) data - (int8_t*) buffer->data;
+	size_t size = (int8_t*)data - (int8_t*)buffer->data;
 	if (size < buffer->capacity) {
 		buffer->writePtr = data;
 	} else {
@@ -68,17 +68,17 @@ int mCircleBufferWrite32(struct mCircleBuffer* buffer, int32_t value) {
 	if (buffer->size + sizeof(int32_t) > buffer->capacity) {
 		return 0;
 	}
-	if (((intptr_t) data & 0x3) || (uintptr_t) data - (uintptr_t) buffer->data > buffer->capacity - sizeof(int32_t)) {
+	if (((intptr_t)data & 0x3) || (uintptr_t)data - (uintptr_t)buffer->data > buffer->capacity - sizeof(int32_t)) {
 		int written = 0;
-		written += mCircleBufferWrite8(buffer, ((int8_t*) &value)[0]);
-		written += mCircleBufferWrite8(buffer, ((int8_t*) &value)[1]);
-		written += mCircleBufferWrite8(buffer, ((int8_t*) &value)[2]);
-		written += mCircleBufferWrite8(buffer, ((int8_t*) &value)[3]);
+		written += mCircleBufferWrite8(buffer, ((int8_t*)&value)[0]);
+		written += mCircleBufferWrite8(buffer, ((int8_t*)&value)[1]);
+		written += mCircleBufferWrite8(buffer, ((int8_t*)&value)[2]);
+		written += mCircleBufferWrite8(buffer, ((int8_t*)&value)[3]);
 		return written;
 	}
 	*data = value;
 	++data;
-	size_t size = (int8_t*) data - (int8_t*) buffer->data;
+	size_t size = (int8_t*)data - (int8_t*)buffer->data;
 	if (size < buffer->capacity) {
 		buffer->writePtr = data;
 	} else {
@@ -94,15 +94,15 @@ int mCircleBufferWrite16(struct mCircleBuffer* buffer, int16_t value) {
 	if (buffer->size + sizeof(int16_t) > buffer->capacity) {
 		return 0;
 	}
-	if (((intptr_t) data & 0x1) || (uintptr_t) data - (uintptr_t) buffer->data > buffer->capacity - sizeof(int16_t)) {
+	if (((intptr_t)data & 0x1) || (uintptr_t)data - (uintptr_t)buffer->data > buffer->capacity - sizeof(int16_t)) {
 		int written = 0;
-		written += mCircleBufferWrite8(buffer, ((int8_t*) &value)[0]);
-		written += mCircleBufferWrite8(buffer, ((int8_t*) &value)[1]);
+		written += mCircleBufferWrite8(buffer, ((int8_t*)&value)[0]);
+		written += mCircleBufferWrite8(buffer, ((int8_t*)&value)[1]);
 		return written;
 	}
 	*data = value;
 	++data;
-	size_t size = (int8_t*) data - (int8_t*) buffer->data;
+	size_t size = (int8_t*)data - (int8_t*)buffer->data;
 	if (size < buffer->capacity) {
 		buffer->writePtr = data;
 	} else {
@@ -118,18 +118,18 @@ size_t mCircleBufferWrite(struct mCircleBuffer* buffer, const void* input, size_
 	if (buffer->size + length > buffer->capacity) {
 		return 0;
 	}
-	size_t remaining = buffer->capacity - ((int8_t*) data - (int8_t*) buffer->data);
+	size_t remaining = buffer->capacity - ((int8_t*)data - (int8_t*)buffer->data);
 	if (length <= remaining) {
 		memcpy(data, input, length);
 		if (length == remaining) {
 			buffer->writePtr = buffer->data;
 		} else {
-			buffer->writePtr = (int8_t*) data + length;
+			buffer->writePtr = (int8_t*)data + length;
 		}
 	} else {
 		memcpy(data, input, remaining);
-		memcpy(buffer->data, (const int8_t*) input + remaining, length - remaining);
-		buffer->writePtr = (int8_t*) buffer->data + length - remaining;
+		memcpy(buffer->data, (const int8_t*)input + remaining, length - remaining);
+		buffer->writePtr = (int8_t*)buffer->data + length - remaining;
 	}
 
 	buffer->size += length;
@@ -139,7 +139,7 @@ size_t mCircleBufferWrite(struct mCircleBuffer* buffer, const void* input, size_
 
 MGBA_HOT_HIGH size_t mCircleBufferWriteForce(struct mCircleBuffer* buffer, const void* input, size_t length) {
 	if (length > buffer->capacity) {
-		input = (const void*) ((uintptr_t) input + length - buffer->capacity);
+		input = (const void*)((uintptr_t)input + length - buffer->capacity);
 		length = buffer->capacity;
 	}
 
@@ -164,7 +164,7 @@ int mCircleBufferRead8(struct mCircleBuffer* buffer, int8_t* value) {
 	}
 	*value = *data;
 	++data;
-	size_t size = (int8_t*) data - (int8_t*) buffer->data;
+	size_t size = (int8_t*)data - (int8_t*)buffer->data;
 	if (size < buffer->capacity) {
 		buffer->readPtr = data;
 	} else {
@@ -180,15 +180,15 @@ int mCircleBufferRead16(struct mCircleBuffer* buffer, int16_t* value) {
 	if (buffer->size < sizeof(int16_t)) {
 		return 0;
 	}
-	if (((intptr_t) data & 0x1) || (uintptr_t) data - (uintptr_t) buffer->data > buffer->capacity - sizeof(int16_t)) {
+	if (((intptr_t)data & 0x1) || (uintptr_t)data - (uintptr_t)buffer->data > buffer->capacity - sizeof(int16_t)) {
 		int read = 0;
-		read += mCircleBufferRead8(buffer, &((int8_t*) value)[0]);
-		read += mCircleBufferRead8(buffer, &((int8_t*) value)[1]);
+		read += mCircleBufferRead8(buffer, &((int8_t*)value)[0]);
+		read += mCircleBufferRead8(buffer, &((int8_t*)value)[1]);
 		return read;
 	}
 	*value = *data;
 	++data;
-	size_t size = (int8_t*) data - (int8_t*) buffer->data;
+	size_t size = (int8_t*)data - (int8_t*)buffer->data;
 	if (size < buffer->capacity) {
 		buffer->readPtr = data;
 	} else {
@@ -204,17 +204,17 @@ int mCircleBufferRead32(struct mCircleBuffer* buffer, int32_t* value) {
 	if (buffer->size < sizeof(int32_t)) {
 		return 0;
 	}
-	if (((intptr_t) data & 0x3) || (uintptr_t) data - (uintptr_t) buffer->data > buffer->capacity - sizeof(int32_t)) {
+	if (((intptr_t)data & 0x3) || (uintptr_t)data - (uintptr_t)buffer->data > buffer->capacity - sizeof(int32_t)) {
 		int read = 0;
-		read += mCircleBufferRead8(buffer, &((int8_t*) value)[0]);
-		read += mCircleBufferRead8(buffer, &((int8_t*) value)[1]);
-		read += mCircleBufferRead8(buffer, &((int8_t*) value)[2]);
-		read += mCircleBufferRead8(buffer, &((int8_t*) value)[3]);
+		read += mCircleBufferRead8(buffer, &((int8_t*)value)[0]);
+		read += mCircleBufferRead8(buffer, &((int8_t*)value)[1]);
+		read += mCircleBufferRead8(buffer, &((int8_t*)value)[2]);
+		read += mCircleBufferRead8(buffer, &((int8_t*)value)[3]);
 		return read;
 	}
 	*value = *data;
 	++data;
-	size_t size = (int8_t*) data - (int8_t*) buffer->data;
+	size_t size = (int8_t*)data - (int8_t*)buffer->data;
 	if (size < buffer->capacity) {
 		buffer->readPtr = data;
 	} else {
@@ -233,7 +233,7 @@ size_t mCircleBufferRead(struct mCircleBuffer* buffer, void* output, size_t leng
 	if (length > buffer->size) {
 		length = buffer->size;
 	}
-	size_t remaining = buffer->capacity - ((int8_t*) data - (int8_t*) buffer->data);
+	size_t remaining = buffer->capacity - ((int8_t*)data - (int8_t*)buffer->data);
 	if (length <= remaining) {
 		if (output) {
 			memcpy(output, data, length);
@@ -241,14 +241,14 @@ size_t mCircleBufferRead(struct mCircleBuffer* buffer, void* output, size_t leng
 		if (length == remaining) {
 			buffer->readPtr = buffer->data;
 		} else {
-			buffer->readPtr = (int8_t*) data + length;
+			buffer->readPtr = (int8_t*)data + length;
 		}
 	} else {
 		if (output) {
 			memcpy(output, data, remaining);
-			memcpy((int8_t*) output + remaining, buffer->data, length - remaining);
+			memcpy((int8_t*)output + remaining, buffer->data, length - remaining);
 		}
-		buffer->readPtr = (int8_t*) buffer->data + length - remaining;
+		buffer->readPtr = (int8_t*)buffer->data + length - remaining;
 	}
 
 	buffer->size -= length;
@@ -264,7 +264,7 @@ size_t mCircleBufferDump(const struct mCircleBuffer* buffer, void* output, size_
 	if (length > buffer->size - offset) {
 		length = buffer->size - offset;
 	}
-	size_t remaining = buffer->capacity - ((uintptr_t) data - (uintptr_t) buffer->data);
+	size_t remaining = buffer->capacity - ((uintptr_t)data - (uintptr_t)buffer->data);
 	if (offset) {
 		if (remaining >= offset) {
 			data += offset;
@@ -280,7 +280,7 @@ size_t mCircleBufferDump(const struct mCircleBuffer* buffer, void* output, size_
 		memcpy(output, data, length);
 	} else {
 		memcpy(output, data, remaining);
-		memcpy((int8_t*) output + remaining, buffer->data, length - remaining);
+		memcpy((int8_t*)output + remaining, buffer->data, length - remaining);
 	}
 
 	return length;

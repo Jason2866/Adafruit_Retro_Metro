@@ -28,27 +28,27 @@ extern "C" {
 #endif
 
 typedef struct {
-  bool enabled;             // Wi-Fi is wanted on
-  bool module;              // the co-processor answered
-  hal_net_status_t status;
-  bool scanning;
-  bool joining;
-  char ssid[33];            // the network joined, or being joined
-  char ip[16];              // while connected
-  int rssi;                 // dBm, while connected
-  int64_t time;             // seconds since 1970 at time_ms, 0 if not known yet
-  uint32_t time_ms;         // rm_net's clock (ms) when `time` was read
-  uint32_t scan_seq;        // +1 each time a scan finishes
-  uint32_t change_seq;      // +1 whenever anything here changes
-  char firmware[16];        // the co-processor's ("3.3.0")
-  char message[96];         // the last thing that went wrong, or ""
+	bool enabled;             // Wi-Fi is wanted on
+	bool module;              // the co-processor answered
+	hal_net_status_t status;
+	bool scanning;
+	bool joining;
+	char ssid[33];            // the network joined, or being joined
+	char ip[16];              // while connected
+	int rssi;                 // dBm, while connected
+	int64_t time;             // seconds since 1970 at time_ms, 0 if not known yet
+	uint32_t time_ms;         // rm_net's clock (ms) when `time` was read
+	uint32_t scan_seq;        // +1 each time a scan finishes
+	uint32_t change_seq;      // +1 whenever anything here changes
+	char firmware[16];        // the co-processor's ("3.3.0")
+	char message[96];         // the last thing that went wrong, or ""
 } rm_net_state_t;
 
 // Where wifi.txt lives (<root>/retro_metro/wifi.txt), before the worker starts.
-void rm_net_begin(const char *root);
+void rm_net_begin(const char* root);
 
 // Where the worker reports what it does (never a password), or NULL.
-void rm_net_set_log(void (*log)(const char *line));
+void rm_net_set_log(void (*log)(const char* line));
 
 // Called on the worker with the network's time (seconds since 1970) when it
 // first arrives after joining, and hourly while connected: for setting the
@@ -62,15 +62,15 @@ void rm_net_run(void);
 void rm_net_enable(bool on);   // on: start the co-processor, join the saved network
 void rm_net_scan(void);        // finished when scan_seq goes up
 // The last scan's networks, strongest first (at most `max`).
-int rm_net_scan_results(hal_net_ap_t *out, int max);
+int rm_net_scan_results(hal_net_ap_t* out, int max);
 // Joins, and saves it to wifi.txt once it has joined.
-void rm_net_join(const char *ssid, const char *password, hal_net_auth_t auth);
-void rm_net_get(rm_net_state_t *out);
+void rm_net_join(const char* ssid, const char* password, hal_net_auth_t auth);
+void rm_net_get(rm_net_state_t* out);
 // The web file manager (src/net/rm_web.h) on or off; it serves while
 // connected. rm_web_begin() first.
 void rm_net_web(bool on);
 // The saved network's name, false if none.
-bool rm_net_saved_ssid(char *out, size_t cap);
+bool rm_net_saved_ssid(char* out, size_t cap);
 
 // Seconds since 1970 now, from the network's time, 0 if not known.
 int64_t rm_net_now(void);

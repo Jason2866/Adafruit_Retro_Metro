@@ -28,7 +28,7 @@ extern "C" {
  * Convert draw_buf  to premultiplied format
  * @param draw_buf pointer to a draw buf
  */
-lv_result_t lv_draw_buf_convert_premultiply(lv_draw_buf_t * draw_buf);
+lv_result_t lv_draw_buf_convert_premultiply(lv_draw_buf_t* draw_buf);
 
 
 #ifdef __cplusplus

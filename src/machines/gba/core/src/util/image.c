@@ -9,38 +9,39 @@
 #include <mgba-util/image/png-io.h>
 #include <mgba-util/vfs.h>
 
-#define PIXEL(IM, X, Y) \
-	(void*) (((IM)->stride * (Y) + (X)) * (IM)->depth + (uintptr_t) (IM)->data)
+#define PIXEL(IM, X, Y) (void*)(((IM)->stride * (Y) + (X)) * (IM)->depth + (uintptr_t)(IM)->data)
 
 #define ROW(IM, Y) PIXEL(IM, 0, Y)
 
 #ifdef __BIG_ENDIAN__
-#define SHIFT_IN(COLOR, DEPTH) \
-	if ((DEPTH) < 4) { \
+#define SHIFT_IN(COLOR, DEPTH)          \
+	if ((DEPTH) < 4) {                  \
 		(COLOR) >>= (32 - 8 * (DEPTH)); \
 	}
 
-#define SHIFT_OUT(COLOR, DEPTH) \
-	if ((DEPTH) < 4) { \
-		(COLOR) <<= (32 - 8 *(DEPTH)); \
+#define SHIFT_OUT(COLOR, DEPTH)         \
+	if ((DEPTH) < 4) {                  \
+		(COLOR) <<= (32 - 8 * (DEPTH)); \
 	}
 #else
 #define SHIFT_IN(COLOR, DEPTH)
 #define SHIFT_OUT(COLOR, DEPTH)
 #endif
 
-#define GET_PIXEL(DST, SRC, DEPTH) do { \
-	uint32_t _color = 0; \
-	memcpy(&_color, (void*) (SRC), (DEPTH)); \
-	SHIFT_IN(_color, (DEPTH)); \
-	(DST) = _color; \
-} while (0)
+#define GET_PIXEL(DST, SRC, DEPTH)              \
+	do {                                        \
+		uint32_t _color = 0;                    \
+		memcpy(&_color, (void*)(SRC), (DEPTH)); \
+		SHIFT_IN(_color, (DEPTH));              \
+		(DST) = _color;                         \
+	} while (0)
 
-#define PUT_PIXEL(SRC, DST, DEPTH) do { \
-	uint32_t _color = (SRC); \
-	SHIFT_OUT(_color, (DEPTH)); \
-	memcpy((void*) (DST), &_color, (DEPTH)); \
-} while (0);
+#define PUT_PIXEL(SRC, DST, DEPTH)              \
+	do {                                        \
+		uint32_t _color = (SRC);                \
+		SHIFT_OUT(_color, (DEPTH));             \
+		memcpy((void*)(DST), &_color, (DEPTH)); \
+	} while (0);
 
 static uint32_t _mColorMultiply(uint32_t colorA, uint32_t colorB) {
 	uint32_t color = 0;
@@ -98,7 +99,7 @@ struct mImage* mImageCreateWithStride(unsigned width, unsigned height, unsigned 
 		return NULL;
 	}
 
-	if ((uint64_t) stride * (uint64_t) height * 4 >= UINT32_MAX) {
+	if ((uint64_t)stride * (uint64_t)height * 4 >= UINT32_MAX) {
 		return NULL;
 	}
 
@@ -128,7 +129,8 @@ struct mImage* mImageCreateWithStride(unsigned width, unsigned height, unsigned 
 	return image;
 }
 
-struct mImage* mImageCreateFromConstBuffer(unsigned width, unsigned height, unsigned stride, enum mColorFormat format, const void* pixels) {
+struct mImage* mImageCreateFromConstBuffer(unsigned width, unsigned height, unsigned stride, enum mColorFormat format,
+                                           const void* pixels) {
 	struct mImage* image = mImageCreateWithStride(width, height, stride, format);
 	if (!image) {
 		return NULL;
@@ -182,69 +184,69 @@ static struct mImage* mImageLoadPNG(struct VFile* vf) {
 	}
 
 	switch (png_get_channels(png, info)) {
-	case 3:
-		image->format = mCOLOR_XBGR8;
-		image->depth = 4;
-		image->data = malloc(width * height * 4);
-		if (!PNGReadPixels(png, info, image->data, width, height, width)) {
-			ok = false;
-		}
-		break;
-	case 4:
-		image->format = mCOLOR_ABGR8;
-		image->depth = 4;
-		image->data = malloc(width * height * 4);
-		if (!PNGReadPixelsA(png, info, image->data, width, height, width)) {
-			ok = false;
-		}
-		break;
-	case 1:
-		if (png_get_color_type(png, info) == PNG_COLOR_TYPE_GRAY) {
-			image->format = mCOLOR_L8;
-		} else {
-			png_colorp palette;
-			png_bytep trns;
-			int count;
-			int trnsCount = 0;
-			image->format = mCOLOR_PAL8;
-			if (png_get_PLTE(png, info, &palette, &count) == 0) {
+		case 3:
+			image->format = mCOLOR_XBGR8;
+			image->depth = 4;
+			image->data = malloc(width * height * 4);
+			if (!PNGReadPixels(png, info, image->data, width, height, width)) {
 				ok = false;
-				break;
 			}
-			if (count > 256) {
-				count = 256;
-#ifndef NDEBUG
-				abort();
-#endif
+			break;
+		case 4:
+			image->format = mCOLOR_ABGR8;
+			image->depth = 4;
+			image->data = malloc(width * height * 4);
+			if (!PNGReadPixelsA(png, info, image->data, width, height, width)) {
+				ok = false;
 			}
-			image->palette = malloc(1024);
-			image->palSize = count;
-			png_get_tRNS(png, info, &trns, &trnsCount, NULL);
-
-			int i;
-			for (i = 0; i < count; ++i) {
-				uint32_t color = palette[i].red << 16;
-				color |= palette[i].green << 8;
-				color |= palette[i].blue;
-
-				if (i < trnsCount) {
-					color |= trns[i] << 24;
-				} else {
-					color |= 0xFF000000;
+			break;
+		case 1:
+			if (png_get_color_type(png, info) == PNG_COLOR_TYPE_GRAY) {
+				image->format = mCOLOR_L8;
+			} else {
+				png_colorp palette;
+				png_bytep trns;
+				int count;
+				int trnsCount = 0;
+				image->format = mCOLOR_PAL8;
+				if (png_get_PLTE(png, info, &palette, &count) == 0) {
+					ok = false;
+					break;
 				}
-				image->palette[i] = color;
+				if (count > 256) {
+					count = 256;
+#ifndef NDEBUG
+					abort();
+#endif
+				}
+				image->palette = malloc(1024);
+				image->palSize = count;
+				png_get_tRNS(png, info, &trns, &trnsCount, NULL);
+
+				int i;
+				for (i = 0; i < count; ++i) {
+					uint32_t color = palette[i].red << 16;
+					color |= palette[i].green << 8;
+					color |= palette[i].blue;
+
+					if (i < trnsCount) {
+						color |= trns[i] << 24;
+					} else {
+						color |= 0xFF000000;
+					}
+					image->palette[i] = color;
+				}
 			}
-		}
-		image->depth = 1;
-		image->data = malloc(width * height);
-		if (!PNGReadPixels8(png, info, image->data, width, height, width)) {
+			image->depth = 1;
+			image->data = malloc(width * height);
+			if (!PNGReadPixels8(png, info, image->data, width, height, width)) {
+				ok = false;
+			}
+			break;
+		default:
+			// Not supported yet
 			ok = false;
-		}
-		break;
-	default:
-		// Not supported yet
-		ok = false;
-		break;
+			break;
 	}
 
 	PNGReadClose(png, info, end);
@@ -290,8 +292,8 @@ struct mImage* mImageConvertToFormat(const struct mImage* image, enum mColorForm
 	// TODO: Implement more specializations, e.g. alpha narrowing/widening, channel swapping
 	size_t x, y;
 	for (y = 0; y < newImage->height; ++y) {
-		uintptr_t src = (uintptr_t) ROW(image, y);
-		uintptr_t dst = (uintptr_t) ROW(newImage, y);
+		uintptr_t src = (uintptr_t)ROW(image, y);
+		uintptr_t dst = (uintptr_t)ROW(newImage, y);
 		for (x = 0; x < newImage->width; ++x, src += image->depth, dst += newImage->depth) {
 			uint32_t color;
 			GET_PIXEL(color, src, image->depth);
@@ -371,29 +373,23 @@ uint32_t mImageGetPixelRaw(const struct mImage* image, unsigned x, unsigned y) {
 	const void* pixel = PIXEL(image, x, y);
 	uint32_t color;
 	switch (image->depth) {
-	case 1:
-		color = *(const uint8_t*) pixel;
-		break;
-	case 2:
-		color = *(const uint16_t*) pixel;
-		break;
-	case 4:
-		color = *(const uint32_t*) pixel;
-		break;
-	case 3:
+		case 1: color = *(const uint8_t*)pixel; break;
+		case 2: color = *(const uint16_t*)pixel; break;
+		case 4: color = *(const uint32_t*)pixel; break;
+		case 3:
 #ifdef __BIG_ENDIAN__
-		color = ((const uint8_t*) pixel)[0] << 16;
-		color |= ((const uint8_t*) pixel)[1] << 8;
-		color |= ((const uint8_t*) pixel)[2];
+			color = ((const uint8_t*)pixel)[0] << 16;
+			color |= ((const uint8_t*)pixel)[1] << 8;
+			color |= ((const uint8_t*)pixel)[2];
 #else
-		color = ((const uint8_t*) pixel)[0];
-		color |= ((const uint8_t*) pixel)[1] << 8;
-		color |= ((const uint8_t*) pixel)[2] << 16;
+			color = ((const uint8_t*)pixel)[0];
+			color |= ((const uint8_t*)pixel)[1] << 8;
+			color |= ((const uint8_t*)pixel)[2] << 16;
 #endif
-		break;
-	default:
-		// This should never be reached
-		abort();
+			break;
+		default:
+			// This should never be reached
+			abort();
 	}
 	return color;
 }
@@ -408,26 +404,20 @@ void mImageSetPixelRaw(struct mImage* image, unsigned x, unsigned y, uint32_t co
 	}
 	void* pixel = PIXEL(image, x, y);
 	switch (image->depth) {
-	case 1:
-		*(uint8_t*) pixel = color;
-		break;
-	case 2:
-		*(uint16_t*) pixel = color;
-		break;
-	case 4:
-		*(uint32_t*) pixel = color;
-		break;
-	case 3:
+		case 1: *(uint8_t*)pixel = color; break;
+		case 2: *(uint16_t*)pixel = color; break;
+		case 4: *(uint32_t*)pixel = color; break;
+		case 3:
 #ifdef __BIG_ENDIAN__
-		((uint8_t*) pixel)[0] = color >> 16;
-		((uint8_t*) pixel)[1] = color >> 8;
-		((uint8_t*) pixel)[2] = color;
+			((uint8_t*)pixel)[0] = color >> 16;
+			((uint8_t*)pixel)[1] = color >> 8;
+			((uint8_t*)pixel)[2] = color;
 #else
-		((uint8_t*) pixel)[0] = color;
-		((uint8_t*) pixel)[1] = color >> 8;
-		((uint8_t*) pixel)[2] = color >> 16;
+			((uint8_t*)pixel)[0] = color;
+			((uint8_t*)pixel)[1] = color >> 8;
+			((uint8_t*)pixel)[2] = color >> 16;
 #endif
-		break;
+			break;
 	}
 }
 
@@ -455,39 +445,29 @@ void mImageSetPaletteEntry(struct mImage* image, unsigned index, uint32_t color)
 	image->palette[index] = color;
 }
 
-#define COMPOSITE_BOUNDS_INIT(SOURCE, DEST) \
-	struct mRectangle dstRect = { \
-		.x = 0, \
-		.y = 0, \
-		.width = (DEST)->width, \
-		.height = (DEST)->height \
-	}; \
-	struct mRectangle srcRect = { \
-		.x = x, \
-		.y = y, \
-		.width = (SOURCE)->width, \
-		.height = (SOURCE)->height \
-	}; \
-	if (!mRectangleIntersection(&srcRect, &dstRect)) { \
-		return; \
-	} \
-	int srcStartX; \
-	int srcStartY; \
-	int dstStartX; \
-	int dstStartY; \
-	if (x < 0) { \
-		dstStartX = 0; \
-		srcStartX = -x; \
-	} else { \
-		srcStartX = 0; \
-		dstStartX = srcRect.x; \
-	} \
-	if (y < 0) { \
-		dstStartY = 0; \
-		srcStartY = -y; \
-	} else { \
-		srcStartY = 0; \
-		dstStartY = srcRect.y; \
+#define COMPOSITE_BOUNDS_INIT(SOURCE, DEST)                                                             \
+	struct mRectangle dstRect = {.x = 0, .y = 0, .width = (DEST)->width, .height = (DEST)->height};     \
+	struct mRectangle srcRect = {.x = x, .y = y, .width = (SOURCE)->width, .height = (SOURCE)->height}; \
+	if (!mRectangleIntersection(&srcRect, &dstRect)) {                                                  \
+		return;                                                                                         \
+	}                                                                                                   \
+	int srcStartX;                                                                                      \
+	int srcStartY;                                                                                      \
+	int dstStartX;                                                                                      \
+	int dstStartY;                                                                                      \
+	if (x < 0) {                                                                                        \
+		dstStartX = 0;                                                                                  \
+		srcStartX = -x;                                                                                 \
+	} else {                                                                                            \
+		srcStartX = 0;                                                                                  \
+		dstStartX = srcRect.x;                                                                          \
+	}                                                                                                   \
+	if (y < 0) {                                                                                        \
+		dstStartY = 0;                                                                                  \
+		srcStartY = -y;                                                                                 \
+	} else {                                                                                            \
+		srcStartY = 0;                                                                                  \
+		dstStartY = srcRect.y;                                                                          \
 	}
 
 void mImageBlit(struct mImage* image, const struct mImage* source, int x, int y) {
@@ -499,8 +479,8 @@ void mImageBlit(struct mImage* image, const struct mImage* source, int x, int y)
 	COMPOSITE_BOUNDS_INIT(source, image);
 
 	for (y = 0; y < srcRect.height; ++y) {
-		uintptr_t srcPixel = (uintptr_t) PIXEL(source, srcStartX, srcStartY + y);
-		uintptr_t dstPixel = (uintptr_t) PIXEL(image, dstStartX, dstStartY + y);
+		uintptr_t srcPixel = (uintptr_t)PIXEL(source, srcStartX, srcStartY + y);
+		uintptr_t dstPixel = (uintptr_t)PIXEL(image, dstStartX, dstStartY + y);
 		for (x = 0; x < srcRect.width; ++x, srcPixel += source->depth, dstPixel += image->depth) {
 			uint32_t color;
 			GET_PIXEL(color, srcPixel, source->depth);
@@ -524,8 +504,8 @@ void mImageComposite(struct mImage* image, const struct mImage* source, int x, i
 	COMPOSITE_BOUNDS_INIT(source, image);
 
 	for (y = 0; y < srcRect.height; ++y) {
-		uintptr_t srcPixel = (uintptr_t) PIXEL(source, srcStartX, srcStartY + y);
-		uintptr_t dstPixel = (uintptr_t) PIXEL(image, dstStartX, dstStartY + y);
+		uintptr_t srcPixel = (uintptr_t)PIXEL(source, srcStartX, srcStartY + y);
+		uintptr_t dstPixel = (uintptr_t)PIXEL(image, dstStartX, dstStartY + y);
 		for (x = 0; x < srcRect.width; ++x, srcPixel += source->depth, dstPixel += image->depth) {
 			uint32_t color, colorB;
 			GET_PIXEL(color, srcPixel, source->depth);
@@ -563,8 +543,8 @@ void mImageCompositeWithAlpha(struct mImage* image, const struct mImage* source,
 	int fixedAlpha = alpha * 0x200;
 
 	for (y = 0; y < srcRect.height; ++y) {
-		uintptr_t srcPixel = (uintptr_t) PIXEL(source, srcStartX, srcStartY + y);
-		uintptr_t dstPixel = (uintptr_t) PIXEL(image, dstStartX, dstStartY + y);
+		uintptr_t srcPixel = (uintptr_t)PIXEL(source, srcStartX, srcStartY + y);
+		uintptr_t dstPixel = (uintptr_t)PIXEL(image, dstStartX, dstStartY + y);
 		for (x = 0; x < srcRect.width; ++x, srcPixel += source->depth, dstPixel += image->depth) {
 			uint32_t color, colorB;
 			GET_PIXEL(color, srcPixel, source->depth);
@@ -587,33 +567,24 @@ void mImageCompositeWithAlpha(struct mImage* image, const struct mImage* source,
 	}
 }
 
-#define FILL_BOUNDS_INIT(X, Y, W, H) \
-	struct mRectangle dstRect = { \
-		.x = 0, \
-		.y = 0, \
-		.width = painter->backing->width, \
-		.height = painter->backing->height \
-	}; \
-	struct mRectangle srcRect = { \
-		.x = (X), \
-		.y = (Y), \
-		.width = (W), \
-		.height = (H) \
-	}; \
-	if (!mRectangleIntersection(&srcRect, &dstRect)) { \
-		return; \
-	} \
-	int dstStartX; \
-	int dstStartY; \
-	if ((X) < 0) { \
-		dstStartX = 0; \
-	} else { \
-		dstStartX = srcRect.x; \
-	} \
-	if ((Y) < 0) { \
-		dstStartY = 0; \
-	} else { \
-		dstStartY = srcRect.y; \
+#define FILL_BOUNDS_INIT(X, Y, W, H)                                                           \
+	struct mRectangle dstRect = {                                                              \
+		.x = 0, .y = 0, .width = painter->backing->width, .height = painter->backing->height}; \
+	struct mRectangle srcRect = {.x = (X), .y = (Y), .width = (W), .height = (H)};             \
+	if (!mRectangleIntersection(&srcRect, &dstRect)) {                                         \
+		return;                                                                                \
+	}                                                                                          \
+	int dstStartX;                                                                             \
+	int dstStartY;                                                                             \
+	if ((X) < 0) {                                                                             \
+		dstStartX = 0;                                                                         \
+	} else {                                                                                   \
+		dstStartX = srcRect.x;                                                                 \
+	}                                                                                          \
+	if ((Y) < 0) {                                                                             \
+		dstStartY = 0;                                                                         \
+	} else {                                                                                   \
+		dstStartY = srcRect.y;                                                                 \
 	}
 
 void mPainterInit(struct mPainter* painter, struct mImage* backing) {
@@ -634,14 +605,14 @@ static void mPainterFillRectangle(struct mPainter* painter, int x, int y, int wi
 	if (!painter->blend || painter->fillColor >= 0xFF000000) {
 		uint32_t color = mColorConvert(painter->fillColor, mCOLOR_ARGB8, painter->backing->format);
 		for (y = 0; y < srcRect.height; ++y) {
-			uintptr_t dstPixel = (uintptr_t) PIXEL(painter->backing, dstStartX, dstStartY + y);
+			uintptr_t dstPixel = (uintptr_t)PIXEL(painter->backing, dstStartX, dstStartY + y);
 			for (x = 0; x < srcRect.width; ++x, dstPixel += painter->backing->depth) {
 				PUT_PIXEL(color, dstPixel, painter->backing->depth);
 			}
 		}
 	} else {
 		for (y = 0; y < srcRect.height; ++y) {
-			uintptr_t dstPixel = (uintptr_t) PIXEL(painter->backing, dstStartX, dstStartY + y);
+			uintptr_t dstPixel = (uintptr_t)PIXEL(painter->backing, dstStartX, dstStartY + y);
 			for (x = 0; x < srcRect.width; ++x, dstPixel += painter->backing->depth) {
 				uint32_t color;
 				GET_PIXEL(color, dstPixel, painter->backing->depth);
@@ -660,7 +631,7 @@ static void mPainterStrokeRectangle(struct mPainter* painter, int x, int y, int 
 	if (width < 0 || height < 0) {
 		return;
 	}
-	if ((unsigned) width <= painter->strokeWidth * 2 || (unsigned) height <= painter->strokeWidth * 2) {
+	if ((unsigned)width <= painter->strokeWidth * 2 || (unsigned)height <= painter->strokeWidth * 2) {
 		mPainterFillRectangle(painter, x, y, width, height);
 	} else {
 		int lr = height - painter->strokeWidth;
@@ -670,7 +641,8 @@ static void mPainterStrokeRectangle(struct mPainter* painter, int x, int y, int 
 		// Left, bottom-left corner
 		mPainterFillRectangle(painter, x, y + painter->strokeWidth, painter->strokeWidth, lr);
 		// Bottom, bottom-right corner
-		mPainterFillRectangle(painter, x + painter->strokeWidth, y + height - painter->strokeWidth, tb, painter->strokeWidth);
+		mPainterFillRectangle(painter, x + painter->strokeWidth, y + height - painter->strokeWidth, tb,
+		                      painter->strokeWidth);
 		// Right, top-right corner
 		mPainterFillRectangle(painter, x + width - painter->strokeWidth, y, painter->strokeWidth, lr);
 	}
@@ -889,8 +861,8 @@ void mPainterDrawMask(struct mPainter* painter, const struct mImage* mask, int x
 	COMPOSITE_BOUNDS_INIT(mask, painter->backing);
 
 	for (y = 0; y < srcRect.height; ++y) {
-		uintptr_t dstPixel = (uintptr_t) PIXEL(painter->backing, dstStartX, dstStartY + y);
-		uintptr_t maskPixel = (uintptr_t) PIXEL(mask, srcStartX, srcStartY + y);
+		uintptr_t dstPixel = (uintptr_t)PIXEL(painter->backing, dstStartX, dstStartY + y);
+		uintptr_t maskPixel = (uintptr_t)PIXEL(mask, srcStartX, srcStartY + y);
 		for (x = 0; x < srcRect.width; ++x, dstPixel += painter->backing->depth, maskPixel += mask->depth) {
 			uint32_t color;
 			GET_PIXEL(color, maskPixel, mask->depth);
@@ -924,184 +896,182 @@ uint32_t mColorConvert(uint32_t color, enum mColorFormat from, enum mColorFormat
 	uint32_t a = 0xFF;
 
 	switch (from) {
-	case mCOLOR_ARGB8:
-		a = color >> 24;
-		// Fall through
-	case mCOLOR_XRGB8:
-	case mCOLOR_RGB8:
-		r = (color >> 16) & 0xFF;
-		g = (color >> 8) & 0xFF;
-		b = color & 0xFF;
-		break;
+		case mCOLOR_ARGB8:
+			a = color >> 24;
+			// Fall through
+		case mCOLOR_XRGB8:
+		case mCOLOR_RGB8:
+			r = (color >> 16) & 0xFF;
+			g = (color >> 8) & 0xFF;
+			b = color & 0xFF;
+			break;
 
-	case mCOLOR_ABGR8:
-		a = color >> 24;
-		// Fall through
-	case mCOLOR_XBGR8:
-	case mCOLOR_BGR8:
-		b = (color >> 16) & 0xFF;
-		g = (color >> 8) & 0xFF;
-		r = color & 0xFF;
-		break;
+		case mCOLOR_ABGR8:
+			a = color >> 24;
+			// Fall through
+		case mCOLOR_XBGR8:
+		case mCOLOR_BGR8:
+			b = (color >> 16) & 0xFF;
+			g = (color >> 8) & 0xFF;
+			r = color & 0xFF;
+			break;
 
-	case mCOLOR_RGBA8:
-		a = color & 0xFF;
-		// Fall through
-	case mCOLOR_RGBX8:
-		r = (color >> 24) & 0xFF;
-		g = (color >> 16) & 0xFF;
-		b = (color >> 8) & 0xFF;
-		break;
+		case mCOLOR_RGBA8:
+			a = color & 0xFF;
+			// Fall through
+		case mCOLOR_RGBX8:
+			r = (color >> 24) & 0xFF;
+			g = (color >> 16) & 0xFF;
+			b = (color >> 8) & 0xFF;
+			break;
 
-	case mCOLOR_BGRA8:
-		a = color & 0xFF;
-		// Fall through
-	case mCOLOR_BGRX8:
-		b = (color >> 24) & 0xFF;
-		g = (color >> 16) & 0xFF;
-		r = (color >> 8) & 0xFF;
-		break;
+		case mCOLOR_BGRA8:
+			a = color & 0xFF;
+			// Fall through
+		case mCOLOR_BGRX8:
+			b = (color >> 24) & 0xFF;
+			g = (color >> 16) & 0xFF;
+			r = (color >> 8) & 0xFF;
+			break;
 
-	case mCOLOR_ARGB5:
-		a = (color >> 15) * 0xFF;
-		// Fall through
-	case mCOLOR_RGB5:
-		r = (((color >> 10) & 0x1F) * 0x21) >> 2;
-		g = (((color >> 5) & 0x1F) * 0x21) >> 2;
-		b = ((color & 0x1F) * 0x21) >> 2;
-		break;
+		case mCOLOR_ARGB5:
+			a = (color >> 15) * 0xFF;
+			// Fall through
+		case mCOLOR_RGB5:
+			r = (((color >> 10) & 0x1F) * 0x21) >> 2;
+			g = (((color >> 5) & 0x1F) * 0x21) >> 2;
+			b = ((color & 0x1F) * 0x21) >> 2;
+			break;
 
-	case mCOLOR_ABGR5:
-		a = (color >> 15) * 0xFF;
-		// Fall through
-	case mCOLOR_BGR5:
-		b = (((color >> 10) & 0x1F) * 0x21) >> 2;
-		g = (((color >> 5) & 0x1F) * 0x21) >> 2;
-		r = ((color & 0x1F) * 0x21) >> 2;
-		break;
+		case mCOLOR_ABGR5:
+			a = (color >> 15) * 0xFF;
+			// Fall through
+		case mCOLOR_BGR5:
+			b = (((color >> 10) & 0x1F) * 0x21) >> 2;
+			g = (((color >> 5) & 0x1F) * 0x21) >> 2;
+			r = ((color & 0x1F) * 0x21) >> 2;
+			break;
 
-	case mCOLOR_RGBA5:
-		a = (color & 1) * 0xFF;
-		r = (((color >> 11) & 0x1F) * 0x21) >> 2;
-		g = (((color >> 6) & 0x1F) * 0x21) >> 2;
-		b = (((color >> 1) & 0x1F) * 0x21) >> 2;
-		break;
-	case mCOLOR_BGRA5:
-		a = (color & 1) * 0xFF;
-		b = (((color >> 11) & 0x1F) * 0x21) >> 2;
-		g = (((color >> 6) & 0x1F) * 0x21) >> 2;
-		r = (((color >> 1) & 0x1F) * 0x21) >> 2;
-		break;
+		case mCOLOR_RGBA5:
+			a = (color & 1) * 0xFF;
+			r = (((color >> 11) & 0x1F) * 0x21) >> 2;
+			g = (((color >> 6) & 0x1F) * 0x21) >> 2;
+			b = (((color >> 1) & 0x1F) * 0x21) >> 2;
+			break;
+		case mCOLOR_BGRA5:
+			a = (color & 1) * 0xFF;
+			b = (((color >> 11) & 0x1F) * 0x21) >> 2;
+			g = (((color >> 6) & 0x1F) * 0x21) >> 2;
+			r = (((color >> 1) & 0x1F) * 0x21) >> 2;
+			break;
 
-	case mCOLOR_RGB565:
-		r = (((color >> 11) & 0x1F) * 0x21) >> 2;
-		g = (((color >> 5) & 0x3F) * 0x41) >> 4;
-		b = ((color & 0x1F) * 0x21) >> 2;
-		break;
-	case mCOLOR_BGR565:
-		b = (((color >> 11) & 0x1F) * 0x21) >> 2;
-		g = (((color >> 5) & 0x3F) * 0x41) >> 4;
-		r = ((color & 0x1F) * 0x21) >> 2;
-		break;
+		case mCOLOR_RGB565:
+			r = (((color >> 11) & 0x1F) * 0x21) >> 2;
+			g = (((color >> 5) & 0x3F) * 0x41) >> 4;
+			b = ((color & 0x1F) * 0x21) >> 2;
+			break;
+		case mCOLOR_BGR565:
+			b = (((color >> 11) & 0x1F) * 0x21) >> 2;
+			g = (((color >> 5) & 0x3F) * 0x41) >> 4;
+			r = ((color & 0x1F) * 0x21) >> 2;
+			break;
 
-	case mCOLOR_L8:
-		r = color;
-		g = color;
-		b = color;
-		break;
+		case mCOLOR_L8:
+			r = color;
+			g = color;
+			b = color;
+			break;
 
-	case mCOLOR_PAL8:
-	case mCOLOR_ANY:
-		return 0;
+		case mCOLOR_PAL8:
+		case mCOLOR_ANY: return 0;
 	}
 
 	color = 0;
 	switch (to) {
-	case mCOLOR_XRGB8:
-		a = 0xFF;
-		// Fall through
-	case mCOLOR_ARGB8:
-		color |= a << 24;
-		// Fall through
-	case mCOLOR_RGB8:
-		color |= r << 16;
-		color |= g << 8;
-		color |= b;
-		break;
-	case mCOLOR_XBGR8:
-		a = 0xFF;
-		// Fall through
-	case mCOLOR_ABGR8:
-		color |= a << 24;
-		// Fall through
-	case mCOLOR_BGR8:
-		color |= b << 16;
-		color |= g << 8;
-		color |= r;
-		break;
-	case mCOLOR_RGBX8:
-		a = 0xFF;
-		// Fall through
-	case mCOLOR_RGBA8:
-		color |= a;
-		color |= r << 24;
-		color |= g << 16;
-		color |= b << 8;
-		break;
-	case mCOLOR_BGRX8:
-		a = 0xFF;
-		// Fall through
-	case mCOLOR_BGRA8:
-		color |= a;
-		color |= b << 24;
-		color |= g << 16;
-		color |= r << 8;
-		break;
-	case mCOLOR_ARGB5:
-		color |= (!!a << 15);
-		// Fall through
-	case mCOLOR_RGB5:
-		color |= (r >> 3) << 10;
-		color |= (g >> 3) << 5;
-		color |= b >> 3;
-		break;
-	case mCOLOR_ABGR5:
-		color |= (!!a << 15);
-		// Fall through
-	case mCOLOR_BGR5:
-		color |= (b >> 3) << 10;
-		color |= (g >> 3) << 5;
-		color |= r >> 3;
-		break;
-	case mCOLOR_RGBA5:
-		color |= !!a;
-		color |= (r >> 3) << 11;
-		color |= (g >> 3) << 6;
-		color |= (b >> 3) << 1;
-		break;
-	case mCOLOR_BGRA5:
-		color |= !!a;
-		color |= (b >> 3) << 11;
-		color |= (g >> 3) << 6;
-		color |= (r >> 3) << 1;
-		break;
-	case mCOLOR_RGB565:
-		color |= (r >> 3) << 11;
-		color |= (g >> 2) << 5;
-		color |= b >> 3;
-		break;
-	case mCOLOR_BGR565:
-		color |= (b >> 3) << 11;
-		color |= (g >> 2) << 5;
-		color |= r >> 3;
-		break;
-	case mCOLOR_L8:
-		// sRGB primaries in fixed point, roughly fudged to saturate to 0xFFFF
-		color = (55 * r + 184 * g + 18 * b) >> 8;
-		break;
-	case mCOLOR_PAL8:
-	case mCOLOR_ANY:
-		return 0;
+		case mCOLOR_XRGB8:
+			a = 0xFF;
+			// Fall through
+		case mCOLOR_ARGB8:
+			color |= a << 24;
+			// Fall through
+		case mCOLOR_RGB8:
+			color |= r << 16;
+			color |= g << 8;
+			color |= b;
+			break;
+		case mCOLOR_XBGR8:
+			a = 0xFF;
+			// Fall through
+		case mCOLOR_ABGR8:
+			color |= a << 24;
+			// Fall through
+		case mCOLOR_BGR8:
+			color |= b << 16;
+			color |= g << 8;
+			color |= r;
+			break;
+		case mCOLOR_RGBX8:
+			a = 0xFF;
+			// Fall through
+		case mCOLOR_RGBA8:
+			color |= a;
+			color |= r << 24;
+			color |= g << 16;
+			color |= b << 8;
+			break;
+		case mCOLOR_BGRX8:
+			a = 0xFF;
+			// Fall through
+		case mCOLOR_BGRA8:
+			color |= a;
+			color |= b << 24;
+			color |= g << 16;
+			color |= r << 8;
+			break;
+		case mCOLOR_ARGB5:
+			color |= (!!a << 15);
+			// Fall through
+		case mCOLOR_RGB5:
+			color |= (r >> 3) << 10;
+			color |= (g >> 3) << 5;
+			color |= b >> 3;
+			break;
+		case mCOLOR_ABGR5:
+			color |= (!!a << 15);
+			// Fall through
+		case mCOLOR_BGR5:
+			color |= (b >> 3) << 10;
+			color |= (g >> 3) << 5;
+			color |= r >> 3;
+			break;
+		case mCOLOR_RGBA5:
+			color |= !!a;
+			color |= (r >> 3) << 11;
+			color |= (g >> 3) << 6;
+			color |= (b >> 3) << 1;
+			break;
+		case mCOLOR_BGRA5:
+			color |= !!a;
+			color |= (b >> 3) << 11;
+			color |= (g >> 3) << 6;
+			color |= (r >> 3) << 1;
+			break;
+		case mCOLOR_RGB565:
+			color |= (r >> 3) << 11;
+			color |= (g >> 2) << 5;
+			color |= b >> 3;
+			break;
+		case mCOLOR_BGR565:
+			color |= (b >> 3) << 11;
+			color |= (g >> 2) << 5;
+			color |= r >> 3;
+			break;
+		case mCOLOR_L8:
+			// sRGB primaries in fixed point, roughly fudged to saturate to 0xFFFF
+			color = (55 * r + 184 * g + 18 * b) >> 8;
+			break;
+		case mCOLOR_PAL8:
+		case mCOLOR_ANY: return 0;
 	}
 
 	return color;

@@ -65,58 +65,58 @@ extern "C" {
 #endif
 
 typedef struct m6502 {
-    uint8_t (*read_byte)(void*, uint16_t); // user function to read from memory
-    void (*write_byte)(void*, uint16_t, uint8_t); // same for writing to memory
+	uint8_t (*read_byte)(void*, uint16_t); // user function to read from memory
+	void (*write_byte)(void*, uint16_t, uint8_t); // same for writing to memory
 
-    // Optional instruction-fetch read. NULL => read_byte is used for the
-    // opcode fetch too (an ordinary 6502). Set it only for a CPU whose
-    // opcodes are decoded differently from its data, e.g. the DECO CPU-7.
-    uint8_t (*read_opcode)(void*, uint16_t);
+	// Optional instruction-fetch read. NULL => read_byte is used for the
+	// opcode fetch too (an ordinary 6502). Set it only for a CPU whose
+	// opcodes are decoded differently from its data, e.g. the DECO CPU-7.
+	uint8_t (*read_opcode)(void*, uint16_t);
 
-    // OPTIONAL FAST-READ PAGE TABLE, one entry per 256-byte page. A
-    // non-NULL entry means "this page is plain readable memory, read it
-    // directly"; NULL means "call read_byte". Leave it all NULL and the
-    // core behaves exactly as before.
-    //
-    // This exists because the callback is an INDIRECT call, which cannot be
-    // inlined and costs more than the read it performs. Burger Time
-    // executes ~14,500 instructions a frame across two of these cores, at
-    // one to three reads each -- tens of thousands of indirect calls per
-    // frame, measured as a large part of 6.7ms of CPU time in a 16.66ms
-    // budget. Pages that are ordinary ROM or RAM do not need a function
-    // call to read.
-    //
-    // It is deliberately READ-only and deliberately NOT used for the opcode
-    // fetch: writes can have side effects (and, on a DECO CPU-7, arm the
-    // opcode descrambler), and the fetch may need decrypting. Only map
-    // pages that are pure memory with no read side effects -- an I/O page,
-    // a mirrored/scrambled window, or a page that is only partly mapped
-    // must stay NULL.
-    //
-    // Still no machine knowledge in this library: the core is told "this
-    // address range is memory at this pointer" and nothing about what it
-    // means.
-    const uint8_t *rd_page[256];
+	// OPTIONAL FAST-READ PAGE TABLE, one entry per 256-byte page. A
+	// non-NULL entry means "this page is plain readable memory, read it
+	// directly"; NULL means "call read_byte". Leave it all NULL and the
+	// core behaves exactly as before.
+	//
+	// This exists because the callback is an INDIRECT call, which cannot be
+	// inlined and costs more than the read it performs. Burger Time
+	// executes ~14,500 instructions a frame across two of these cores, at
+	// one to three reads each -- tens of thousands of indirect calls per
+	// frame, measured as a large part of 6.7ms of CPU time in a 16.66ms
+	// budget. Pages that are ordinary ROM or RAM do not need a function
+	// call to read.
+	//
+	// It is deliberately READ-only and deliberately NOT used for the opcode
+	// fetch: writes can have side effects (and, on a DECO CPU-7, arm the
+	// opcode descrambler), and the fetch may need decrypting. Only map
+	// pages that are pure memory with no read side effects -- an I/O page,
+	// a mirrored/scrambled window, or a page that is only partly mapped
+	// must stay NULL.
+	//
+	// Still no machine knowledge in this library: the core is told "this
+	// address range is memory at this pointer" and nothing about what it
+	// means.
+	const uint8_t* rd_page[256];
 
-    void* userdata; // user custom pointer
+	void* userdata; // user custom pointer
 
-    uint32_t cyc; // cycle count -- free running, wraps; compare ELAPSED
-                  // cycles (a subtraction), never an absolute target
+	uint32_t cyc; // cycle count -- free running, wraps; compare ELAPSED
+				  // cycles (a subtraction), never an absolute target
 
-    uint16_t pc; // program counter
-    uint8_t a, x, y, sp; // register A, X, Y and stack pointer
+	uint16_t pc; // program counter
+	uint8_t a, x, y, sp; // register A, X, Y and stack pointer
 
-    // flags: carry, zero, interrupt disable, decimal mode,
-    // break command, overflow, negative
-    bool cf : 1, zf : 1, idf : 1, df : 1, bf : 1, vf : 1, nf : 1;
+	// flags: carry, zero, interrupt disable, decimal mode,
+	// break command, overflow, negative
+	bool cf : 1, zf : 1, idf : 1, df : 1, bf : 1, vf : 1, nf : 1;
 
-    bool page_crossed : 1; // helper flag to keep track of page crossing
-    bool enable_bcd : 1; // helper flag to enable/disable BCD
-    bool m65c02_mode : 1; // helper flag to enable 65C02 emulation
+	bool page_crossed : 1; // helper flag to keep track of page crossing
+	bool enable_bcd : 1; // helper flag to enable/disable BCD
+	bool m65c02_mode : 1; // helper flag to enable 65C02 emulation
 
-    bool stop : 1, wait : 1; // flags used with STP/WAI 65C02 instructions
+	bool stop : 1, wait : 1; // flags used with STP/WAI 65C02 instructions
 
-    uint32_t illegal_ops; // diagnostic only -- see this file's header
+	uint32_t illegal_ops; // diagnostic only -- see this file's header
 } m6502;
 
 void m6502_init(m6502* const c);

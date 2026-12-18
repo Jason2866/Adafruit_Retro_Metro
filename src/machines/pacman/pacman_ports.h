@@ -22,7 +22,7 @@ extern "C" {
 
 // Assigns system->cpu.{read_byte,write_byte,port_in,port_out,userdata}.
 // Call once (from pacman_init()) before running the CPU.
-void pacman_ports_wire(pacman_system *system);
+void pacman_ports_wire(pacman_system* system);
 
 #ifdef __cplusplus
 }

@@ -94,25 +94,38 @@
 #if defined(GALAGA_FRAME_TRACE) && (defined(ARDUINO_ARCH_RP2040) || defined(PICO_ON_DEVICE))
 #include <Arduino.h> // micros(); the starvation detector below includes it too
 #define FT_NOW() micros()
-#define FT_ADD(acc, t0) do { (acc) += micros() - (t0); } while (0)
-#define FT_SET(v, t0)  do { (v) = micros() - (t0); } while (0)
-#define FT_ACC(acc, v) do { (acc) += (v); } while (0)
+#define FT_ADD(acc, t0)           \
+	do {                          \
+		(acc) += micros() - (t0); \
+	} while (0)
+#define FT_SET(v, t0)          \
+	do {                       \
+		(v) = micros() - (t0); \
+	} while (0)
+#define FT_ACC(acc, v) \
+	do {               \
+		(acc) += (v);  \
+	} while (0)
 #define FT_LINE_US 63u  // 63.49us, truncated -- micros() quantises to 1us anyway
 static uint32_t g_ft_main, g_ft_sub, g_ft_sub2;   // per-CPU, per window
 static uint32_t g_ft_cpu, g_ft_render, g_ft_begin;
 static uint32_t g_ft_defmax;                       // peak drawdown, us
 static uint32_t g_ft_def;                          // running drawdown
-#define FT_DEFICIT_RESET() do { g_ft_def = 0; } while (0)
-#define FT_DEFICIT_LINE(t_line) do {                                       \
-    const uint32_t _t = (t_line);                                          \
-    if (_t > FT_LINE_US) {                                                 \
-        g_ft_def += _t - FT_LINE_US;                                       \
-        if (g_ft_def > g_ft_defmax) g_ft_defmax = g_ft_def;                \
-    } else {                                                               \
-        const uint32_t _c = FT_LINE_US - _t;                               \
-        g_ft_def = (g_ft_def > _c) ? (g_ft_def - _c) : 0u;                 \
-    }                                                                      \
-} while (0)
+#define FT_DEFICIT_RESET() \
+	do {                   \
+		g_ft_def = 0;      \
+	} while (0)
+#define FT_DEFICIT_LINE(t_line)                                 \
+	do {                                                        \
+		const uint32_t _t = (t_line);                           \
+		if (_t > FT_LINE_US) {                                  \
+			g_ft_def += _t - FT_LINE_US;                        \
+			if (g_ft_def > g_ft_defmax) g_ft_defmax = g_ft_def; \
+		} else {                                                \
+			const uint32_t _c = FT_LINE_US - _t;                \
+			g_ft_def = (g_ft_def > _c) ? (g_ft_def - _c) : 0u;  \
+		}                                                       \
+	} while (0)
 #elif defined(GALAGA_FRAME_TRACE) && defined(ESP_PLATFORM)
 // The Feather: CPU cycles, not micros(). The per-CPU timers below run twice
 // per CPU per 512-cycle slice, ~600 times a frame, and micros() there is a
@@ -123,21 +136,49 @@ static uint32_t g_ft_def;                          // running drawdown
 #include "esp_cpu.h"
 #include "esp_private/esp_clk.h"
 #define FT_NOW() ((uint32_t)esp_cpu_get_cycle_count())
-#define FT_ADD(acc, t0) do { (acc) += (uint32_t)esp_cpu_get_cycle_count() - (t0); } while (0)
-#define FT_SET(v, t0)  do { (v) = (uint32_t)esp_cpu_get_cycle_count() - (t0); } while (0)
-#define FT_ACC(acc, v) do { (acc) += (v); } while (0)
+#define FT_ADD(acc, t0)                                      \
+	do {                                                     \
+		(acc) += (uint32_t)esp_cpu_get_cycle_count() - (t0); \
+	} while (0)
+#define FT_SET(v, t0)                                     \
+	do {                                                  \
+		(v) = (uint32_t)esp_cpu_get_cycle_count() - (t0); \
+	} while (0)
+#define FT_ACC(acc, v) \
+	do {               \
+		(acc) += (v);  \
+	} while (0)
 static uint32_t g_ft_main, g_ft_sub, g_ft_sub2;   // CPU cycles, per window
 static uint32_t g_ft_cpu, g_ft_render, g_ft_begin;
 static uint32_t g_ft_defmax;
-#define FT_DEFICIT_RESET() do { } while (0)
-#define FT_DEFICIT_LINE(t_line) do { (void)(t_line); } while (0)
+#define FT_DEFICIT_RESET() \
+	do {                   \
+	} while (0)
+#define FT_DEFICIT_LINE(t_line) \
+	do {                        \
+		(void)(t_line);         \
+	} while (0)
 #else
 #define FT_NOW() 0u
-#define FT_ADD(acc, t0) do { (void)(t0); } while (0)
-#define FT_SET(v, t0)  do { (void)(t0); } while (0)
-#define FT_ACC(acc, v) do { (void)(v); } while (0)
-#define FT_DEFICIT_RESET() do { } while (0)
-#define FT_DEFICIT_LINE(t_line) do { (void)(t_line); } while (0)
+#define FT_ADD(acc, t0) \
+	do {                \
+		(void)(t0);     \
+	} while (0)
+#define FT_SET(v, t0) \
+	do {              \
+		(void)(t0);   \
+	} while (0)
+#define FT_ACC(acc, v) \
+	do {               \
+		(void)(v);     \
+	} while (0)
+#define FT_DEFICIT_RESET() \
+	do {                   \
+	} while (0)
+#define FT_DEFICIT_LINE(t_line) \
+	do {                        \
+		(void)(t_line);         \
+	} while (0)
 #endif
 
 // Per-CPU host time, the render/begin-frame totals, and the peak cumulative
@@ -145,27 +186,34 @@ static uint32_t g_ft_defmax;
 // otherwise. `cpu_us` includes the interleave loop's own overhead, so
 // cpu_us - (main+sub+sub2) is that overhead plus this trace's own micros()
 // calls. See DEVNOTES #85.
-void galaga_debug_take_frame_costs(uint32_t *main_us, uint32_t *sub_us, uint32_t *sub2_us,
-                                   uint32_t *cpu_us, uint32_t *render_us,
-                                   uint32_t *begin_us, uint32_t *deficit_max_us) {
+void galaga_debug_take_frame_costs(uint32_t* main_us, uint32_t* sub_us, uint32_t* sub2_us, uint32_t* cpu_us,
+                                   uint32_t* render_us, uint32_t* begin_us, uint32_t* deficit_max_us) {
 #if defined(GALAGA_FRAME_TRACE) && (defined(ARDUINO_ARCH_RP2040) || defined(PICO_ON_DEVICE))
-    *main_us = g_ft_main; *sub_us = g_ft_sub; *sub2_us = g_ft_sub2;
-    *cpu_us = g_ft_cpu; *render_us = g_ft_render; *begin_us = g_ft_begin;
-    *deficit_max_us = g_ft_defmax;
-    g_ft_main = g_ft_sub = g_ft_sub2 = 0;
-    g_ft_cpu = g_ft_render = g_ft_begin = 0;
-    g_ft_defmax = 0;
+	*main_us = g_ft_main;
+	*sub_us = g_ft_sub;
+	*sub2_us = g_ft_sub2;
+	*cpu_us = g_ft_cpu;
+	*render_us = g_ft_render;
+	*begin_us = g_ft_begin;
+	*deficit_max_us = g_ft_defmax;
+	g_ft_main = g_ft_sub = g_ft_sub2 = 0;
+	g_ft_cpu = g_ft_render = g_ft_begin = 0;
+	g_ft_defmax = 0;
 #elif defined(GALAGA_FRAME_TRACE) && defined(ESP_PLATFORM)
-    const uint32_t mhz = (uint32_t)(esp_clk_cpu_freq() / 1000000u);
-    *main_us = g_ft_main / mhz; *sub_us = g_ft_sub / mhz; *sub2_us = g_ft_sub2 / mhz;
-    *cpu_us = g_ft_cpu / mhz; *render_us = g_ft_render / mhz; *begin_us = g_ft_begin / mhz;
-    *deficit_max_us = 0;
-    g_ft_main = g_ft_sub = g_ft_sub2 = 0;
-    g_ft_cpu = g_ft_render = g_ft_begin = 0;
-    g_ft_defmax = 0;
+	const uint32_t mhz = (uint32_t)(esp_clk_cpu_freq() / 1000000u);
+	*main_us = g_ft_main / mhz;
+	*sub_us = g_ft_sub / mhz;
+	*sub2_us = g_ft_sub2 / mhz;
+	*cpu_us = g_ft_cpu / mhz;
+	*render_us = g_ft_render / mhz;
+	*begin_us = g_ft_begin / mhz;
+	*deficit_max_us = 0;
+	g_ft_main = g_ft_sub = g_ft_sub2 = 0;
+	g_ft_cpu = g_ft_render = g_ft_begin = 0;
+	g_ft_defmax = 0;
 #else
-    *main_us = *sub_us = *sub2_us = 0;
-    *cpu_us = *render_us = *begin_us = *deficit_max_us = 0;
+	*main_us = *sub_us = *sub2_us = 0;
+	*cpu_us = *render_us = *begin_us = *deficit_max_us = 0;
 #endif
 }
 
@@ -189,86 +237,87 @@ void galaga_debug_take_frame_costs(uint32_t *main_us, uint32_t *sub_us, uint32_t
 static int8_t g_idle_ok = -1;           // -1 not checked yet, 0 no, 1 yes
 static uint32_t g_idle_cyc_sub, g_idle_cyc_sub2;   // cycles skipped, for stats
 
-static void idle_check_roms(const galaga_system *sys) {
-    static const uint8_t kSub[]  = { 0x31, 0x00, 0x91, 0xC3, 0xB1, 0x05 }; // at 0x05B1
-    static const uint8_t kSub2[] = { 0x18, 0xFE };                         // at 0x00B9
-    g_idle_ok = (memcmp(&sys->rom_sub[0x05B1], kSub, sizeof kSub) == 0 &&
-                 memcmp(&sys->rom_sub2[0x00B9], kSub2, sizeof kSub2) == 0) ? 1 : 0;
+static void idle_check_roms(const galaga_system* sys) {
+	static const uint8_t kSub[] = {0x31, 0x00, 0x91, 0xC3, 0xB1, 0x05}; // at 0x05B1
+	static const uint8_t kSub2[] = {0x18, 0xFE};                         // at 0x00B9
+	g_idle_ok = (memcmp(&sys->rom_sub[0x05B1], kSub, sizeof kSub) == 0 &&
+	             memcmp(&sys->rom_sub2[0x00B9], kSub2, sizeof kSub2) == 0)
+	                ? 1
+	                : 0;
 }
 
 // Nothing may happen between instructions: no NMI, no enabled interrupt
 // waiting, no EI delay counting down, not halted.
-static inline bool idle_quiet(const z80 *cpu) {
-    return !cpu->halted && cpu->iff_delay == 0 && !cpu->nmi_pending &&
-           !(cpu->int_pending && cpu->iff1);
+static inline bool idle_quiet(const z80* cpu) {
+	return !cpu->halted && cpu->iff_delay == 0 && !cpu->nmi_pending && !(cpu->int_pending && cpu->iff1);
 }
 
-static inline void idle_advance_r(z80 *cpu, uint32_t n) {
-    cpu->r = (uint8_t)((cpu->r & 0x80) | ((cpu->r + n) & 0x7F));
+static inline void idle_advance_r(z80* cpu, uint32_t n) {
+	cpu->r = (uint8_t)((cpu->r & 0x80) | ((cpu->r + n) & 0x7F));
 }
 
 // If `cpu` is in its idle loop, run it to the end of the slice (`left`
 // cycles, > 0) in one step and return true.
-GALAGA_M_RAMFUNC static bool idle_skip(z80 *cpu, bool is_sub, uint32_t left) {
-    if (!idle_quiet(cpu)) return false;
-    if (is_sub) {
-        if (cpu->pc != 0x05B1 && cpu->pc != 0x05B4) return false;
-        const uint32_t n = (left + 9u) / 10u;          // instructions, 10 cycles each
-        const bool at_ld = (cpu->pc == 0x05B1);
-        const uint32_t lds = at_ld ? (n + 1u) / 2u : n / 2u;
-        const uint32_t jps = n - lds;
-        if (lds) cpu->sp = 0x9100;
-        if (jps) cpu->mem_ptr = 0x05B1;
-        if (n & 1u) cpu->pc = at_ld ? 0x05B4 : 0x05B1;
-        cpu->cyc += 10u * n;
-        idle_advance_r(cpu, n);
-        g_idle_cyc_sub += 10u * n;
-    } else {
-        if (cpu->pc != 0x00B9) return false;
-        const uint32_t n = (left + 11u) / 12u;
-        cpu->cyc += 12u * n;
-        idle_advance_r(cpu, n);
-        g_idle_cyc_sub2 += 12u * n;
-    }
-    return true;
+GALAGA_M_RAMFUNC static bool idle_skip(z80* cpu, bool is_sub, uint32_t left) {
+	if (!idle_quiet(cpu)) return false;
+	if (is_sub) {
+		if (cpu->pc != 0x05B1 && cpu->pc != 0x05B4) return false;
+		const uint32_t n = (left + 9u) / 10u;          // instructions, 10 cycles each
+		const bool at_ld = (cpu->pc == 0x05B1);
+		const uint32_t lds = at_ld ? (n + 1u) / 2u : n / 2u;
+		const uint32_t jps = n - lds;
+		if (lds) cpu->sp = 0x9100;
+		if (jps) cpu->mem_ptr = 0x05B1;
+		if (n & 1u) cpu->pc = at_ld ? 0x05B4 : 0x05B1;
+		cpu->cyc += 10u * n;
+		idle_advance_r(cpu, n);
+		g_idle_cyc_sub += 10u * n;
+	} else {
+		if (cpu->pc != 0x00B9) return false;
+		const uint32_t n = (left + 11u) / 12u;
+		cpu->cyc += 12u * n;
+		idle_advance_r(cpu, n);
+		g_idle_cyc_sub2 += 12u * n;
+	}
+	return true;
 }
 #endif
 
-void galaga_debug_take_idle_skips(uint32_t *sub_cycles, uint32_t *sub2_cycles) {
+void galaga_debug_take_idle_skips(uint32_t* sub_cycles, uint32_t* sub2_cycles) {
 #ifndef GALAGA_NO_IDLE_SKIP
-    *sub_cycles = g_idle_cyc_sub; *sub2_cycles = g_idle_cyc_sub2;
-    g_idle_cyc_sub = g_idle_cyc_sub2 = 0;
+	*sub_cycles = g_idle_cyc_sub;
+	*sub2_cycles = g_idle_cyc_sub2;
+	g_idle_cyc_sub = g_idle_cyc_sub2 = 0;
 #else
-    *sub_cycles = *sub2_cycles = 0;
+	*sub_cycles = *sub2_cycles = 0;
 #endif
 }
 
 // A sub CPU's slice: step_cpu_slice(), but checking for the idle loop
 // before each instruction. `is_sub` picks the sub's loop, else the sub2's.
-GALAGA_M_RAMFUNC static void step_sub_slice(z80 *cpu, bool is_sub, uint32_t start,
-                                            uint32_t target) {
-    uint32_t elapsed = (uint32_t)(cpu->cyc - start);
-    if (elapsed >= target) return;
-    uint32_t slice_end = elapsed + GALAGA_QUANTUM_CYCLES;
-    if (slice_end > target) slice_end = target;
-    while ((elapsed = (uint32_t)(cpu->cyc - start)) < slice_end) {
+GALAGA_M_RAMFUNC static void step_sub_slice(z80* cpu, bool is_sub, uint32_t start, uint32_t target) {
+	uint32_t elapsed = (uint32_t)(cpu->cyc - start);
+	if (elapsed >= target) return;
+	uint32_t slice_end = elapsed + GALAGA_QUANTUM_CYCLES;
+	if (slice_end > target) slice_end = target;
+	while ((elapsed = (uint32_t)(cpu->cyc - start)) < slice_end) {
 #ifndef GALAGA_NO_IDLE_SKIP
-        if (g_idle_ok == 1 && idle_skip(cpu, is_sub, slice_end - elapsed)) return;
+		if (g_idle_ok == 1 && idle_skip(cpu, is_sub, slice_end - elapsed)) return;
 #else
-        (void)is_sub;
+		(void)is_sub;
 #endif
-        z80_step(cpu);
-    }
+		z80_step(cpu);
+	}
 }
 
-GALAGA_M_RAMFUNC static void step_cpu_slice(z80 *cpu, uint32_t start, uint32_t target) {
-    uint32_t elapsed = (uint32_t)(cpu->cyc - start);
-    if (elapsed >= target) return;
-    uint32_t slice_end = elapsed + GALAGA_QUANTUM_CYCLES;
-    if (slice_end > target) slice_end = target;
-    while ((uint32_t)(cpu->cyc - start) < slice_end) {
-        z80_step(cpu);
-    }
+GALAGA_M_RAMFUNC static void step_cpu_slice(z80* cpu, uint32_t start, uint32_t target) {
+	uint32_t elapsed = (uint32_t)(cpu->cyc - start);
+	if (elapsed >= target) return;
+	uint32_t slice_end = elapsed + GALAGA_QUANTUM_CYCLES;
+	if (slice_end > target) slice_end = target;
+	while ((uint32_t)(cpu->cyc - start) < slice_end) {
+		z80_step(cpu);
+	}
 }
 
 // Round-robins all 3 CPUs in GALAGA_QUANTUM_CYCLES slices until each has
@@ -276,113 +325,109 @@ GALAGA_M_RAMFUNC static void step_cpu_slice(z80 *cpu, uint32_t start, uint32_t t
 // nmi2_mark_a/b are absolute cpu_sub2.cyc thresholds (computed once per
 // frame by the caller) for sub2's twice-per-frame NMI -- see
 // galaga_machine.h's nmi2_fired_a/_b field comment.
-GALAGA_M_RAMFUNC static void interleave_to_target(galaga_system *sys, uint32_t start_main,
-                                  uint32_t start_sub, uint32_t start_sub2,
-                                  uint32_t target,
-                                  uint32_t nmi2_mark_a, uint32_t nmi2_mark_b) {
+GALAGA_M_RAMFUNC static void interleave_to_target(galaga_system* sys, uint32_t start_main, uint32_t start_sub,
+                                                  uint32_t start_sub2, uint32_t target, uint32_t nmi2_mark_a,
+                                                  uint32_t nmi2_mark_b) {
 #ifndef GALAGA_NO_IDLE_SKIP
-    if (g_idle_ok < 0) idle_check_roms(sys);   // once, with the ROMs loaded
+	if (g_idle_ok < 0) idle_check_roms(sys);   // once, with the ROMs loaded
 #endif
-    for (;;) {
-        bool main_more = (uint32_t)(sys->cpu_main.cyc - start_main) < target;
-        // sub/sub2 are held in RESET (not executing at all -- see
-        // galaga_machine.h's sub_reset_released field comment) until main
-        // CPU releases them via misclatch bit 3. While held, they simply
-        // don't run, same as real hardware.
-        //
-        // Once released, sub/sub2 must not "rush" through more than one
-        // frame's worth of cycles in a single burst on the specific frame
-        // release happens mid-frame -- their frame-start `start_sub`/
-        // `start_sub2` snapshot predates release, so the normal `target`
-        // (cycles since FRAME start) would otherwise ask them to catch up
-        // to wherever main currently is in the frame all at once, racing
-        // far ahead of where real hardware (one shared oscillator) would
-        // have them by the same point in main's boot sequence. Fix: reduce
-        // sub/sub2's *effective* target, on the release frame only, by how
-        // many main-cycles had already elapsed in this frame before
-        // release happened (`elapsed_at_release`). On every later frame
-        // `reset_release_main_cyc` predates `start_main`, so the signed
-        // subtraction goes negative and clamps to 0 -- sub/sub2 get the
-        // full normal `target` from then on, with no ongoing throttle.
-        // An earlier attempt capped sub/sub2's *absolute* cyc at
-        // `main.cyc - reset_release_main_cyc` for all future frames, not
-        // just the release frame -- that over-corrected: once sub caught
-        // up to being only a handful of cycles behind main, it had no
-        // slack left to ever burst through a multi-instruction interrupt
-        // handler again, confirmed via SWD as a permanent starvation (sub
-        // pinned at a fixed PC indefinitely, even as main.cyc kept
-        // growing). See project memory (galaga-port-research.md) for the
-        // full investigation.
-        uint32_t sub_target = target;
-        if (sys->sub_reset_released) {
-            // How far INTO this frame the reset release happened.
-            //
-            // This must be unsigned wraparound arithmetic, not a signed
-            // difference. An earlier version computed
-            // `(int32_t)(reset_release_main_cyc - start_main)` and clamped
-            // negatives to 0, which is correct only while that difference
-            // fits in a signed 32-bit value. `reset_release_main_cyc` is
-            // fixed at boot (~3.5e7) while `start_main` grows ~50688 per
-            // frame, so after roughly 2^31 cycles -- about 43,000 frames,
-            // ~12 minutes of play -- the subtraction overflowed and wrapped
-            // POSITIVE. The `< 0` clamp then never fired, sub_target
-            // computed to 0, and sub/sub2 stopped being stepped entirely
-            // while main kept running: the game froze with all three CPUs
-            // parked in their idle loops and the shared handshake bytes
-            // stuck. Found on hardware after ~13 minutes of attract mode.
-            //
-            // Unsigned is correct here without any clamp: once release
-            // predates this frame's start (every frame after the release
-            // frame), the subtraction underflows to a huge value which is
-            // necessarily >= target, so no reduction is applied -- which is
-            // exactly the desired behaviour.
-            uint32_t into_frame = (uint32_t)(sys->reset_release_main_cyc - start_main);
-            if (into_frame < target) sub_target = target - into_frame;
-        }
-        bool sub_more  = sys->sub_reset_released &&
-                          (uint32_t)(sys->cpu_sub.cyc  - start_sub)  < sub_target;
-        bool sub2_more = sys->sub_reset_released &&
-                          (uint32_t)(sys->cpu_sub2.cyc - start_sub2) < sub_target;
-        if (!main_more && !sub_more && !sub2_more) break;
-        if (main_more) {
-            const uint32_t ft_m = FT_NOW();
-            step_cpu_slice(&sys->cpu_main, start_main, target);
-            FT_ADD(g_ft_main, ft_m);
-            // DEBUG: see galaga_machine.h's debug_checksum_pass/_fail
-            // field comment -- red-screen investigation instrumentation.
-            if (sys->cpu_main.pc == 0x34C9) sys->debug_checksum_pass++;
-            if (sys->cpu_main.pc == 0x34CA) sys->debug_checksum_fail++;
-            // 06XX periodic main-CPU NMI -- see galaga_machine.h's
-            // io06_nmi_period/io06_nmi_next field comments for the exact
-            // formula/citation. Wraparound-safe signed-cast comparison,
-            // same idiom the rest of this codebase uses for cyc deltas.
-            if (sys->io06_nmi_period != 0 &&
-                (int32_t)(sys->cpu_main.cyc - sys->io06_nmi_next) >= 0) {
-                z80_gen_nmi(&sys->cpu_main);
-                sys->io06_nmi_next += sys->io06_nmi_period;
-            }
-        }
-        if (sub_more) {
-            const uint32_t ft_s = FT_NOW();
-            step_sub_slice(&sys->cpu_sub, true, start_sub, sub_target);
-            FT_ADD(g_ft_sub, ft_s);
-        }
-        if (sub2_more) {
-            const uint32_t ft_s2 = FT_NOW();
-            step_sub_slice(&sys->cpu_sub2, false, start_sub2, sub_target);
-            FT_ADD(g_ft_sub2, ft_s2);
-            // Sub2's twice-per-frame NMI -- see galaga_machine.h's
-            // nmi2_fired_a/_b field comment for the citation.
-            if (!sys->nmi2_fired_a && (int32_t)(sys->cpu_sub2.cyc - nmi2_mark_a) >= 0) {
-                if (sys->nmi2_enable) z80_gen_nmi(&sys->cpu_sub2);
-                sys->nmi2_fired_a = true;
-            }
-            if (!sys->nmi2_fired_b && (int32_t)(sys->cpu_sub2.cyc - nmi2_mark_b) >= 0) {
-                if (sys->nmi2_enable) z80_gen_nmi(&sys->cpu_sub2);
-                sys->nmi2_fired_b = true;
-            }
-        }
-    }
+	for (;;) {
+		bool main_more = (uint32_t)(sys->cpu_main.cyc - start_main) < target;
+		// sub/sub2 are held in RESET (not executing at all -- see
+		// galaga_machine.h's sub_reset_released field comment) until main
+		// CPU releases them via misclatch bit 3. While held, they simply
+		// don't run, same as real hardware.
+		//
+		// Once released, sub/sub2 must not "rush" through more than one
+		// frame's worth of cycles in a single burst on the specific frame
+		// release happens mid-frame -- their frame-start `start_sub`/
+		// `start_sub2` snapshot predates release, so the normal `target`
+		// (cycles since FRAME start) would otherwise ask them to catch up
+		// to wherever main currently is in the frame all at once, racing
+		// far ahead of where real hardware (one shared oscillator) would
+		// have them by the same point in main's boot sequence. Fix: reduce
+		// sub/sub2's *effective* target, on the release frame only, by how
+		// many main-cycles had already elapsed in this frame before
+		// release happened (`elapsed_at_release`). On every later frame
+		// `reset_release_main_cyc` predates `start_main`, so the signed
+		// subtraction goes negative and clamps to 0 -- sub/sub2 get the
+		// full normal `target` from then on, with no ongoing throttle.
+		// An earlier attempt capped sub/sub2's *absolute* cyc at
+		// `main.cyc - reset_release_main_cyc` for all future frames, not
+		// just the release frame -- that over-corrected: once sub caught
+		// up to being only a handful of cycles behind main, it had no
+		// slack left to ever burst through a multi-instruction interrupt
+		// handler again, confirmed via SWD as a permanent starvation (sub
+		// pinned at a fixed PC indefinitely, even as main.cyc kept
+		// growing). See project memory (galaga-port-research.md) for the
+		// full investigation.
+		uint32_t sub_target = target;
+		if (sys->sub_reset_released) {
+			// How far INTO this frame the reset release happened.
+			//
+			// This must be unsigned wraparound arithmetic, not a signed
+			// difference. An earlier version computed
+			// `(int32_t)(reset_release_main_cyc - start_main)` and clamped
+			// negatives to 0, which is correct only while that difference
+			// fits in a signed 32-bit value. `reset_release_main_cyc` is
+			// fixed at boot (~3.5e7) while `start_main` grows ~50688 per
+			// frame, so after roughly 2^31 cycles -- about 43,000 frames,
+			// ~12 minutes of play -- the subtraction overflowed and wrapped
+			// POSITIVE. The `< 0` clamp then never fired, sub_target
+			// computed to 0, and sub/sub2 stopped being stepped entirely
+			// while main kept running: the game froze with all three CPUs
+			// parked in their idle loops and the shared handshake bytes
+			// stuck. Found on hardware after ~13 minutes of attract mode.
+			//
+			// Unsigned is correct here without any clamp: once release
+			// predates this frame's start (every frame after the release
+			// frame), the subtraction underflows to a huge value which is
+			// necessarily >= target, so no reduction is applied -- which is
+			// exactly the desired behaviour.
+			uint32_t into_frame = (uint32_t)(sys->reset_release_main_cyc - start_main);
+			if (into_frame < target) sub_target = target - into_frame;
+		}
+		bool sub_more = sys->sub_reset_released && (uint32_t)(sys->cpu_sub.cyc - start_sub) < sub_target;
+		bool sub2_more = sys->sub_reset_released && (uint32_t)(sys->cpu_sub2.cyc - start_sub2) < sub_target;
+		if (!main_more && !sub_more && !sub2_more) break;
+		if (main_more) {
+			const uint32_t ft_m = FT_NOW();
+			step_cpu_slice(&sys->cpu_main, start_main, target);
+			FT_ADD(g_ft_main, ft_m);
+			// DEBUG: see galaga_machine.h's debug_checksum_pass/_fail
+			// field comment -- red-screen investigation instrumentation.
+			if (sys->cpu_main.pc == 0x34C9) sys->debug_checksum_pass++;
+			if (sys->cpu_main.pc == 0x34CA) sys->debug_checksum_fail++;
+			// 06XX periodic main-CPU NMI -- see galaga_machine.h's
+			// io06_nmi_period/io06_nmi_next field comments for the exact
+			// formula/citation. Wraparound-safe signed-cast comparison,
+			// same idiom the rest of this codebase uses for cyc deltas.
+			if (sys->io06_nmi_period != 0 && (int32_t)(sys->cpu_main.cyc - sys->io06_nmi_next) >= 0) {
+				z80_gen_nmi(&sys->cpu_main);
+				sys->io06_nmi_next += sys->io06_nmi_period;
+			}
+		}
+		if (sub_more) {
+			const uint32_t ft_s = FT_NOW();
+			step_sub_slice(&sys->cpu_sub, true, start_sub, sub_target);
+			FT_ADD(g_ft_sub, ft_s);
+		}
+		if (sub2_more) {
+			const uint32_t ft_s2 = FT_NOW();
+			step_sub_slice(&sys->cpu_sub2, false, start_sub2, sub_target);
+			FT_ADD(g_ft_sub2, ft_s2);
+			// Sub2's twice-per-frame NMI -- see galaga_machine.h's
+			// nmi2_fired_a/_b field comment for the citation.
+			if (!sys->nmi2_fired_a && (int32_t)(sys->cpu_sub2.cyc - nmi2_mark_a) >= 0) {
+				if (sys->nmi2_enable) z80_gen_nmi(&sys->cpu_sub2);
+				sys->nmi2_fired_a = true;
+			}
+			if (!sys->nmi2_fired_b && (int32_t)(sys->cpu_sub2.cyc - nmi2_mark_b) >= 0) {
+				if (sys->nmi2_enable) z80_gen_nmi(&sys->cpu_sub2);
+				sys->nmi2_fired_b = true;
+			}
+		}
+	}
 }
 
 // Fires the frame's once-per-frame interrupts -- verified against
@@ -396,9 +441,9 @@ GALAGA_M_RAMFUNC static void interleave_to_target(galaga_system *sys, uint32_t s
 // I/O map this session, see galaga_ports.cpp). Sub2's NMI is NOT fired
 // here -- see galaga_machine.h's nmi2_fired_a/_b field comment, it's a
 // twice-per-frame mid-frame pulse handled inside interleave_to_target().
-static void fire_interrupts(galaga_system *sys) {
-    if (sys->irq1_enable) z80_gen_int(&sys->cpu_main, 0);
-    if (sys->irq2_enable) z80_gen_int(&sys->cpu_sub, 0);
+static void fire_interrupts(galaga_system* sys) {
+	if (sys->irq1_enable) z80_gen_int(&sys->cpu_main, 0);
+	if (sys->irq2_enable) z80_gen_int(&sys->cpu_sub, 0);
 }
 
 // Peak per-scanline render cost and the longest run of non-blocking scanline
@@ -430,169 +475,163 @@ static uint32_t g_render_max_us = 0, g_noblock_run = 0, g_noblock_run_max = 0;
 // advances once per PAINT and would run at 1/n speed. galaga_video_set_
 // emulated_frames() scales it. galagino hits exactly this and doubles its
 // own star scroll in half-rate mode.
-GALAGA_M_RAMFUNC static void run_frame_interleaved(galaga_system *system,
-                                                   uint32_t emulated_frames) {
-    uint32_t start_main = system->cpu_main.cyc;
-    uint32_t start_sub  = system->cpu_sub.cyc;
-    uint32_t start_sub2 = system->cpu_sub2.cyc;
-    system->nmi2_fired_a = false;
-    system->nmi2_fired_b = false;
-    const uint32_t ft_b = FT_NOW();
-    galaga_video_begin_frame(system); // latch this frame's sprites (see galaga_video.h)
-    FT_ADD(g_ft_begin, ft_b);
-    // Core 1 frees all N_SCANBUF buffers at frame end, so each frame starts
-    // with a full runway -- the drawdown is a within-frame quantity.
-    FT_DEFICIT_RESET();
-    if (emulated_frames < 1u) emulated_frames = 1u;
-    const uint32_t total_cycles = GALAGA_CYCLES_PER_FRAME * emulated_frames;
-    uint32_t emu_frame = 0;   // which emulated frame the loop is inside
-    uint32_t nmi2_mark_a = start_sub2 + GALAGA_CYCLES_PER_FRAME / 4;
-    uint32_t nmi2_mark_b = start_sub2 + 3UL * GALAGA_CYCLES_PER_FRAME / 4;
+GALAGA_M_RAMFUNC static void run_frame_interleaved(galaga_system* system, uint32_t emulated_frames) {
+	uint32_t start_main = system->cpu_main.cyc;
+	uint32_t start_sub = system->cpu_sub.cyc;
+	uint32_t start_sub2 = system->cpu_sub2.cyc;
+	system->nmi2_fired_a = false;
+	system->nmi2_fired_b = false;
+	const uint32_t ft_b = FT_NOW();
+	galaga_video_begin_frame(system); // latch this frame's sprites (see galaga_video.h)
+	FT_ADD(g_ft_begin, ft_b);
+	// Core 1 frees all N_SCANBUF buffers at frame end, so each frame starts
+	// with a full runway -- the drawdown is a within-frame quantity.
+	FT_DEFICIT_RESET();
+	if (emulated_frames < 1u) emulated_frames = 1u;
+	const uint32_t total_cycles = GALAGA_CYCLES_PER_FRAME * emulated_frames;
+	uint32_t emu_frame = 0;   // which emulated frame the loop is inside
+	uint32_t nmi2_mark_a = start_sub2 + GALAGA_CYCLES_PER_FRAME / 4;
+	uint32_t nmi2_mark_b = start_sub2 + 3UL * GALAGA_CYCLES_PER_FRAME / 4;
 
-    for (uint32_t i = 0; i < HAL_VIDEO_HEIGHT; i++) {
-        uint32_t target_delta =
-            (uint32_t)((uint64_t)total_cycles * (i + 1) / HAL_VIDEO_HEIGHT);
-        uint32_t ft_cpu_line = 0;
-        const uint32_t ft_c = FT_NOW();
-        interleave_to_target(system, start_main, start_sub, start_sub2, target_delta,
-                              nmi2_mark_a, nmi2_mark_b);
-        FT_SET(ft_cpu_line, ft_c);
-        FT_ACC(g_ft_cpu, ft_cpu_line);
+	for (uint32_t i = 0; i < HAL_VIDEO_HEIGHT; i++) {
+		uint32_t target_delta = (uint32_t)((uint64_t)total_cycles * (i + 1) / HAL_VIDEO_HEIGHT);
+		uint32_t ft_cpu_line = 0;
+		const uint32_t ft_c = FT_NOW();
+		interleave_to_target(system, start_main, start_sub, start_sub2, target_delta, nmi2_mark_a, nmi2_mark_b);
+		FT_SET(ft_cpu_line, ft_c);
+		FT_ACC(g_ft_cpu, ft_cpu_line);
 
-        // Emulated frame boundaries crossed by this scanline's slice. With
-        // 240 scanlines spanning `emulated_frames` frames a slice is well
-        // under one frame, so this fires at most once -- the loop is for
-        // correctness, not for an expected case.
-        while (emu_frame + 1u < emulated_frames &&
-               target_delta >= GALAGA_CYCLES_PER_FRAME * (emu_frame + 1u)) {
-            fire_interrupts(system);
-            emu_frame++;
-            // Re-arm sub2's two NMIs for the frame just entered. Without
-            // this, every emulated frame after the first runs with both
-            // already-fired flags set and sub2 never gets another NMI.
-            nmi2_mark_a = start_sub2 + GALAGA_CYCLES_PER_FRAME * emu_frame
-                        + GALAGA_CYCLES_PER_FRAME / 4;
-            nmi2_mark_b = start_sub2 + GALAGA_CYCLES_PER_FRAME * emu_frame
-                        + 3UL * GALAGA_CYCLES_PER_FRAME / 4;
-            system->nmi2_fired_a = false;
-            system->nmi2_fired_b = false;
-        }
+		// Emulated frame boundaries crossed by this scanline's slice. With
+		// 240 scanlines spanning `emulated_frames` frames a slice is well
+		// under one frame, so this fires at most once -- the loop is for
+		// correctness, not for an expected case.
+		while (emu_frame + 1u < emulated_frames && target_delta >= GALAGA_CYCLES_PER_FRAME * (emu_frame + 1u)) {
+			fire_interrupts(system);
+			emu_frame++;
+			// Re-arm sub2's two NMIs for the frame just entered. Without
+			// this, every emulated frame after the first runs with both
+			// already-fired flags set and sub2 never gets another NMI.
+			nmi2_mark_a = start_sub2 + GALAGA_CYCLES_PER_FRAME * emu_frame + GALAGA_CYCLES_PER_FRAME / 4;
+			nmi2_mark_b = start_sub2 + GALAGA_CYCLES_PER_FRAME * emu_frame + 3UL * GALAGA_CYCLES_PER_FRAME / 4;
+			system->nmi2_fired_a = false;
+			system->nmi2_fired_b = false;
+		}
 
-        // Starvation detector. A red line means Core 1's VALID scanline
-        // queue emptied. That cannot be seen directly from here, but its
-        // mirror image can: when Core 0 is keeping up it runs AHEAD and
-        // hal_video_acquire_scanline() blocks waiting for Core 1 to free a
-        // buffer. When Core 0 falls behind, free buffers are plentiful and
-        // acquire stops blocking. So a RUN of consecutive non-blocking
-        // acquires is Core 0 losing ground, and a run approaching the
-        // queue depth (N_SCANBUF -- 16 since the runway change of
-        // DEVNOTES #85, not the 8 this comment used to call a hard libdvi
-        // ceiling) means the valid queue has drained and a red line is
-        // imminent.
-        //
-        // This exists because per-frame `work` was misleading here: it
-        // peaked at 14946us of 16660 -- 90%, never over -- while red lines
-        // still appeared. Frame totals cannot see a deficit that builds
-        // over a band of expensive scanlines (a full enemy formation) and
-        // is repaid over cheap ones.
-        uint32_t acq0 = (uint32_t)esp_timer_get_time();
-        uint16_t *buf = hal_video_acquire_scanline();
-        uint32_t acq_us = (uint32_t)esp_timer_get_time() - acq0;
-        // Skip the first 16 scanlines. Core 1 releases all 8 buffers when it
-        // finishes a frame, so Core 0's opening acquires legitimately do not
-        // block -- that is the pipeline refilling, not starving. The first
-        // version of this counter did not exclude them and therefore read a
-        // constant 12 on every frame regardless of load, which looked like a
-        // permanent starvation and was nothing of the kind.
-        if (i < 16u) {
-            g_noblock_run = 0;
-        } else if (acq_us < 2u) {
-            if (++g_noblock_run > g_noblock_run_max) g_noblock_run_max = g_noblock_run;
-        } else {
-            g_noblock_run = 0;
-        }
-        uint32_t r0 = (uint32_t)esp_timer_get_time();
-        galaga_video_render_scanline(system, i, buf);
-        uint32_t r_us = (uint32_t)esp_timer_get_time() - r0;
-        if (r_us > g_render_max_us) g_render_max_us = r_us;
-        FT_ACC(g_ft_render, r_us);
-        hal_video_submit_scanline(buf);
-        // This scanline's cost EXCLUDING the acquire wait: CPU slice +
-        // render. The wait is omitted deliberately -- blocking there means
-        // the queue was FULL, which is Core 0 ahead, not behind.
-        FT_DEFICIT_LINE(ft_cpu_line + r_us);
-    }
+		// Starvation detector. A red line means Core 1's VALID scanline
+		// queue emptied. That cannot be seen directly from here, but its
+		// mirror image can: when Core 0 is keeping up it runs AHEAD and
+		// hal_video_acquire_scanline() blocks waiting for Core 1 to free a
+		// buffer. When Core 0 falls behind, free buffers are plentiful and
+		// acquire stops blocking. So a RUN of consecutive non-blocking
+		// acquires is Core 0 losing ground, and a run approaching the
+		// queue depth (N_SCANBUF -- 16 since the runway change of
+		// DEVNOTES #85, not the 8 this comment used to call a hard libdvi
+		// ceiling) means the valid queue has drained and a red line is
+		// imminent.
+		//
+		// This exists because per-frame `work` was misleading here: it
+		// peaked at 14946us of 16660 -- 90%, never over -- while red lines
+		// still appeared. Frame totals cannot see a deficit that builds
+		// over a band of expensive scanlines (a full enemy formation) and
+		// is repaid over cheap ones.
+		uint32_t acq0 = (uint32_t)esp_timer_get_time();
+		uint16_t* buf = hal_video_acquire_scanline();
+		uint32_t acq_us = (uint32_t)esp_timer_get_time() - acq0;
+		// Skip the first 16 scanlines. Core 1 releases all 8 buffers when it
+		// finishes a frame, so Core 0's opening acquires legitimately do not
+		// block -- that is the pipeline refilling, not starving. The first
+		// version of this counter did not exclude them and therefore read a
+		// constant 12 on every frame regardless of load, which looked like a
+		// permanent starvation and was nothing of the kind.
+		if (i < 16u) {
+			g_noblock_run = 0;
+		} else if (acq_us < 2u) {
+			if (++g_noblock_run > g_noblock_run_max) g_noblock_run_max = g_noblock_run;
+		} else {
+			g_noblock_run = 0;
+		}
+		uint32_t r0 = (uint32_t)esp_timer_get_time();
+		galaga_video_render_scanline(system, i, buf);
+		uint32_t r_us = (uint32_t)esp_timer_get_time() - r0;
+		if (r_us > g_render_max_us) g_render_max_us = r_us;
+		FT_ACC(g_ft_render, r_us);
+		hal_video_submit_scanline(buf);
+		// This scanline's cost EXCLUDING the acquire wait: CPU slice +
+		// render. The wait is omitted deliberately -- blocking there means
+		// the queue was FULL, which is Core 0 ahead, not behind.
+		FT_DEFICIT_LINE(ft_cpu_line + r_us);
+	}
 
-    fire_interrupts(system);
+	fire_interrupts(system);
 }
 
-void galaga_debug_take_starvation(uint32_t *render_max_us, uint32_t *noblock_run_max) {
-    if (render_max_us)   *render_max_us   = g_render_max_us;
-    if (noblock_run_max) *noblock_run_max = g_noblock_run_max;
-    g_render_max_us = 0;
-    g_noblock_run_max = 0;
+void galaga_debug_take_starvation(uint32_t* render_max_us, uint32_t* noblock_run_max) {
+	if (render_max_us) *render_max_us = g_render_max_us;
+	if (noblock_run_max) *noblock_run_max = g_noblock_run_max;
+	g_render_max_us = 0;
+	g_noblock_run_max = 0;
 }
 
-void galaga_init(galaga_system *system) {
-    memset(system, 0, sizeof(*system));
+void galaga_init(galaga_system* system) {
+	memset(system, 0, sizeof(*system));
 
-    z80_init(&system->cpu_main);
-    z80_init(&system->cpu_sub);
-    z80_init(&system->cpu_sub2);
-    galaga_ports_wire(system);
+	z80_init(&system->cpu_main);
+	z80_init(&system->cpu_sub);
+	z80_init(&system->cpu_sub2);
+	galaga_ports_wire(system);
 
-    // Build the canvas mapping for this raster (arcade_video_geom.h). Must
-    // happen before the first frame -- the renderer reads av_tate/av_yoko on
-    // every scanline and they are all zeroes until this runs. LONG axis
-    // first (GAME_WIDTH), then SHORT (GAME_HEIGHT).
-    av_geom_init(GALAGA_GAME_WIDTH, GALAGA_GAME_HEIGHT);
+	// Build the canvas mapping for this raster (arcade_video_geom.h). Must
+	// happen before the first frame -- the renderer reads av_tate/av_yoko on
+	// every scanline and they are all zeroes until this runs. LONG axis
+	// first (GAME_WIDTH), then SHORT (GAME_HEIGHT).
+	av_geom_init(GALAGA_GAME_WIDTH, GALAGA_GAME_HEIGHT);
 
 
-    galaga_51xx_init(&system->io51);
-    galaga_54xx_init(&system->io54);
+	galaga_51xx_init(&system->io51);
+	galaga_54xx_init(&system->io54);
 
-    // Rotation 1, and the 8080bw family defaults to 3 -- opposite values,
-    // one physical result. See "WHICH WAY UP" in arcade_video_geom.h for
-    // the house convention both are calibrated against; this game is MAME
-    // ROT90, which is the half that lands on 1.
-    //
-    // The two families genuinely differ, and that is not a bug in either
-    // renderer: 1 and 3 are an exact 180 of each other and both are
-    // implemented at equal cost. What differs is which end of each game's
-    // NATIVE raster is the top of the player's screen, because the real
-    // cabinets mounted their tubes in opposite orientations. An earlier
-    // version of this line copied Invaders' default with the comment "same
-    // convention as Invaders", which was precisely the wrong assumption --
-    // and the two have now swapped values without that ever ceasing to be
-    // true, which is the point.
-    system->rotation = 1;
-    system->mirror_x = false;
+	// Rotation 1, and the 8080bw family defaults to 3 -- opposite values,
+	// one physical result. See "WHICH WAY UP" in arcade_video_geom.h for
+	// the house convention both are calibrated against; this game is MAME
+	// ROT90, which is the half that lands on 1.
+	//
+	// The two families genuinely differ, and that is not a bug in either
+	// renderer: 1 and 3 are an exact 180 of each other and both are
+	// implemented at equal cost. What differs is which end of each game's
+	// NATIVE raster is the top of the player's screen, because the real
+	// cabinets mounted their tubes in opposite orientations. An earlier
+	// version of this line copied Invaders' default with the comment "same
+	// convention as Invaders", which was precisely the wrong assumption --
+	// and the two have now swapped values without that ever ceasing to be
+	// true, which is the point.
+	system->rotation = 1;
+	system->mirror_x = false;
 
-    hal_video_init();
+	hal_video_init();
 }
 
-bool galaga_load_assets(galaga_system *system, uint16_t *out_error_color) {
-    galaga_rom_load_status_t rom_status = galaga_load_rom(system);
-    if (rom_status == GALAGA_ROM_LOAD_NO_STORAGE) {
-        *out_error_color = GALAGA_COLOR_ERROR_NO_CARD;
-        return false;
-    }
-    if (rom_status == GALAGA_ROM_LOAD_NO_ROM_FILES) {
-        *out_error_color = GALAGA_COLOR_ERROR_NO_ASSETS;
-        return false;
-    }
+bool galaga_load_assets(galaga_system* system, uint16_t* out_error_color) {
+	galaga_rom_load_status_t rom_status = galaga_load_rom(system);
+	if (rom_status == GALAGA_ROM_LOAD_NO_STORAGE) {
+		*out_error_color = GALAGA_COLOR_ERROR_NO_CARD;
+		return false;
+	}
+	if (rom_status == GALAGA_ROM_LOAD_NO_ROM_FILES) {
+		*out_error_color = GALAGA_COLOR_ERROR_NO_ASSETS;
+		return false;
+	}
 
-    galaga_video_build_caches();
-    // Storage stays mounted: the sketch reads its settings file next, and
-    // rewrites it when a setting changes (settings/settings.h).
+	galaga_video_build_caches();
+	// Storage stays mounted: the sketch reads its settings file next, and
+	// rewrites it when a setting changes (settings/settings.h).
 
-    // Namco WSG audio (3-voice wavetable). The 54XX explosion/noise
-    // channel mixes into the same fill callback -- see galaga_audio.cpp.
-    hal_audio_init(GALAGA_AUDIO_SAMPLE_RATE);
-    galaga_audio_init(system);
+	// Namco WSG audio (3-voice wavetable). The 54XX explosion/noise
+	// channel mixes into the same fill callback -- see galaga_audio.cpp.
+	hal_audio_init(GALAGA_AUDIO_SAMPLE_RATE);
+	galaga_audio_init(system);
 
-    hal_input_init();
-    return true;
+	hal_input_init();
+	return true;
 }
 
 // --- TWO-CORE SPLIT -------------------------------------------------------
@@ -618,19 +657,17 @@ bool galaga_load_assets(galaga_system *system, uint16_t *out_error_color) {
 // galagino takes a full prepare_frame() snapshot instead. That is the
 // stronger guarantee and it is what a machine whose renderer reads live
 // sprite state would need.
-void galaga_run_cpu_frames(galaga_system *system, uint32_t frames) {
-    for (uint32_t f = 0; f < frames; f++) {
-        const uint32_t start_main = system->cpu_main.cyc;
-        const uint32_t start_sub  = system->cpu_sub.cyc;
-        const uint32_t start_sub2 = system->cpu_sub2.cyc;
-        system->nmi2_fired_a = false;
-        system->nmi2_fired_b = false;
-        interleave_to_target(system, start_main, start_sub, start_sub2,
-                             GALAGA_CYCLES_PER_FRAME,
-                             start_sub2 + GALAGA_CYCLES_PER_FRAME / 4,
-                             start_sub2 + 3UL * GALAGA_CYCLES_PER_FRAME / 4);
-        fire_interrupts(system);
-    }
+void galaga_run_cpu_frames(galaga_system* system, uint32_t frames) {
+	for (uint32_t f = 0; f < frames; f++) {
+		const uint32_t start_main = system->cpu_main.cyc;
+		const uint32_t start_sub = system->cpu_sub.cyc;
+		const uint32_t start_sub2 = system->cpu_sub2.cyc;
+		system->nmi2_fired_a = false;
+		system->nmi2_fired_b = false;
+		interleave_to_target(system, start_main, start_sub, start_sub2, GALAGA_CYCLES_PER_FRAME,
+		                     start_sub2 + GALAGA_CYCLES_PER_FRAME / 4, start_sub2 + 3UL * GALAGA_CYCLES_PER_FRAME / 4);
+		fire_interrupts(system);
+	}
 }
 
 // DOES NOT LATCH. The caller must call galaga_video_begin_frame() first,
@@ -640,23 +677,23 @@ void galaga_run_cpu_frames(galaga_system *system, uint32_t frames) {
 // sprite_pixels out of bounds, which on a board where that cache lives in
 // PSRAM is an access to unmapped memory rather than a harmless read of the
 // next array.
-void galaga_render_frame(galaga_system *system) {
-    for (uint32_t i = 0; i < HAL_VIDEO_HEIGHT; i++) {
-        uint16_t *buf = hal_video_acquire_scanline();
-        galaga_video_render_scanline(system, i, buf);
-        hal_video_submit_scanline(buf);
-    }
+void galaga_render_frame(galaga_system* system) {
+	for (uint32_t i = 0; i < HAL_VIDEO_HEIGHT; i++) {
+		uint16_t* buf = hal_video_acquire_scanline();
+		galaga_video_render_scanline(system, i, buf);
+		hal_video_submit_scanline(buf);
+	}
 }
 
-void galaga_run_frames(galaga_system *system, uint32_t emulated_frames) {
-    galaga_video_set_emulated_frames(emulated_frames);
-    run_frame_interleaved(system, emulated_frames);
+void galaga_run_frames(galaga_system* system, uint32_t emulated_frames) {
+	galaga_video_set_emulated_frames(emulated_frames);
+	run_frame_interleaved(system, emulated_frames);
 }
 
-void galaga_run_frame(galaga_system *system) {
-    // One path for every rotation. galaga_video.cpp's
-    // render_native_column() removed the reason landscape/180 ever needed a
-    // whole-frame burst (DEVNOTES #79), and with it the 129KB frame_cache
-    // and the sequential loop that fed it.
-    run_frame_interleaved(system, 1u);
+void galaga_run_frame(galaga_system* system) {
+	// One path for every rotation. galaga_video.cpp's
+	// render_native_column() removed the reason landscape/180 ever needed a
+	// whole-frame burst (DEVNOTES #79), and with it the 129KB frame_cache
+	// and the sequential loop that fed it.
+	run_frame_interleaved(system, 1u);
 }

@@ -42,35 +42,35 @@ extern "C" {
 // paths are as written (often "./..."), rating is "0.8", releasedate is
 // "19850913T000000", favorite/hidden are "true"/"false".
 typedef struct {
-  bool is_folder;
-  bool truncated;  // some field was longer than its buffer
-  char path[RM_GAMELIST_PATH_MAX];
-  char name[256];
-  char desc[RM_GAMELIST_DESC_MAX];
-  char image[RM_GAMELIST_PATH_MAX];
-  char thumbnail[RM_GAMELIST_PATH_MAX];
-  char marquee[RM_GAMELIST_PATH_MAX];
-  char video[RM_GAMELIST_PATH_MAX];
-  char developer[128];
-  char publisher[128];
-  char genre[128];
-  char players[16];
-  char releasedate[32];
-  char rating[16];
-  char favorite[8];
-  char hidden[8];
+	bool is_folder;
+	bool truncated;  // some field was longer than its buffer
+	char path[RM_GAMELIST_PATH_MAX];
+	char name[256];
+	char desc[RM_GAMELIST_DESC_MAX];
+	char image[RM_GAMELIST_PATH_MAX];
+	char thumbnail[RM_GAMELIST_PATH_MAX];
+	char marquee[RM_GAMELIST_PATH_MAX];
+	char video[RM_GAMELIST_PATH_MAX];
+	char developer[128];
+	char publisher[128];
+	char genre[128];
+	char players[16];
+	char releasedate[32];
+	char rating[16];
+	char favorite[8];
+	char hidden[8];
 } rm_gamelist_entry_t;
 
 // Called once per complete <game>/<folder>. The entry is only valid during
 // the call. Return false to stop parsing early.
-typedef bool (*rm_gamelist_cb)(const rm_gamelist_entry_t *entry, void *ctx);
+typedef bool (*rm_gamelist_cb)(const rm_gamelist_entry_t* entry, void* ctx);
 
 // Parses `file`. Returns the number of entries delivered, or -1 if the file
 // could not be opened (a missing gamelist.xml is normal) or memory ran out.
-int rm_gamelist_parse(const char *file, rm_gamelist_cb cb, void *ctx);
+int rm_gamelist_parse(const char* file, rm_gamelist_cb cb, void* ctx);
 
 // "true"/"yes"/"1" (any case) -> true.
-bool rm_gamelist_bool(const char *value);
+bool rm_gamelist_bool(const char* value);
 
 #ifdef __cplusplus
 }

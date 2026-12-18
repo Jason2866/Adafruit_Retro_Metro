@@ -51,7 +51,7 @@ char* strnrstr(const char* restrict haystack, const char* restrict needle, size_
 	size_t needleLen = strlen(needle);
 	for (; len >= needleLen; --len, ++next) {
 		if (strncmp(needle, next, needleLen) == 0) {
-			last = (char*) next;
+			last = (char*)next;
 		}
 	}
 	return last;
@@ -105,24 +105,22 @@ uint32_t utf16Char(const uint16_t** unicode, size_t* length) {
 	return (highSurrogate << 10) + lowSurrogate + 0x10000;
 }
 
-static const uint8_t _utf8len[0x40] = {
-	/* 0000 xxxx */ 1, 1, 1, 1,
-	/* 0001 xxxx */ 1, 1, 1, 1,
-	/* 0010 xxxx */ 1, 1, 1, 1,
-	/* 0011 xxxx */ 1, 1, 1, 1,
-	/* 0100 xxxx */ 1, 1, 1, 1,
-	/* 0101 xxxx */ 1, 1, 1, 1,
-	/* 0110 xxxx */ 1, 1, 1, 1,
-	/* 0111 xxxx */ 1, 1, 1, 1,
-	/* 1000 xxxx */ 0, 0, 0, 0,
-	/* 1001 xxxx */ 0, 0, 0, 0,
-	/* 1010 xxxx */ 0, 0, 0, 0,
-	/* 1011 xxxx */ 0, 0, 0, 0,
-	/* 1100 xxxx */ 2, 2, 2, 2,
-	/* 1101 xxxx */ 2, 2, 2, 2,
-	/* 1110 xxxx */ 3, 3, 3, 3,
-	/* 1111 xxxx */ 4, 4, 0, 0
-};
+static const uint8_t _utf8len[0x40] = {/* 0000 xxxx */ 1, 1, 1, 1,
+                                       /* 0001 xxxx */ 1, 1, 1, 1,
+                                       /* 0010 xxxx */ 1, 1, 1, 1,
+                                       /* 0011 xxxx */ 1, 1, 1, 1,
+                                       /* 0100 xxxx */ 1, 1, 1, 1,
+                                       /* 0101 xxxx */ 1, 1, 1, 1,
+                                       /* 0110 xxxx */ 1, 1, 1, 1,
+                                       /* 0111 xxxx */ 1, 1, 1, 1,
+                                       /* 1000 xxxx */ 0, 0, 0, 0,
+                                       /* 1001 xxxx */ 0, 0, 0, 0,
+                                       /* 1010 xxxx */ 0, 0, 0, 0,
+                                       /* 1011 xxxx */ 0, 0, 0, 0,
+                                       /* 1100 xxxx */ 2, 2, 2, 2,
+                                       /* 1101 xxxx */ 2, 2, 2, 2,
+                                       /* 1110 xxxx */ 3, 3, 3, 3,
+                                       /* 1111 xxxx */ 4, 4, 0, 0};
 
 uint32_t utf8Char(const char** unicode, size_t* length) {
 	if (length && *length == 0) {
@@ -137,7 +135,7 @@ uint32_t utf8Char(const char** unicode, size_t* length) {
 		return byte;
 	}
 	uint32_t unichar;
-	static const int tops[4] = { 0xC0, 0xE0, 0xF0, 0xF8 };
+	static const int tops[4] = {0xC0, 0xE0, 0xF0, 0xF8};
 	size_t numBytes = _utf8len[byte >> 2];
 	unichar = byte & ~tops[numBytes - 1];
 	if (numBytes == 0) {
@@ -414,12 +412,12 @@ char* gbkToUtf8(const char* gbk, size_t length) {
 				unichar = gbkUnicodeTable[gbk1 * 0xBF + gbk2 - 0x40];
 			}
 			gbk1 = 0;
-		} else if (((uint8_t*) gbk)[offset] == 0xFF) {
+		} else if (((uint8_t*)gbk)[offset] == 0xFF) {
 			unichar = 0xFFFD;
-		} else if (((uint8_t*) gbk)[offset] == 0x80) {
+		} else if (((uint8_t*)gbk)[offset] == 0x80) {
 			unichar = 0x20AC; // Euro
 		} else {
-			gbk1 = ((uint8_t*) gbk)[offset] - 0x81;
+			gbk1 = ((uint8_t*)gbk)[offset] - 0x81;
 			continue;
 		}
 
@@ -468,7 +466,7 @@ size_t utf8strlen(const char* string) {
 	for (size = 0; *string; ++size) {
 		size_t numBytes = 1;
 		if (*string & 0x80) {
-			numBytes = _utf8len[((uint8_t) *string) >> 2];
+			numBytes = _utf8len[((uint8_t)*string) >> 2];
 			if (!numBytes) {
 				numBytes = 1;
 			} else {
@@ -488,36 +486,32 @@ size_t utf8strlen(const char* string) {
 
 int hexDigit(char digit) {
 	switch (digit) {
-	case '0':
-	case '1':
-	case '2':
-	case '3':
-	case '4':
-	case '5':
-	case '6':
-	case '7':
-	case '8':
-	case '9':
-		return digit - '0';
+		case '0':
+		case '1':
+		case '2':
+		case '3':
+		case '4':
+		case '5':
+		case '6':
+		case '7':
+		case '8':
+		case '9': return digit - '0';
 
-	case 'a':
-	case 'b':
-	case 'c':
-	case 'd':
-	case 'e':
-	case 'f':
-		return digit - 'a' + 10;
+		case 'a':
+		case 'b':
+		case 'c':
+		case 'd':
+		case 'e':
+		case 'f': return digit - 'a' + 10;
 
-	case 'A':
-	case 'B':
-	case 'C':
-	case 'D':
-	case 'E':
-	case 'F':
-		return digit - 'A' + 10;
+		case 'A':
+		case 'B':
+		case 'C':
+		case 'D':
+		case 'E':
+		case 'F': return digit - 'A' + 10;
 
-	default:
-		return -1;
+		default: return -1;
 	}
 }
 
@@ -622,7 +616,7 @@ void rtrim(char* string) {
 		return;
 	}
 	char* end = string + strlen(string) - 1;
-	while (end >= string && isspace((int) *end)) {
+	while (end >= string && isspace((int)*end)) {
 		*end = '\0';
 		--end;
 	}
@@ -637,34 +631,20 @@ ssize_t parseQuotedString(const char* unparsed, ssize_t unparsedLen, char* parse
 	for (i = 0; i < unparsedLen && len < parsedLen; ++i) {
 		if (i == 0) {
 			switch (unparsed[0]) {
-			case '"':
-			case '\'':
-				start = unparsed[0];
-				break;
-			default:
-				return -1;
+				case '"':
+				case '\'': start = unparsed[0]; break;
+				default: return -1;
 			}
 			continue;
 		}
 		if (escaped) {
 			switch (unparsed[i]) {
-			case 'n':
-				parsed[len] = '\n';
-				break;
-			case 'r':
-				parsed[len] = '\r';
-				break;
-			case '\\':
-				parsed[len] = '\\';
-				break;
-			case '\'':
-				parsed[len] = '\'';
-				break;
-			case '"':
-				parsed[len] = '"';
-				break;
-			default:
-				return -1;
+				case 'n': parsed[len] = '\n'; break;
+				case 'r': parsed[len] = '\r'; break;
+				case '\\': parsed[len] = '\\'; break;
+				case '\'': parsed[len] = '\''; break;
+				case '"': parsed[len] = '"'; break;
+				default: return -1;
 			}
 			escaped = false;
 			++len;
@@ -674,16 +654,13 @@ ssize_t parseQuotedString(const char* unparsed, ssize_t unparsedLen, char* parse
 			return len;
 		}
 		switch (unparsed[i]) {
-		case '\\':
-			escaped = true;
-			break;
-		case '\n':
-		case '\r':
-			return len;
-		default:
-			parsed[len] = unparsed[i];
-			++len;
-			break;
+			case '\\': escaped = true; break;
+			case '\n':
+			case '\r': return len;
+			default:
+				parsed[len] = unparsed[i];
+				++len;
+				break;
 		}
 	}
 	return -1;

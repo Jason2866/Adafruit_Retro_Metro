@@ -19,27 +19,27 @@
 extern "C" {
 #endif
 
-#define HAL_GAMEPAD_MAX        4
+#define HAL_GAMEPAD_MAX 4
 #define HAL_GAMEPAD_REPORT_MAX 64
 
 typedef struct {
-  bool connected;
-  bool supported;            // false: a HID device the decoder can't read
-  uint16_t vid, pid;
-  char name[40];             // product string, or the decoder's name
-  const char *kind;          // "DualShock 4", "generic", "unsupported"
-  uint32_t buttons;          // USB_PAD_* bits
-  uint32_t report_count;     // input reports received since connect
-  uint16_t report_len;
-  uint8_t report[HAL_GAMEPAD_REPORT_MAX];  // the latest raw report
+	bool connected;
+	bool supported;            // false: a HID device the decoder can't read
+	uint16_t vid, pid;
+	char name[40];             // product string, or the decoder's name
+	const char* kind;          // "DualShock 4", "generic", "unsupported"
+	uint32_t buttons;          // USB_PAD_* bits
+	uint32_t report_count;     // input reports received since connect
+	uint16_t report_len;
+	uint8_t report[HAL_GAMEPAD_REPORT_MAX];  // the latest raw report
 } hal_gamepad_state_t;
 
 // Diagnostic log lines from the USB task (connects, descriptors, errors).
-typedef void (*hal_gamepad_log_fn)(const char *line);
+typedef void (*hal_gamepad_log_fn)(const char* line);
 
 bool hal_gamepad_init(hal_gamepad_log_fn log);  // log may be NULL
-const char *hal_gamepad_last_error(void);
-bool hal_gamepad_get(int slot, hal_gamepad_state_t *out);
+const char* hal_gamepad_last_error(void);
+bool hal_gamepad_get(int slot, hal_gamepad_state_t* out);
 
 #ifdef __cplusplus
 }

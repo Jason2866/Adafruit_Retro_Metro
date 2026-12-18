@@ -54,14 +54,13 @@ void nema_raster_rounded_rect(int x0, int y0, int w, int h, int r);
 
 
 /** \private */
-void nema_raster_quad_fx(int x0fx, int y0fx,
-                      int x1fx, int y1fx, int x2fx, int y2fx, int x3fx, int y3fx);
+void nema_raster_quad_fx(int x0fx, int y0fx, int x1fx, int y1fx, int x2fx, int y2fx, int x3fx, int y3fx);
 
 /** \private */
-void nema_raster_triangle (int x0, int y0, int x1, int y1, int x2, int y2);
+void nema_raster_triangle(int x0, int y0, int x1, int y1, int x2, int y2);
 
 /** \private */
-void nema_raster_quad (int x0,int y0,int x1,int y1,int x2,int y2,int x3,int y3);
+void nema_raster_quad(int x0, int y0, int x1, int y1, int x2, int y2, int x3, int y3);
 
 /** \private */
 void nema_raster_circle(float x, float y, float r);
@@ -79,36 +78,29 @@ void nema_raster_rect_fx(int xfx, int yfx, int wfx, int hfx);
 void nema_raster_rect_f(float x, float y, float w, float h);
 
 /** \private */
-void
-nema_raster_triangle_f(float x0, float y0, float x1, float y1, float x2, float y2);
+void nema_raster_triangle_f(float x0, float y0, float x1, float y1, float x2, float y2);
 
 /** \private */
-void
-nema_raster_triangle_p0_f(float x0, float y0);
+void nema_raster_triangle_p0_f(float x0, float y0);
 
 /** \private */
-void
-nema_raster_triangle_p1_f(float x1, float y1);
+void nema_raster_triangle_p1_f(float x1, float y1);
 
 /** \private */
-void
-nema_raster_triangle_p2_f(float x2, float y2);
+void nema_raster_triangle_p2_f(float x2, float y2);
 
 /** \private */
-void
-nema_raster_quad_f(float x0, float y0, float x1, float y1,
-                        float x2, float y2, float x3, float y3);
+void nema_raster_quad_f(float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3);
 
 /** \private */
-void
-nema_raster_stroked_arc_aa( float x0, float y0, float r, float w, float start_angle, float end_angle);
+void nema_raster_stroked_arc_aa(float x0, float y0, float r, float w, float start_angle, float end_angle);
 
 /** \private */
-// aa_mask: 
+// aa_mask:
 //   RAST_AA_E0: AA on first ending
 //   RAST_AA_E2: AA on last ending
-void
-nema_raster_stroked_arc_aa_mask( float x0, float y0, float r, float w, float start_angle, float end_angle, uint32_t aa_mask);
+void nema_raster_stroked_arc_aa_mask(float x0, float y0, float r, float w, float start_angle, float end_angle,
+                                     uint32_t aa_mask);
 
 #ifdef __cplusplus
 }

@@ -21,7 +21,8 @@ struct mInterpolationData {
 };
 
 struct mInterpolator {
-	int16_t (*interpolate)(const struct mInterpolator* interp, const struct mInterpolationData* data, double time, double sampleStep);
+	int16_t (*interpolate)(const struct mInterpolator* interp, const struct mInterpolationData* data, double time,
+	                       double sampleStep);
 };
 
 struct mInterpolatorSinc {

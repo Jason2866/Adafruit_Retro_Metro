@@ -21,46 +21,35 @@
 #include "NullDev.hxx"
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-NullDevice::NullDevice()
-{
+NullDevice::NullDevice() {}
+
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+NullDevice::~NullDevice() {}
+
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+void NullDevice::reset() {}
+
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+void NullDevice::install(System& system) {
+	mySystem = &system;
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-NullDevice::~NullDevice()
-{
+uint8_t NullDevice::peek(uint16_t address) {
+	return 0;
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-void NullDevice::reset()
-{
+bool NullDevice::poke(uint16_t address, uint8_t value) {
+	return false;
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-void NullDevice::install(System& system)
-{
-  mySystem = &system;
+bool NullDevice::save(Serializer& out) const {
+	return true;
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-uint8_t NullDevice::peek(uint16_t address)
-{
-  return 0;
-}
-
-// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-bool NullDevice::poke(uint16_t address, uint8_t value)
-{
-  return false;
-}
-
-// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-bool NullDevice::save(Serializer& out) const
-{
-  return true;
-}
-
-// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-bool NullDevice::load(Serializer& in)
-{
-  return true;
+bool NullDevice::load(Serializer& in) {
+	return true;
 }

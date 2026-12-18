@@ -25,14 +25,14 @@ extern "C" {
  **********************/
 
 struct _lv_draw_buf_handlers_t {
-    lv_draw_buf_malloc_cb_t buf_malloc_cb;
-    lv_draw_buf_free_cb_t buf_free_cb;
-    lv_draw_buf_copy_cb_t buf_copy_cb;
-    lv_draw_buf_align_cb_t align_pointer_cb;
-    lv_draw_buf_cache_operation_cb_t invalidate_cache_cb;
-    lv_draw_buf_cache_operation_cb_t flush_cache_cb;
-    lv_draw_buf_width_to_stride_cb_t width_to_stride_cb;
-    lv_draw_buf_clear_cb_t buf_clear_cb;
+	lv_draw_buf_malloc_cb_t buf_malloc_cb;
+	lv_draw_buf_free_cb_t buf_free_cb;
+	lv_draw_buf_copy_cb_t buf_copy_cb;
+	lv_draw_buf_align_cb_t align_pointer_cb;
+	lv_draw_buf_cache_operation_cb_t invalidate_cache_cb;
+	lv_draw_buf_cache_operation_cb_t flush_cache_cb;
+	lv_draw_buf_width_to_stride_cb_t width_to_stride_cb;
+	lv_draw_buf_clear_cb_t buf_clear_cb;
 };
 
 /**********************
@@ -52,7 +52,7 @@ void lv_draw_buf_init_handlers(void);
  * @param a                 the area to clear @nullable. When NULL the whole buffer is cleared
  * @param layer             the layer `draw_buf` belongs to @nullable
  */
-void lv_draw_buf_clear_ex(lv_draw_buf_t * draw_buf, const lv_area_t * a, lv_layer_t * layer);
+void lv_draw_buf_clear_ex(lv_draw_buf_t* draw_buf, const lv_area_t* a, lv_layer_t* layer);
 
 
 /**********************

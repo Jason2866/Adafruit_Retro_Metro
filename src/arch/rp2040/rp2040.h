@@ -16,8 +16,8 @@
 
 // __not_in_flash_func() emits a per-function .time_critical.<name> section,
 // which is exactly the per-function granularity --gc-sections needs.
-#define ARCADE_FAST_FUNC(name)     __not_in_flash_func(name)
-#define ARCADE_FAST_SECTION(tag)   __attribute__((section(".time_critical." tag)))
+#define ARCADE_FAST_FUNC(name) __not_in_flash_func(name)
+#define ARCADE_FAST_SECTION(tag) __attribute__((section(".time_critical." tag)))
 
 // A direct MMIO load, which is the whole point. time_us_64() and
 // time_us_32() are NOT inline here -- checked with `nm` on a linked .elf,
@@ -26,8 +26,8 @@
 // on screen as red scanlines. This project's own instrumentation did that
 // once before it was caught. timer_hw->timerawl is what those functions
 // read internally.
-#define ARCADE_ISR_TIME_US()       (timer_hw->timerawl)
-#define ARCADE_TIME_US64()         time_us_64()
+#define ARCADE_ISR_TIME_US() (timer_hw->timerawl)
+#define ARCADE_TIME_US64() time_us_64()
 
 #endif // RP2040/RP2350
 #endif // ARCADE_ARCH_RP2040_H

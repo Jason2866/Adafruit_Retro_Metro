@@ -30,7 +30,7 @@ extern "C" {
 // can be interleaved with scanline output (DEVNOTES.md problem #34). This
 // remains for any caller that genuinely wants a standalone frame with no
 // CPU to interleave.
-void invaders_draw_frame(arcade_system *system);
+void invaders_draw_frame(arcade_system* system);
 
 // Renders ONE physical scanline (dvi_y) into `buf`, without acquiring or
 // submitting it. Exposed so invaders_run_frame() can own the
@@ -38,7 +38,7 @@ void invaders_draw_frame(arcade_system *system);
 // -- see DEVNOTES.md problem #34 for why running a whole frame's emulation
 // before submitting the first scanline starves Core 1's DVI queue, and
 // problem #20 for the same fix in Pac-Man.
-void invaders_video_render_scanline(uint32_t dvi_y, uint16_t *buf, const arcade_system *system);
+void invaders_video_render_scanline(uint32_t dvi_y, uint16_t* buf, const arcade_system* system);
 
 // Boot-time asset-load error screen: floods every scanline with a solid
 // color, bypassing game VRAM entirely. Caller loops this forever; the

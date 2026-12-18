@@ -38,7 +38,7 @@ void GBAAudioInit(struct GBAAudio* audio, size_t samples) {
 	audio->sampleEvent.callback = _sample;
 	audio->sampleEvent.priority = 0x18;
 	audio->psg.p = NULL;
-	uint8_t* nr52 = (uint8_t*) &audio->p->memory.io[GBA_REG(SOUNDCNT_X)];
+	uint8_t* nr52 = (uint8_t*)&audio->p->memory.io[GBA_REG(SOUNDCNT_X)];
 #ifdef __BIG_ENDIAN__
 	++nr52;
 #endif
@@ -122,15 +122,9 @@ void GBAAudioScheduleFifoDma(struct GBAAudio* audio, int number, struct GBADMA* 
 		info->sourceOffset = -4;
 	}
 	switch (info->dest) {
-	case GBA_BASE_IO | GBA_REG_FIFO_A_LO:
-		audio->chA.dmaSource = number;
-		break;
-	case GBA_BASE_IO | GBA_REG_FIFO_B_LO:
-		audio->chB.dmaSource = number;
-		break;
-	default:
-		mLOG(GBA_AUDIO, GAME_ERROR, "Invalid FIFO destination: 0x%08X", info->dest);
-		return;
+		case GBA_BASE_IO | GBA_REG_FIFO_A_LO: audio->chA.dmaSource = number; break;
+		case GBA_BASE_IO | GBA_REG_FIFO_B_LO: audio->chB.dmaSource = number; break;
+		default: mLOG(GBA_AUDIO, GAME_ERROR, "Invalid FIFO destination: 0x%08X", info->dest); return;
 	}
 }
 
@@ -286,15 +280,9 @@ uint32_t GBAAudioReadWaveRAM(struct GBAAudio* audio, int address) {
 uint32_t GBAAudioWriteFIFO(struct GBAAudio* audio, int address, uint32_t value) {
 	struct GBAAudioFIFO* channel;
 	switch (address) {
-	case GBA_REG_FIFO_A_LO:
-		channel = &audio->chA;
-		break;
-	case GBA_REG_FIFO_B_LO:
-		channel = &audio->chB;
-		break;
-	default:
-		mLOG(GBA_AUDIO, ERROR, "Bad FIFO write to address 0x%03x", address);
-		return value;
+		case GBA_REG_FIFO_A_LO: channel = &audio->chA; break;
+		case GBA_REG_FIFO_B_LO: channel = &audio->chB; break;
+		default: mLOG(GBA_AUDIO, ERROR, "Bad FIFO write to address 0x%03x", address); return value;
 	}
 	channel->fifo[channel->fifoWrite] = value;
 	++channel->fifoWrite;
@@ -367,7 +355,8 @@ static int _applyBias(struct GBAAudio* audio, int sample) {
 
 MGBA_HOT void GBAAudioSample(struct GBAAudio* audio, int32_t timestamp) {
 	timestamp -= audio->lastSample;
-	timestamp -= audio->sampleIndex * audio->sampleInterval; // TODO: This can break if the interval changes between samples
+	timestamp -=
+		audio->sampleIndex * audio->sampleInterval; // TODO: This can break if the interval changes between samples
 
 	int maxSample = 2 << GBARegisterSOUNDBIASGetResolution(audio->soundbias);
 	int sample;
@@ -384,12 +373,14 @@ MGBA_HOT void GBAAudioSample(struct GBAAudio* audio, int32_t timestamp) {
 		return;
 	}
 #ifdef MGBA_ESP_FAST_AUDIO_OFF
-	for (sample = audio->sampleIndex; timestamp >= audio->sampleInterval && sample < maxSample; ++sample, timestamp -= audio->sampleInterval) {
+	for (sample = audio->sampleIndex; timestamp >= audio->sampleInterval && sample < maxSample;
+	     ++sample, timestamp -= audio->sampleInterval) {
 		audio->currentSamples[sample].left = 0;
 		audio->currentSamples[sample].right = 0;
 	}
 #else
-	for (sample = audio->sampleIndex; timestamp >= audio->sampleInterval && sample < maxSample; ++sample, timestamp -= audio->sampleInterval) {
+	for (sample = audio->sampleIndex; timestamp >= audio->sampleInterval && sample < maxSample;
+	     ++sample, timestamp -= audio->sampleInterval) {
 		int16_t sampleLeft = 0;
 		int16_t sampleRight = 0;
 		int psgShift = 4 - audio->volume;
@@ -451,12 +442,13 @@ MGBA_HOT static void _sample(struct mTiming* timing, void* user, uint32_t cycles
 	}
 
 	mCoreSyncLockAudio(audio->p->sync);
-	mAudioBufferWrite(&audio->psg.buffer, (int16_t*) audio->currentSamples, samples);
+	mAudioBufferWrite(&audio->psg.buffer, (int16_t*)audio->currentSamples, samples);
 	if (audio->p->stream) {
 		if (audio->p->stream->postAudioFrame) {
 			int i;
 			for (i = 0; i < samples; ++i) {
-				audio->p->stream->postAudioFrame(audio->p->stream, audio->currentSamples[i].left,audio->currentSamples[i].right);
+				audio->p->stream->postAudioFrame(audio->p->stream, audio->currentSamples[i].left,
+				                                 audio->currentSamples[i].right);
 			}
 		}
 		if (audio->p->stream->postAudioBuffer) {

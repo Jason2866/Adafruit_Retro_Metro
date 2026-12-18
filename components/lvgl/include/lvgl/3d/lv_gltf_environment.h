@@ -39,20 +39,20 @@ extern "C" {
  * @return  pointer to the created sampler, or NULL on failure
  * @note    Can be safely deleted after environments are created
  */
-lv_gltf_ibl_sampler_t * lv_gltf_ibl_sampler_create(void);
+lv_gltf_ibl_sampler_t* lv_gltf_ibl_sampler_create(void);
 
 /**
  * Set the resolution for each cubemap face
  * @param   sampler    pointer to a sampler
  * @param   resolution resolution of each cube map face in pixels (recommended: 64-512 for embedded)
  */
-void lv_gltf_ibl_sampler_set_cube_map_pixel_resolution(lv_gltf_ibl_sampler_t * sampler, uint32_t resolution);
+void lv_gltf_ibl_sampler_set_cube_map_pixel_resolution(lv_gltf_ibl_sampler_t* sampler, uint32_t resolution);
 
 /**
  * Delete an IBL sampler
  * @param   sampler pointer to the sampler to delete @nullable
  */
-void lv_gltf_ibl_sampler_delete(lv_gltf_ibl_sampler_t * sampler);
+void lv_gltf_ibl_sampler_delete(lv_gltf_ibl_sampler_t* sampler);
 
 /**
  * Create an environment from an HDR or JPEG panoramic image for IBL rendering
@@ -68,20 +68,20 @@ void lv_gltf_ibl_sampler_delete(lv_gltf_ibl_sampler_t * sampler);
  * @note The source image will be downsampled to the sampler's texture_size
  * @note The environment can be shared across multiple glTF objects
  */
-lv_gltf_environment_t * lv_gltf_environment_create(lv_gltf_ibl_sampler_t * sampler, const char * file_path);
+lv_gltf_environment_t* lv_gltf_environment_create(lv_gltf_ibl_sampler_t* sampler, const char* file_path);
 
 /**
  * Set the rotation angle of the environment map
  * @param   env pointer to the environment
  * @param   angle rotation angle in degrees
  */
-void lv_gltf_environment_set_angle(lv_gltf_environment_t * env, float angle);
+void lv_gltf_environment_set_angle(lv_gltf_environment_t* env, float angle);
 
 /**
  * Delete an environment
  * @param environment pointer to the environment to delete @nullable
  */
-void lv_gltf_environment_delete(lv_gltf_environment_t * environment);
+void lv_gltf_environment_delete(lv_gltf_environment_t* environment);
 
 /**********************
  *      MACROS
@@ -93,5 +93,3 @@ void lv_gltf_environment_delete(lv_gltf_environment_t * environment);
 #endif
 
 #endif /*LV_GLTF_ENVIRONMENT_H*/
-
-

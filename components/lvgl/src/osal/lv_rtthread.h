@@ -26,15 +26,15 @@ extern "C" {
  *      TYPEDEFS
  **********************/
 typedef struct {
-    rt_thread_t thread;
+	rt_thread_t thread;
 } lv_thread_t;
 
 typedef struct {
-    rt_mutex_t mutex;
+	rt_mutex_t mutex;
 } lv_mutex_t;
 
 typedef struct {
-    rt_sem_t sem;
+	rt_sem_t sem;
 } lv_thread_sync_t;
 
 /**********************

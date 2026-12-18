@@ -15,7 +15,7 @@ extern "C" {
 
 // Wires all 3 z80 instances' read_byte/write_byte/port_in/port_out
 // function pointers + userdata. Call once, from galaga_init().
-void galaga_ports_wire(galaga_system *system);
+void galaga_ports_wire(galaga_system* system);
 
 #ifdef __cplusplus
 }

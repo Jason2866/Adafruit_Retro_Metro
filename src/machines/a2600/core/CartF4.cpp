@@ -18,24 +18,17 @@
 #include "CartF4.hxx"
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-CartridgeF4::CartridgeF4(const uint8_t* image, uint32_t size,
-                         const Settings& settings)
-  : CartridgeEnhanced(image, size, settings, 32768)
-{
-}
+CartridgeF4::CartridgeF4(const uint8_t* image, uint32_t size, const Settings& settings)
+	: CartridgeEnhanced(image, size, settings, 32768) {}
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-CartridgeF4::~CartridgeF4()
-{
-}
+CartridgeF4::~CartridgeF4() {}
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-bool CartridgeF4::checkSwitchBank(uint16_t address, uint8_t)
-{
-  if(address >= 0x1FF4 && address <= 0x1FFB)
-  {
-    bank(address - 0x1FF4);
-    return true;
-  }
-  return false;
+bool CartridgeF4::checkSwitchBank(uint16_t address, uint8_t) {
+	if (address >= 0x1FF4 && address <= 0x1FFB) {
+		bank(address - 0x1FF4);
+		return true;
+	}
+	return false;
 }

@@ -37,8 +37,8 @@ extern "C" {
  * palette-only write.
  */
 typedef enum {
-    LV_QRCODE_UPDATE_MODE_IMMEDIATE = 0,    /**< Re-encode as soon as a property changes (default) */
-    LV_QRCODE_UPDATE_MODE_DEFERRED,         /**< Only mark the bitmap out of date and re-encode once, on the next redraw */
+	LV_QRCODE_UPDATE_MODE_IMMEDIATE = 0,    /**< Re-encode as soon as a property changes (default) */
+	LV_QRCODE_UPDATE_MODE_DEFERRED, /**< Only mark the bitmap out of date and re-encode once, on the next redraw */
 } lv_qrcode_update_mode_t;
 
 LV_ATTRIBUTE_EXTERN_DATA extern const lv_obj_class_t lv_qrcode_class;
@@ -53,28 +53,28 @@ LV_ATTRIBUTE_EXTERN_DATA extern const lv_obj_class_t lv_qrcode_class;
  *                  is created as a screen on the active display.
  * @return          pointer to the created QR code object
  */
-lv_obj_t * lv_qrcode_create(lv_obj_t * parent);
+lv_obj_t* lv_qrcode_create(lv_obj_t* parent);
 
 /**
  * Set QR code size.
  * @param obj pointer to a QR code object
  * @param size width and height of the QR code
  */
-void lv_qrcode_set_size(lv_obj_t * obj, int32_t size);
+void lv_qrcode_set_size(lv_obj_t* obj, int32_t size);
 
 /**
  * Set QR code dark color.
  * @param obj pointer to a QR code object
  * @param color dark color of the QR code
  */
-void lv_qrcode_set_dark_color(lv_obj_t * obj, lv_color_t color);
+void lv_qrcode_set_dark_color(lv_obj_t* obj, lv_color_t color);
 
 /**
  * Set QR code light color.
  * @param obj pointer to a QR code object
  * @param color light color of the QR code
  */
-void lv_qrcode_set_light_color(lv_obj_t * obj, lv_color_t color);
+void lv_qrcode_set_light_color(lv_obj_t* obj, lv_color_t color);
 
 /**
  * Set the data of a QR code object and generate the bitmap.
@@ -87,7 +87,7 @@ void lv_qrcode_set_light_color(lv_obj_t * obj, lv_color_t color);
  * @param data_len length of `data` in bytes
  * @return LV_RESULT_OK: if no error; LV_RESULT_INVALID: on error
  */
-lv_result_t lv_qrcode_update(lv_obj_t * obj, const void * data, uint32_t data_len);
+lv_result_t lv_qrcode_update(lv_obj_t* obj, const void* data, uint32_t data_len);
 
 /**
  * Helper function to set the data of a QR code object from a string.
@@ -95,7 +95,7 @@ lv_result_t lv_qrcode_update(lv_obj_t * obj, const void * data, uint32_t data_le
  * @param obj  pointer to a QR code object
  * @param data data to display as a NUL terminated string
  */
-void lv_qrcode_set_data(lv_obj_t * obj, const char * data);
+void lv_qrcode_set_data(lv_obj_t* obj, const char* data);
 
 /**
  * (Re)generate the QR code bitmap from the payload that is already stored.
@@ -107,7 +107,7 @@ void lv_qrcode_set_data(lv_obj_t * obj, const char * data);
  * @return LV_RESULT_OK: if no error; LV_RESULT_INVALID: on error (e.g. no data set, or
  *         the payload does not fit the current size)
  */
-lv_result_t lv_qrcode_render(lv_obj_t * obj);
+lv_result_t lv_qrcode_render(lv_obj_t* obj);
 
 /**
  * Enable or disable quiet zone.
@@ -115,7 +115,7 @@ lv_result_t lv_qrcode_render(lv_obj_t * obj);
  * @param obj pointer to a QR code object
  * @param enable true: enable quiet zone; false: disable quiet zone
  */
-void lv_qrcode_set_quiet_zone(lv_obj_t * obj, bool enable);
+void lv_qrcode_set_quiet_zone(lv_obj_t* obj, bool enable);
 
 /**
  * Set when a property change is turned into a new QR code bitmap.
@@ -136,14 +136,14 @@ void lv_qrcode_set_quiet_zone(lv_obj_t * obj, bool enable);
  * @param obj  pointer to a QR code object
  * @param mode the mode to use
  */
-void lv_qrcode_set_update_mode(lv_obj_t * obj, lv_qrcode_update_mode_t mode);
+void lv_qrcode_set_update_mode(lv_obj_t* obj, lv_qrcode_update_mode_t mode);
 
 /**
  * Get when a property change is turned into a new QR code bitmap.
  * @param obj pointer to a QR code object
  * @return the update mode currently in use
  */
-lv_qrcode_update_mode_t lv_qrcode_get_update_mode(lv_obj_t * obj);
+lv_qrcode_update_mode_t lv_qrcode_get_update_mode(lv_obj_t* obj);
 
 /**
  * Check whether the QR code bitmap is free of a known encode failure. Most encodes report
@@ -161,7 +161,7 @@ lv_qrcode_update_mode_t lv_qrcode_get_update_mode(lv_obj_t * obj);
  *               Widget, so this is also true while a deferred re-encode is still pending;
  *         false: the last encode attempt failed, or no data has been set yet
  */
-bool lv_qrcode_is_render_valid(lv_obj_t * obj);
+bool lv_qrcode_is_render_valid(lv_obj_t* obj);
 
 /**********************
  *      MACROS

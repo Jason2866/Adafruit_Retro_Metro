@@ -26,10 +26,7 @@ void GBMBCSwitchSramHalfBank(struct GB* gb, int half, int bank);
 
 enum GBMemoryBankControllerType GBMBCFromGBX(const void* fourcc);
 
-enum GBCam {
-	GBCAM_WIDTH = 128,
-	GBCAM_HEIGHT = 112
-};
+enum GBCam { GBCAM_WIDTH = 128, GBCAM_HEIGHT = 112 };
 
 struct GBMBCRTCSaveBuffer {
 	uint32_t sec;

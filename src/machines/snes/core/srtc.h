@@ -5,15 +5,15 @@
 
 #include <time.h>
 
-#define MAX_RTC_INDEX       0xC
+#define MAX_RTC_INDEX 0xC
 
-#define MODE_READ           0
-#define MODE_LOAD_RTC       1
-#define MODE_COMMAND        2
-#define MODE_COMMAND_DONE   3
+#define MODE_READ 0
+#define MODE_LOAD_RTC 1
+#define MODE_COMMAND 2
+#define MODE_COMMAND_DONE 3
 
-#define COMMAND_LOAD_RTC    0
-#define COMMAND_CLEAR_RTC   4
+#define COMMAND_LOAD_RTC 0
+#define COMMAND_CLEAR_RTC 4
 
 /***   The format of the rtc_data structure is:
 Index Description     Range (nibble)
@@ -33,23 +33,22 @@ Index Description     Range (nibble)
   C   Day of week     0-6  (0=Sunday, 1=Monday,...,6=Saturday)
 ***/
 
-typedef struct
-{
-   bool     needs_init;
-   bool     count_enable; /* Does RTC mark time or is it frozen */
-   uint8_t  data [MAX_RTC_INDEX + 1];
-   int8_t   index;
-   uint8_t  mode;
-   time_t   system_timestamp; /* Of latest RTC load time */
+typedef struct {
+	bool needs_init;
+	bool count_enable; /* Does RTC mark time or is it frozen */
+	uint8_t data[MAX_RTC_INDEX + 1];
+	int8_t index;
+	uint8_t mode;
+	time_t system_timestamp; /* Of latest RTC load time */
 } SRTC_DATA;
 
 extern SRTC_DATA rtc;
 
-void    S9xUpdateSrtcTime(void);
-void    S9xSetSRTC(uint8_t data, uint16_t Address);
+void S9xUpdateSrtcTime(void);
+void S9xSetSRTC(uint8_t data, uint16_t Address);
 uint8_t S9xGetSRTC(uint16_t Address);
-void    S9xSRTCPreSaveState(void);
-void    S9xSRTCPostLoadState(void);
-void    S9xResetSRTC(void);
-void    S9xHardResetSRTC(void);
+void S9xSRTCPreSaveState(void);
+void S9xSRTCPostLoadState(void);
+void S9xResetSRTC(void);
+void S9xHardResetSRTC(void);
 #endif /* _srtc_h */

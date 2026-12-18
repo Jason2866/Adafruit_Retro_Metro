@@ -27,23 +27,23 @@ extern "C" {
 #endif
 
 typedef enum {
-    DKONG_ROM_LOAD_OK = 0,
-    DKONG_ROM_LOAD_NO_STORAGE,   // storage missing or won't mount
-    DKONG_ROM_LOAD_NO_ROM_FILES, // mounted, but /rom/ was missing required files
+	DKONG_ROM_LOAD_OK = 0,
+	DKONG_ROM_LOAD_NO_STORAGE,   // storage missing or won't mount
+	DKONG_ROM_LOAD_NO_ROM_FILES, // mounted, but /rom/ was missing required files
 } dkong_rom_load_status_t;
 
 // Mounts storage and loads every file in the manifest (see dkong_assets.cpp)
 // from /rom/ into its real destination. Leaves storage mounted on success --
 // the caller unmounts once dkong_video_build_caches() has consumed the
 // staging buffers.
-dkong_rom_load_status_t dkong_load_rom(dkong_system *system);
+dkong_rom_load_status_t dkong_load_rom(dkong_system* system);
 
 // Comma-separated list of manifest files that could not be loaded during
 // the last dkong_load_rom() call ("" if none), each tagged "(short)" if it
 // opened but read fewer bytes than expected. Valid until the next call.
 // Exists so a boot failure can name the file instead of leaving the SD
 // card's contents to guesswork.
-const char *dkong_debug_missing_files(void);
+const char* dkong_debug_missing_files(void);
 
 #ifdef __cplusplus
 }

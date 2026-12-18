@@ -24,23 +24,19 @@
 #include "../nes/nes.h"
 
 
-static void map_write(uint32 address, uint8 value)
-{
-    mmc_bankvrom(8, 0x0000, value);
+static void map_write(uint32 address, uint8 value) {
+	mmc_bankvrom(8, 0x0000, value);
 }
 
 
-mapintf_t map3_intf =
-{
-    .number     = 3,
-    .name       = "CNROM",
-    .init       = NULL,
-    .vblank     = NULL,
-    .hblank     = NULL,
-    .get_state  = NULL,
-    .set_state  = NULL,
-    .mem_read   = {},
-    .mem_write  = {
-        { 0x8000, 0xFFFF, map_write }
-    },
+mapintf_t map3_intf = {
+	.number = 3,
+	.name = "CNROM",
+	.init = NULL,
+	.vblank = NULL,
+	.hblank = NULL,
+	.get_state = NULL,
+	.set_state = NULL,
+	.mem_read = {},
+	.mem_write = {{0x8000, 0xFFFF, map_write}},
 };

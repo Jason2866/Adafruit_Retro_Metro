@@ -13,14 +13,15 @@ CXX_GUARD_START
 #include <mgba-util/image.h>
 #include <mgba-util/vector.h>
 
-#define mCALLBACKS_INVOKE(BOARD, CALLBACK) do {\
-		size_t c; \
-		for (c = 0; c < mCoreCallbacksListSize(&(BOARD)->coreCallbacks); ++c) { \
+#define mCALLBACKS_INVOKE(BOARD, CALLBACK)                                                                          \
+	do {                                                                                                            \
+		size_t c;                                                                                                   \
+		for (c = 0; c < mCoreCallbacksListSize(&(BOARD)->coreCallbacks); ++c) {                                     \
 			const struct mCoreCallbacks* callbacks = mCoreCallbacksListGetConstPointer(&(BOARD)->coreCallbacks, c); \
-			if (callbacks->CALLBACK) { \
-				callbacks->CALLBACK(callbacks->context); \
-			} \
-		} \
+			if (callbacks->CALLBACK) {                                                                              \
+				callbacks->CALLBACK(callbacks->context);                                                            \
+			}                                                                                                       \
+		}                                                                                                           \
 	} while (0);
 
 struct mCore;
@@ -73,12 +74,7 @@ struct mKeyCallback {
 	bool requireOpposingDirections;
 };
 
-enum mPeripheral {
-	mPERIPH_ROTATION = 1,
-	mPERIPH_RUMBLE,
-	mPERIPH_IMAGE_SOURCE,
-	mPERIPH_CUSTOM = 0x1000
-};
+enum mPeripheral { mPERIPH_ROTATION = 1, mPERIPH_RUMBLE, mPERIPH_IMAGE_SOURCE, mPERIPH_CUSTOM = 0x1000 };
 
 struct mRotationSource {
 	void (*sample)(struct mRotationSource*);
@@ -104,13 +100,7 @@ struct mImageSource {
 	void (*requestImage)(struct mImageSource*, const void** buffer, size_t* stride, enum mColorFormat* colorFormat);
 };
 
-enum mRTCGenericType {
-	RTC_NO_OVERRIDE,
-	RTC_FIXED,
-	RTC_FAKE_EPOCH,
-	RTC_WALLCLOCK_OFFSET,
-	RTC_CUSTOM_START = 0x1000
-};
+enum mRTCGenericType { RTC_NO_OVERRIDE, RTC_FIXED, RTC_FAKE_EPOCH, RTC_WALLCLOCK_OFFSET, RTC_CUSTOM_START = 0x1000 };
 
 struct mRTCGenericSource {
 	struct mRTCSource d;

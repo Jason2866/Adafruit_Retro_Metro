@@ -23,9 +23,9 @@ extern "C" {
 #endif
 
 typedef enum {
-    PACMAN_ROM_LOAD_OK = 0,
-    PACMAN_ROM_LOAD_NO_STORAGE,   // storage missing or won't mount
-    PACMAN_ROM_LOAD_NO_ROM_FILES, // mounted, but /rom/ was missing required files
+	PACMAN_ROM_LOAD_OK = 0,
+	PACMAN_ROM_LOAD_NO_STORAGE,   // storage missing or won't mount
+	PACMAN_ROM_LOAD_NO_ROM_FILES, // mounted, but /rom/ was missing required files
 } pacman_rom_load_status_t;
 
 // Mounts storage and loads every file in the manifest (see pacman_assets.cpp)
@@ -36,7 +36,7 @@ typedef enum {
 // staging buffers. Never halts on failure; returns a status the caller
 // uses to pick a boot-error color (see pacman_machine.h's
 // PACMAN_COLOR_ERROR_* constants).
-pacman_rom_load_status_t pacman_load_rom(pacman_system *system);
+pacman_rom_load_status_t pacman_load_rom(pacman_system* system);
 
 #ifdef __cplusplus
 }

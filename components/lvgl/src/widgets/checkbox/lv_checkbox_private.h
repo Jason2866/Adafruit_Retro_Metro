@@ -32,9 +32,9 @@ extern "C" {
  **********************/
 
 struct _lv_checkbox_t {
-    lv_obj_t obj;
-    char * txt;
-    uint32_t static_txt : 1;
+	lv_obj_t obj;
+	char* txt;
+	uint32_t static_txt : 1;
 };
 
 

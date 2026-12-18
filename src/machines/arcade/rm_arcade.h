@@ -41,40 +41,40 @@ extern "C" {
 #endif
 
 // The buttons a game reads (the "arcade" controls table maps the controller).
-#define RM_ARCADE_COIN   RM_BTN_SELECT
+#define RM_ARCADE_COIN RM_BTN_SELECT
 #define RM_ARCADE_START1 RM_BTN_START
 #define RM_ARCADE_START2 RM_BTN_X
 #define RM_ARCADE_ACTION RM_BTN_A
 
 typedef struct {
-  const char *set;     // MAME set name, the zip's: "pacman"
-  const char *parent;  // MAME parent set, searched for files the zip lacks; NULL if none
-  const char *title;   // "Pac-Man"
-  double fps;
-  uint16_t long_px, short_px;  // the raster: *_GAME_WIDTH, *_GAME_HEIGHT
+	const char* set;     // MAME set name, the zip's: "pacman"
+	const char* parent;  // MAME parent set, searched for files the zip lacks; NULL if none
+	const char* title;   // "Pac-Man"
+	double fps;
+	uint16_t long_px, short_px;  // the raster: *_GAME_WIDTH, *_GAME_HEIGHT
   // Allocates the machine's state, runs its init and load_assets (which
   // read the ROMs through the storage HAL and set up its audio), and turns
   // it to its tate rotation (top of the picture on the canvas's left, the
   // Arcade Machines house convention) with aspect stretch off. False if the
   // ROMs are missing.
-  bool (*load)(void);
-  void (*unload)(void);
-  void (*input)(uint32_t rm_btn);
-  void (*run_frame)(void);  // one frame; streams the canvas through the video HAL
+	bool (*load)(void);
+	void (*unload)(void);
+	void (*input)(uint32_t rm_btn);
+	void (*run_frame)(void);  // one frame; streams the canvas through the video HAL
 } rm_arcade_game_t;
 
 // Every arcade game Retro_Metro runs, and how many.
-extern const rm_arcade_game_t *const RM_ARCADE_GAMES[];
+extern const rm_arcade_game_t* const RM_ARCADE_GAMES[];
 extern const unsigned RM_ARCADE_GAME_COUNT;
 
 // The game for a set name ("pacman"; case ignored), or NULL.
-const rm_arcade_game_t *rm_arcade_game(const char *set);
+const rm_arcade_game_t* rm_arcade_game(const char* set);
 
-const rm_machine_t *rm_arcade_machine(void);
+const rm_machine_t* rm_arcade_machine(void);
 
 // The games' own descriptors.
-extern const rm_arcade_game_t RM_ARCADE_PACMAN, RM_ARCADE_MSPACMAN, RM_ARCADE_GALAGA, RM_ARCADE_DKONG,
-    RM_ARCADE_BTIME, RM_ARCADE_INVADERS;
+extern const rm_arcade_game_t RM_ARCADE_PACMAN, RM_ARCADE_MSPACMAN, RM_ARCADE_GALAGA, RM_ARCADE_DKONG, RM_ARCADE_BTIME,
+	RM_ARCADE_INVADERS;
 
 #ifdef __cplusplus
 }

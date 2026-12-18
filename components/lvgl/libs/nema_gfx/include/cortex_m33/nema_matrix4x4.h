@@ -50,13 +50,10 @@ void nema_mat4x4_load_identity(nema_matrix4x4_t m);
  * \param m_r Right operand
  *
  */
-void nema_mat4x4_mul(nema_matrix4x4_t  m,
-                     nema_matrix4x4_t  m_l,
-                     nema_matrix4x4_t  m_r);
+void nema_mat4x4_mul(nema_matrix4x4_t m, nema_matrix4x4_t m_l, nema_matrix4x4_t m_r);
 
 
-void nema_mat4x4_copy(nema_matrix4x4_t m_l,
-                 nema_matrix4x4_t m_r);
+void nema_mat4x4_copy(nema_matrix4x4_t m_l, nema_matrix4x4_t m_r);
 
 /** \brief Multiply a 4x1 vector with a 4x4 matrix
  *
@@ -67,7 +64,7 @@ void nema_mat4x4_copy(nema_matrix4x4_t m_l,
  * \param w Vector forth element
  *
  */
-void nema_mat4x4_mul_vec(nema_matrix4x4_t m, float *x, float *y, float *z, float *w);
+void nema_mat4x4_mul_vec(nema_matrix4x4_t m, float* x, float* y, float* z, float* w);
 
 // ------------------------------------------------------------------------------------
 // Object Transformation - ModelView Matrix
@@ -100,7 +97,7 @@ void nema_mat4x4_scale(nema_matrix4x4_t m, float sx, float sy, float sz);
  * \param angle_degrees Angle to rotate in degrees
  *
  */
-void nema_mat4x4_rotate_X    (nema_matrix4x4_t m, float angle_degrees);
+void nema_mat4x4_rotate_X(nema_matrix4x4_t m, float angle_degrees);
 
 /** \brief Apply rotate transformation around Y axis
  *
@@ -108,7 +105,7 @@ void nema_mat4x4_rotate_X    (nema_matrix4x4_t m, float angle_degrees);
  * \param angle_degrees Angle to rotate in degrees
  *
  */
-void nema_mat4x4_rotate_Y    (nema_matrix4x4_t m, float angle_degrees);
+void nema_mat4x4_rotate_Y(nema_matrix4x4_t m, float angle_degrees);
 
 /** \brief Apply rotate transformation around Z axis
  *
@@ -116,7 +113,7 @@ void nema_mat4x4_rotate_Y    (nema_matrix4x4_t m, float angle_degrees);
  * \param angle_degrees Angle to rotate in degrees
  *
  */
-void nema_mat4x4_rotate_Z    (nema_matrix4x4_t m, float angle_degrees);
+void nema_mat4x4_rotate_Z(nema_matrix4x4_t m, float angle_degrees);
 
 // ------------------------------------------------------------------------------------
 // Scene Transformation/Frustum - Projection Matrix
@@ -132,8 +129,7 @@ void nema_mat4x4_rotate_Z    (nema_matrix4x4_t m, float angle_degrees);
  * \param farVal Distance from the viewer to the far clipping plane (always positive)
  *
  */
-void nema_mat4x4_load_perspective(nema_matrix4x4_t m, float fovy_degrees, float aspect,
-                                  float nearVal, float farVal);
+void nema_mat4x4_load_perspective(nema_matrix4x4_t m, float fovy_degrees, float aspect, float nearVal, float farVal);
 
 
 /** \brief Set up a Right Hand perspective projection matrix
@@ -145,8 +141,7 @@ void nema_mat4x4_load_perspective(nema_matrix4x4_t m, float fovy_degrees, float 
  * \param farVal Distance from the viewer to the far clipping plane (always positive)
  *
  */
-void nema_mat4x4_load_perspective_rh(nema_matrix4x4_t m, float fovy_degrees, float aspect,
-                                  float nearVal, float farVal);
+void nema_mat4x4_load_perspective_rh(nema_matrix4x4_t m, float fovy_degrees, float aspect, float nearVal, float farVal);
 
 /** \brief Set up an orthographic projection matrix
  *
@@ -159,10 +154,8 @@ void nema_mat4x4_load_perspective_rh(nema_matrix4x4_t m, float fovy_degrees, flo
  * \param farVal Distance from the viewer to the far clipping plane (always positive)
  *
  */
-void nema_mat4x4_load_ortho(nema_matrix4x4_t m,
-                            float left,    float right,
-                            float bottom,  float top,
-                            float nearVal, float farVal);
+void nema_mat4x4_load_ortho(nema_matrix4x4_t m, float left, float right, float bottom, float top, float nearVal,
+                            float farVal);
 
 /** \brief Set up a 2D orthographic projection matrix
  *
@@ -173,9 +166,7 @@ void nema_mat4x4_load_ortho(nema_matrix4x4_t m,
  * \param top    Top horizontal clipping plane
  *
  */
-void nema_mat4x4_load_ortho_2d(nema_matrix4x4_t m,
-                               float left,   float right,
-                               float bottom, float top);
+void nema_mat4x4_load_ortho_2d(nema_matrix4x4_t m, float left, float right, float bottom, float top);
 
 /** \brief Set up a Right Hand view matrix.
  *
@@ -191,10 +182,8 @@ void nema_mat4x4_load_ortho_2d(nema_matrix4x4_t m,
  * \param up_z   Up vector z. (Usually 0)
  *
  */
-void nema_mat4x4_look_at_rh(nema_matrix4x4_t m,
-                        float eye_x, float eye_y, float eye_z,
-                        float center_x, float center_y, float center_z,
-                        float up_x, float up_y, float up_z);
+void nema_mat4x4_look_at_rh(nema_matrix4x4_t m, float eye_x, float eye_y, float eye_z, float center_x, float center_y,
+                            float center_z, float up_x, float up_y, float up_z);
 
 // ------------------------------------------------------------------------------------
 // Clip Coordinates to Window Coordinates
@@ -216,14 +205,8 @@ void nema_mat4x4_look_at_rh(nema_matrix4x4_t m,
  * \return 1 if vertex is outside frustum (should be clipped)
  *
  */
-int nema_mat4x4_obj_to_win_coords(nema_matrix4x4_t mvp,
-                                   float x_orig,  float y_orig,
-                                   int width, int height,
-                                   float nearVal, float farVal,
-                                   float *x,
-                                   float *y,
-                                   float *z,
-                                   float *w);
+int nema_mat4x4_obj_to_win_coords(nema_matrix4x4_t mvp, float x_orig, float y_orig, int width, int height,
+                                  float nearVal, float farVal, float* x, float* y, float* z, float* w);
 
 #ifdef __cplusplus
 }

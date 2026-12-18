@@ -32,9 +32,9 @@ typedef HANDLE lv_thread_t;
 typedef CRITICAL_SECTION lv_mutex_t;
 
 typedef struct {
-    CRITICAL_SECTION cs;
-    CONDITION_VARIABLE cv;
-    bool v;
+	CRITICAL_SECTION cs;
+	CONDITION_VARIABLE cv;
+	bool v;
 } lv_thread_sync_t;
 
 /**********************

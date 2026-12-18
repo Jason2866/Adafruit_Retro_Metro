@@ -40,14 +40,14 @@ extern "C" {
 // Raw ROM/PROM staging buffers -- filled by galaga_assets.cpp's loader,
 // consumed once by galaga_video_build_caches() to build the decoded
 // pixel/palette caches this file actually renders from.
-#define GALAGA_GFX1_SIZE          0x1000 // gg1-9.4l -- tiles, 256 x 16 bytes
-#define GALAGA_GFX2_SIZE          0x2000 // gg1-11.4d + gg1-10.4f -- sprites, 128 x 64 bytes
-#define GALAGA_PALETTE_PROM_SIZE  0x0020 // prom-5.5n -- 32x8 core palette
-#define GALAGA_CHAR_LOOKUP_SIZE   0x0100 // prom-4.2n -- character color lookup
+#define GALAGA_GFX1_SIZE 0x1000 // gg1-9.4l -- tiles, 256 x 16 bytes
+#define GALAGA_GFX2_SIZE 0x2000 // gg1-11.4d + gg1-10.4f -- sprites, 128 x 64 bytes
+#define GALAGA_PALETTE_PROM_SIZE 0x0020 // prom-5.5n -- 32x8 core palette
+#define GALAGA_CHAR_LOOKUP_SIZE 0x0100 // prom-4.2n -- character color lookup
 #define GALAGA_SPRITE_LOOKUP_SIZE 0x0100 // prom-3.1c -- sprite color lookup
 
-extern uint8_t *galaga_gfx1_rom;  // Retro_Metro: in PSRAM, see src/arch/rm_psram.h
-extern uint8_t *galaga_gfx2_rom;  // Retro_Metro: in PSRAM, see src/arch/rm_psram.h
+extern uint8_t* galaga_gfx1_rom;  // Retro_Metro: in PSRAM, see src/arch/rm_psram.h
+extern uint8_t* galaga_gfx2_rom;  // Retro_Metro: in PSRAM, see src/arch/rm_psram.h
 extern uint8_t galaga_palette_prom[GALAGA_PALETTE_PROM_SIZE];
 extern uint8_t galaga_char_lookup_prom[GALAGA_CHAR_LOOKUP_SIZE];
 extern uint8_t galaga_sprite_lookup_prom[GALAGA_SPRITE_LOOKUP_SIZE];
@@ -62,9 +62,8 @@ void galaga_video_build_caches(void);
 // where the frame goes, the worst scanline is what starves the DVI queue.
 // Device-only and opt-in (-DGALAGA_LAYER_TRACE=1); returns zeros otherwise.
 // See DEVNOTES #83 for why this exists.
-void galaga_debug_take_layers(uint32_t *star_us, uint32_t *spr_us, uint32_t *tile_us,
-                              uint32_t *worst, uint32_t *w_star, uint32_t *w_spr,
-                              uint32_t *w_tile);
+void galaga_debug_take_layers(uint32_t* star_us, uint32_t* spr_us, uint32_t* tile_us, uint32_t* worst, uint32_t* w_star,
+                              uint32_t* w_spr, uint32_t* w_tile);
 
 // Decodes this frame's sprite list once, up front. MUST be called at the
 // start of every frame, before any galaga_video_render_scanline() call for
@@ -74,7 +73,7 @@ void galaga_debug_take_layers(uint32_t *star_us, uint32_t *spr_us, uint32_t *til
 // latched per frame rather than re-read per scanline (it is a real frame-
 // budget fix on the Fruit Jam, and it does trade away mid-frame sprite
 // register changes).
-void galaga_video_begin_frame(const galaga_system *system);
+void galaga_video_begin_frame(const galaga_system* system);
 
 // Tell the renderer how many emulated frames each painted frame covers, so
 // the STARFIELD keeps the right apparent speed.
@@ -89,7 +88,7 @@ void galaga_video_set_emulated_frames(uint32_t n);
 // galaga_run_frame() can call it once per scanline, interleaved with CPU
 // execution, same rationale pacman_machine.cpp documents (DEVNOTES.md
 // problem #19) for tate/CW rotation.
-void galaga_video_render_scanline(const galaga_system *system, uint32_t dvi_y, uint16_t *buf);
+void galaga_video_render_scanline(const galaga_system* system, uint32_t dvi_y, uint16_t* buf);
 
 // Boot-time asset-load error screen: floods every scanline with a solid
 // color, bypassing game VRAM entirely.

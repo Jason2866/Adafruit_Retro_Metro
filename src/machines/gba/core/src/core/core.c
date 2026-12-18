@@ -37,13 +37,12 @@ static const struct mCoreFilter {
 	enum mPlatform platform;
 } _filters[] = {
 #ifdef M_CORE_GBA
-	{ GBAIsROM, GBACoreCreate, mPLATFORM_GBA },
+	{GBAIsROM, GBACoreCreate, mPLATFORM_GBA},
 #endif
 #ifdef M_CORE_GB
-	{ GBIsROM, GBCoreCreate, mPLATFORM_GB },
+	{GBIsROM, GBCoreCreate, mPLATFORM_GB},
 #endif
-	{ 0, 0, mPLATFORM_NONE }
-};
+	{0, 0, mPLATFORM_NONE}};
 
 struct mCore* mCoreFindVF(struct VFile* vf) {
 	if (!vf) {
@@ -165,7 +164,7 @@ bool mCorePreloadFile(struct mCore* core, const char* path) {
 	return mCorePreloadFileCB(core, path, NULL, NULL);
 }
 
-bool mCorePreloadVFCB(struct mCore* core, struct VFile* vf, void (cb)(size_t, size_t, void*), void* context) {
+bool mCorePreloadVFCB(struct mCore* core, struct VFile* vf, void(cb)(size_t, size_t, void*), void* context) {
 	struct VFile* vfm;
 	size_t size = vf->size(vf);
 
@@ -188,7 +187,7 @@ bool mCorePreloadVFCB(struct mCore* core, struct VFile* vf, void (cb)(size_t, si
 
 	size_t chunkSize;
 #ifdef FIXED_ROM_BUFFER
-	uint8_t* buffer = (uint8_t*) romBuffer;
+	uint8_t* buffer = (uint8_t*)romBuffer;
 	chunkSize = 0x10000;
 #else
 	uint8_t buffer[0x4000];
@@ -220,7 +219,7 @@ bool mCorePreloadVFCB(struct mCore* core, struct VFile* vf, void (cb)(size_t, si
 	return ret;
 }
 
-bool mCorePreloadFileCB(struct mCore* core, const char* path, void (cb)(size_t, size_t, void*), void* context) {
+bool mCorePreloadFileCB(struct mCore* core, const char* path, void(cb)(size_t, size_t, void*), void* context) {
 #if defined(ENABLE_VFS) && defined(ENABLE_DIRECTORIES)
 	struct VFile* rom = mDirectorySetOpenPath(&core->dirs, path, core->isROM);
 #else
@@ -372,13 +371,7 @@ void mCoreTakeScreenshot(struct mCore* core) {
 		success = mCoreTakeScreenshotVF(core, vf);
 #ifdef PSP2
 		void* data = vf->map(vf, 0, 0);
-		PhotoExportParam param = {
-			0,
-			NULL,
-			NULL,
-			NULL,
-			{ 0 }
-		};
+		PhotoExportParam param = {0, NULL, NULL, NULL, {0}};
 		scePhotoExportFromData(data, vf->size(vf), &param, NULL, NULL, NULL, NULL, 0);
 #endif
 		vf->close(vf);
@@ -537,10 +530,11 @@ void mCoreLoadELFSymbols(struct mDebuggerSymbols* symbols, struct ELF* elf) {
 	}
 	size_t size;
 	char* bytes = ELFBytes(elf, &size);
-	if (size <= symHeader->sh_offset || size <= symHeader->sh_size || size <= symHeader->sh_offset + symHeader->sh_size) {
+	if (size <= symHeader->sh_offset || size <= symHeader->sh_size ||
+	    size <= symHeader->sh_offset + symHeader->sh_size) {
 		return;
 	}
-	Elf32_Sym* syms = (Elf32_Sym*) &bytes[symHeader->sh_offset];
+	Elf32_Sym* syms = (Elf32_Sym*)&bytes[symHeader->sh_offset];
 	size_t i;
 	for (i = 0; i * sizeof(*syms) < symHeader->sh_size; ++i) {
 		if (!syms[i].st_name || ELF32_ST_TYPE(syms[i].st_info) == STT_FILE) {

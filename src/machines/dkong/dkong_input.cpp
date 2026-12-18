@@ -39,32 +39,24 @@
 //    the most literal sense.
 #include "dkong_input.h"
 
-void dkong_input_update(dkong_system *system,
-                        bool coin, bool start1, bool start2,
-                        bool up, bool down, bool left, bool right,
-                        bool jump,
-                        bool rotate_button, bool mirror_button) {
-    system->in0 = (uint8_t)((right ? 0x01 : 0)
-                          | (left  ? 0x02 : 0)
-                          | (up    ? 0x04 : 0)
-                          | (down  ? 0x08 : 0)
-                          | (jump  ? 0x10 : 0));
+void dkong_input_update(dkong_system* system, bool coin, bool start1, bool start2, bool up, bool down, bool left,
+                        bool right, bool jump, bool rotate_button, bool mirror_button) {
+	system->in0 =
+		(uint8_t)((right ? 0x01 : 0) | (left ? 0x02 : 0) | (up ? 0x04 : 0) | (down ? 0x08 : 0) | (jump ? 0x10 : 0));
 
-    // Player 2's cocktail controls are not wired to anything on this
-    // cabinet, same as ArcadeMachine_Pacman leaves IN1's P2 joystick bits
-    // inactive with the Cabinet DIP at Upright.
-    system->in1 = 0x00;
+	// Player 2's cocktail controls are not wired to anything on this
+	// cabinet, same as ArcadeMachine_Pacman leaves IN1's P2 joystick bits
+	// inactive with the Cabinet DIP at Upright.
+	system->in1 = 0x00;
 
-    system->in2 = (uint8_t)((start1 ? 0x04 : 0)
-                          | (start2 ? 0x08 : 0)
-                          | (coin   ? 0x80 : 0)
-                          | 0x40); // sound CPU status -- see header comment
+	system->in2 = (uint8_t)((start1 ? 0x04 : 0) | (start2 ? 0x08 : 0) | (coin ? 0x80 : 0) |
+	                        0x40); // sound CPU status -- see header comment
 
-    // Edge-detected meta controls -- a press cycles rotation or toggles the
-    // mirror once, not once per frame the button is held.
-    static bool prev_rotate = false, prev_mirror = false;
-    if (rotate_button && !prev_rotate) system->rotation = (system->rotation + 1) & 0x03;
-    if (mirror_button && !prev_mirror) system->mirror_x = !system->mirror_x;
-    prev_rotate = rotate_button;
-    prev_mirror = mirror_button;
+	// Edge-detected meta controls -- a press cycles rotation or toggles the
+	// mirror once, not once per frame the button is held.
+	static bool prev_rotate = false, prev_mirror = false;
+	if (rotate_button && !prev_rotate) system->rotation = (system->rotation + 1) & 0x03;
+	if (mirror_button && !prev_mirror) system->mirror_x = !system->mirror_x;
+	prev_rotate = rotate_button;
+	prev_mirror = mirror_button;
 }

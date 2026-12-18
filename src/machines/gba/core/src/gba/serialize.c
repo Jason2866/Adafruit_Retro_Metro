@@ -33,15 +33,15 @@ void GBASerialize(struct GBA* gba, struct GBASerializedState* state) {
 
 	if (gba->memory.rom) {
 		switch (gba->memory.unl.type) {
-		case GBA_UNL_CART_NONE:
-		case GBA_UNL_CART_VFAME:
-			state->id = ((struct GBACartridge*) gba->memory.rom)->id;
-			memcpy(state->title, ((struct GBACartridge*) gba->memory.rom)->title, sizeof(state->title));
-			break;
-		case GBA_UNL_CART_MULTICART:
-			state->id = ((struct GBACartridge*) gba->memory.unl.multi.rom)->id;
-			memcpy(state->title, ((struct GBACartridge*) gba->memory.unl.multi.rom)->title, sizeof(state->title));
-			break;
+			case GBA_UNL_CART_NONE:
+			case GBA_UNL_CART_VFAME:
+				state->id = ((struct GBACartridge*)gba->memory.rom)->id;
+				memcpy(state->title, ((struct GBACartridge*)gba->memory.rom)->title, sizeof(state->title));
+				break;
+			case GBA_UNL_CART_MULTICART:
+				state->id = ((struct GBACartridge*)gba->memory.unl.multi.rom)->id;
+				memcpy(state->title, ((struct GBACartridge*)gba->memory.unl.multi.rom)->title, sizeof(state->title));
+				break;
 		}
 	} else {
 		state->id = 0;
@@ -59,7 +59,8 @@ void GBASerialize(struct GBA* gba, struct GBASerializedState* state) {
 	for (i = 0; i < 6; ++i) {
 		int j;
 		for (j = 0; j < 7; ++j) {
-			STORE_32(gba->cpu->bankedRegisters[i][j], (i * 7 + j) * sizeof(gba->cpu->bankedRegisters[0][0]), state->cpu.bankedRegisters);
+			STORE_32(gba->cpu->bankedRegisters[i][j], (i * 7 + j) * sizeof(gba->cpu->bankedRegisters[0][0]),
+			         state->cpu.bankedRegisters);
 		}
 		STORE_32(gba->cpu->bankedSPSRs[i], i * sizeof(gba->cpu->bankedSPSRs[0]), state->cpu.bankedSPSRs);
 	}
@@ -99,34 +100,35 @@ bool GBADeserialize(struct GBA* gba, const struct GBASerializedState* state) {
 	uint32_t ucheck;
 	LOAD_32(ucheck, 0, &state->versionMagic);
 	if (ucheck > GBASavestateMagic + GBASavestateVersion) {
-		mLOG(GBA_STATE, WARN, "Invalid or too new savestate: expected %08X, got %08X", GBASavestateMagic + GBASavestateVersion, ucheck);
+		mLOG(GBA_STATE, WARN, "Invalid or too new savestate: expected %08X, got %08X",
+		     GBASavestateMagic + GBASavestateVersion, ucheck);
 		error = true;
 	} else if (ucheck < GBASavestateMagic) {
-		mLOG(GBA_STATE, WARN, "Invalid savestate: expected %08X, got %08X", GBASavestateMagic + GBASavestateVersion, ucheck);
+		mLOG(GBA_STATE, WARN, "Invalid savestate: expected %08X, got %08X", GBASavestateMagic + GBASavestateVersion,
+		     ucheck);
 		error = true;
 	} else if (ucheck < GBASavestateMagic + GBASavestateVersion) {
-		mLOG(GBA_STATE, WARN, "Old savestate: expected %08X, got %08X, continuing anyway", GBASavestateMagic + GBASavestateVersion, ucheck);
+		mLOG(GBA_STATE, WARN, "Old savestate: expected %08X, got %08X, continuing anyway",
+		     GBASavestateMagic + GBASavestateVersion, ucheck);
 	}
 	LOAD_32(ucheck, 0, &state->biosChecksum);
 	if (ucheck != gba->biosChecksum) {
-		mLOG(GBA_STATE, WARN, "Savestate created using a different version of the BIOS: expected %08X, got %08X", gba->biosChecksum, ucheck);
+		mLOG(GBA_STATE, WARN, "Savestate created using a different version of the BIOS: expected %08X, got %08X",
+		     gba->biosChecksum, ucheck);
 		uint32_t pc;
 		LOAD_32(pc, ARM_PC * sizeof(state->cpu.gprs[0]), state->cpu.gprs);
-		if ((ucheck == GBA_BIOS_CHECKSUM || gba->biosChecksum == GBA_BIOS_CHECKSUM) && pc < GBA_SIZE_BIOS && pc >= 0x20) {
+		if ((ucheck == GBA_BIOS_CHECKSUM || gba->biosChecksum == GBA_BIOS_CHECKSUM) && pc < GBA_SIZE_BIOS &&
+		    pc >= 0x20) {
 			error = true;
 		}
 	}
 	if (gba->memory.rom) {
 		struct GBACartridge* cart;
 		switch (gba->memory.unl.type) {
-		case GBA_UNL_CART_NONE:
-		case GBA_UNL_CART_VFAME:
-		default:
-			cart = (struct GBACartridge*) gba->memory.rom;
-			break;
-		case GBA_UNL_CART_MULTICART:
-			cart = (struct GBACartridge*) gba->memory.unl.multi.rom;
-			break;
+			case GBA_UNL_CART_NONE:
+			case GBA_UNL_CART_VFAME:
+			default: cart = (struct GBACartridge*)gba->memory.rom; break;
+			case GBA_UNL_CART_MULTICART: cart = (struct GBACartridge*)gba->memory.unl.multi.rom; break;
 		}
 		if (state->id != cart->id || memcmp(state->title, cart->title, sizeof(state->title))) {
 			mLOG(GBA_STATE, WARN, "Savestate is for a different game");
@@ -145,13 +147,14 @@ bool GBADeserialize(struct GBA* gba, const struct GBASerializedState* state) {
 		mLOG(GBA_STATE, WARN, "Savestate is corrupted: CPU cycles are negative");
 		error = true;
 	}
-	if (check >= (int32_t) GBA_ARM7TDMI_FREQUENCY) {
+	if (check >= (int32_t)GBA_ARM7TDMI_FREQUENCY) {
 		mLOG(GBA_STATE, WARN, "Savestate is corrupted: CPU cycles are too high");
 		error = true;
 	}
 	LOAD_32(check, ARM_PC * sizeof(state->cpu.gprs[0]), state->cpu.gprs);
 	int region = (check >> BASE_OFFSET);
-	if ((region == GBA_REGION_ROM0 || region == GBA_REGION_ROM1 || region == GBA_REGION_ROM2) && ((check - WORD_SIZE_ARM) & GBA_SIZE_ROM0) >= gba->memory.romSize - WORD_SIZE_ARM) {
+	if ((region == GBA_REGION_ROM0 || region == GBA_REGION_ROM1 || region == GBA_REGION_ROM2) &&
+	    ((check - WORD_SIZE_ARM) & GBA_SIZE_ROM0) >= gba->memory.romSize - WORD_SIZE_ARM) {
 		mLOG(GBA_STATE, WARN, "Savestate created using a differently sized version of the ROM");
 		error = true;
 	}
@@ -173,7 +176,8 @@ bool GBADeserialize(struct GBA* gba, const struct GBASerializedState* state) {
 	for (i = 0; i < 6; ++i) {
 		int j;
 		for (j = 0; j < 7; ++j) {
-			LOAD_32(gba->cpu->bankedRegisters[i][j], (i * 7 + j) * sizeof(gba->cpu->bankedRegisters[0][0]), state->cpu.bankedRegisters);
+			LOAD_32(gba->cpu->bankedRegisters[i][j], (i * 7 + j) * sizeof(gba->cpu->bankedRegisters[0][0]),
+			        state->cpu.bankedRegisters);
 		}
 		LOAD_32(gba->cpu->bankedSPSRs[i], i * sizeof(gba->cpu->bankedSPSRs[0]), state->cpu.bankedSPSRs);
 	}
@@ -200,8 +204,10 @@ bool GBADeserialize(struct GBA* gba, const struct GBASerializedState* state) {
 			gba->cpu->prefetch[1] &= 0xFFFF;
 		} else {
 			// Maintain backwards compat
-			LOAD_16(gba->cpu->prefetch[0], (gba->cpu->gprs[ARM_PC] - WORD_SIZE_THUMB) & gba->cpu->memory.activeMask, gba->cpu->memory.activeRegion);
-			LOAD_16(gba->cpu->prefetch[1], (gba->cpu->gprs[ARM_PC]) & gba->cpu->memory.activeMask, gba->cpu->memory.activeRegion);
+			LOAD_16(gba->cpu->prefetch[0], (gba->cpu->gprs[ARM_PC] - WORD_SIZE_THUMB) & gba->cpu->memory.activeMask,
+			        gba->cpu->memory.activeRegion);
+			LOAD_16(gba->cpu->prefetch[1], (gba->cpu->gprs[ARM_PC]) & gba->cpu->memory.activeMask,
+			        gba->cpu->memory.activeRegion);
 		}
 	} else {
 		gba->cpu->executionMode = MODE_ARM;
@@ -210,8 +216,10 @@ bool GBADeserialize(struct GBA* gba, const struct GBASerializedState* state) {
 			LOAD_32(gba->cpu->prefetch[1], 4, state->cpuPrefetch);
 		} else {
 			// Maintain backwards compat
-			LOAD_32(gba->cpu->prefetch[0], (gba->cpu->gprs[ARM_PC] - WORD_SIZE_ARM) & gba->cpu->memory.activeMask, gba->cpu->memory.activeRegion);
-			LOAD_32(gba->cpu->prefetch[1], (gba->cpu->gprs[ARM_PC]) & gba->cpu->memory.activeMask, gba->cpu->memory.activeRegion);
+			LOAD_32(gba->cpu->prefetch[0], (gba->cpu->gprs[ARM_PC] - WORD_SIZE_ARM) & gba->cpu->memory.activeMask,
+			        gba->cpu->memory.activeRegion);
+			LOAD_32(gba->cpu->prefetch[1], (gba->cpu->gprs[ARM_PC]) & gba->cpu->memory.activeMask,
+			        gba->cpu->memory.activeRegion);
 		}
 	}
 	GBASerializedMiscFlags miscFlags = 0;

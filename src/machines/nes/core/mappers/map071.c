@@ -24,33 +24,26 @@
 #include "../nes/nes.h"
 
 
-static void map_write(uint32 address, uint8 value)
-{
-    // SCR0/1 mirroring only used by Fire Hawk
-    if ((address & 0xF000) == 0x9000)
-        ppu_setmirroring((value & 4) ? PPU_MIRROR_SCR1 : PPU_MIRROR_SCR0);
-    else
-        mmc_bankrom(16, 0x8000, value);
+static void map_write(uint32 address, uint8 value) {
+	// SCR0/1 mirroring only used by Fire Hawk
+	if ((address & 0xF000) == 0x9000) ppu_setmirroring((value & 4) ? PPU_MIRROR_SCR1 : PPU_MIRROR_SCR0);
+	else mmc_bankrom(16, 0x8000, value);
 }
 
-static void map_init(rom_t *cart)
-{
-    mmc_bankrom(16, 0xc000, MMC_LASTBANK);
-    mmc_bankrom(16, 0x8000, 0);
+static void map_init(rom_t* cart) {
+	mmc_bankrom(16, 0xc000, MMC_LASTBANK);
+	mmc_bankrom(16, 0x8000, 0);
 }
 
 
-mapintf_t map71_intf =
-{
-    .number     = 71,
-    .name       = "Mapper 71",
-    .init       = map_init,
-    .vblank     = NULL,
-    .hblank     = NULL,
-    .get_state  = NULL,
-    .set_state  = NULL,
-    .mem_read   = {},
-    .mem_write  = {
-        { 0x8000, 0xFFFF, map_write }
-    },
+mapintf_t map71_intf = {
+	.number = 71,
+	.name = "Mapper 71",
+	.init = map_init,
+	.vblank = NULL,
+	.hblank = NULL,
+	.get_state = NULL,
+	.set_state = NULL,
+	.mem_read = {},
+	.mem_write = {{0x8000, 0xFFFF, map_write}},
 };

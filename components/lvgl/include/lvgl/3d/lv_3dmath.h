@@ -27,21 +27,21 @@ extern "C" {
  **********************/
 
 typedef struct {
-    float x;
-    float y;
-    float z;
+	float x;
+	float y;
+	float z;
 } lv_3dpoint_t;
 
 typedef struct {
-    float x;
-    float y;
-    float z;
-    float w;
+	float x;
+	float y;
+	float z;
+	float w;
 } lv_quaternion_t;
 
 typedef struct {
-    lv_3dpoint_t origin;
-    lv_3dpoint_t direction;
+	lv_3dpoint_t origin;
+	lv_3dpoint_t direction;
 } lv_3dplane_t;
 
 typedef lv_3dplane_t lv_3dray_t;

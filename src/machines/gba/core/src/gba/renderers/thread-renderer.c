@@ -35,7 +35,7 @@ enum {
 	CMD_FINISH,
 };
 
-#define CMD(TYPE, ARG) (((uint32_t) (TYPE) << 24) | (ARG))
+#define CMD(TYPE, ARG) (((uint32_t)(TYPE) << 24) | (ARG))
 
 uint64_t g_gba_thread_busy_us, g_gba_thread_wait_us;
 
@@ -84,44 +84,43 @@ static void _replay(struct GBAVideoThreadRenderer* r) {
 		uint32_t cmd = ring[t & RING_MASK];
 		uint32_t arg = cmd & 0xFFFFFF;
 		switch (cmd >> 24) {
-		case CMD_REGISTER:
-			b->writeVideoRegister(b, arg, ring[(t + 1) & RING_MASK]);
-			t += 2;
-			break;
-		case CMD_PALETTE: {
-			uint16_t value = ring[(t + 1) & RING_MASK];
-			r->palette[arg >> 1] = value;
-			b->writePalette(b, arg, value);
-			t += 2;
-			break;
-		}
-		case CMD_OAM:
-			r->oam.raw[arg] = ring[(t + 1) & RING_MASK];
-			b->writeOAM(b, arg);
-			t += 2;
-			break;
-		case CMD_VRAM: {
-			uint32_t* dst = (uint32_t*) &r->vram[(arg << CHUNK_SHIFT) >> 1];
-			uint32_t i;
-			++t;
-			for (i = 0; i < CHUNK_WORDS; ++i, ++t) {
-				dst[i] = ring[t & RING_MASK];
+			case CMD_REGISTER:
+				b->writeVideoRegister(b, arg, ring[(t + 1) & RING_MASK]);
+				t += 2;
+				break;
+			case CMD_PALETTE: {
+				uint16_t value = ring[(t + 1) & RING_MASK];
+				r->palette[arg >> 1] = value;
+				b->writePalette(b, arg, value);
+				t += 2;
+				break;
 			}
-			b->writeVRAM(b, arg << CHUNK_SHIFT);
-			break;
-		}
-		case CMD_SCANLINE:
-			b->drawScanline(b, arg);
-			++t;
-			break;
-		case CMD_FINISH:
-			b->finishFrame(b);
-			_keepFrame(r);
-			++t;
-			_storeRelease(&r->framesDone, r->framesDone + 1);
-			break;
-		default:
-			abort();
+			case CMD_OAM:
+				r->oam.raw[arg] = ring[(t + 1) & RING_MASK];
+				b->writeOAM(b, arg);
+				t += 2;
+				break;
+			case CMD_VRAM: {
+				uint32_t* dst = (uint32_t*)&r->vram[(arg << CHUNK_SHIFT) >> 1];
+				uint32_t i;
+				++t;
+				for (i = 0; i < CHUNK_WORDS; ++i, ++t) {
+					dst[i] = ring[t & RING_MASK];
+				}
+				b->writeVRAM(b, arg << CHUNK_SHIFT);
+				break;
+			}
+			case CMD_SCANLINE:
+				b->drawScanline(b, arg);
+				++t;
+				break;
+			case CMD_FINISH:
+				b->finishFrame(b);
+				_keepFrame(r);
+				++t;
+				_storeRelease(&r->framesDone, r->framesDone + 1);
+				break;
+			default: abort();
 		}
 		_storeRelease(&r->tail, t);
 		h = _loadAcquire(&r->published);
@@ -199,7 +198,7 @@ static void _flushVRAM(struct GBAVideoThreadRenderer* r) {
 			unsigned chunk = w * 32 + __builtin_ctz(bits);
 			bits &= bits - 1;
 			_reserve(r, 1 + CHUNK_WORDS);
-			const uint32_t* src = (const uint32_t*) &r->d.vram[(chunk << CHUNK_SHIFT) >> 1];
+			const uint32_t* src = (const uint32_t*)&r->d.vram[(chunk << CHUNK_SHIFT) >> 1];
 			uint32_t h = r->head;
 			r->ring[h & RING_MASK] = CMD(CMD_VRAM, chunk);
 			++h;
@@ -265,7 +264,7 @@ static bool _startWorker(void) {
 }
 
 static void GBAVideoThreadRendererInit(struct GBAVideoRenderer* renderer) {
-	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*) renderer;
+	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*)renderer;
 	// Create got the buffers and the worker; only a re-init after deinit allocates here.
 	if (!r->ring && !_allocBuffers(r)) {
 		abort();
@@ -281,14 +280,14 @@ static void GBAVideoThreadRendererInit(struct GBAVideoRenderer* renderer) {
 }
 
 static void GBAVideoThreadRendererReset(struct GBAVideoRenderer* renderer) {
-	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*) renderer;
+	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*)renderer;
 	_sync(r);
 	_copyAll(r);
 	r->backend->reset(r->backend);
 }
 
 static void GBAVideoThreadRendererDeinit(struct GBAVideoRenderer* renderer) {
-	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*) renderer;
+	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*)renderer;
 	_sync(r);
 	r->backend->deinit(r->backend);
 	if (s_active == r) {
@@ -303,18 +302,18 @@ static void GBAVideoThreadRendererDeinit(struct GBAVideoRenderer* renderer) {
 }
 
 static uint32_t GBAVideoThreadRendererId(const struct GBAVideoRenderer* renderer) {
-	const struct GBAVideoThreadRenderer* r = (const struct GBAVideoThreadRenderer*) renderer;
+	const struct GBAVideoThreadRenderer* r = (const struct GBAVideoThreadRenderer*)renderer;
 	return r->backend->rendererId(r->backend);
 }
 
 static bool GBAVideoThreadRendererLoadState(struct GBAVideoRenderer* renderer, const void* state, size_t size) {
-	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*) renderer;
+	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*)renderer;
 	_sync(r);
 	return r->backend->loadState(r->backend, state, size);
 }
 
 static void GBAVideoThreadRendererSaveState(struct GBAVideoRenderer* renderer, void** state, size_t* size) {
-	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*) renderer;
+	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*)renderer;
 	_sync(r);
 	r->backend->saveState(r->backend, state, size);
 }
@@ -323,44 +322,36 @@ static void GBAVideoThreadRendererSaveState(struct GBAVideoRenderer* renderer, v
 // out here because the emulator needs it at once.
 static uint16_t _maskRegister(uint32_t address, uint16_t value) {
 	switch (address) {
-	case GBA_REG_DISPCNT:
-		return value & 0xFFF7;
-	case GBA_REG_BG0CNT:
-	case GBA_REG_BG1CNT:
-		return value & 0xDFFF;
-	case GBA_REG_BG0HOFS:
-	case GBA_REG_BG0VOFS:
-	case GBA_REG_BG1HOFS:
-	case GBA_REG_BG1VOFS:
-	case GBA_REG_BG2HOFS:
-	case GBA_REG_BG2VOFS:
-	case GBA_REG_BG3HOFS:
-	case GBA_REG_BG3VOFS:
-		return value & 0x01FF;
-	case GBA_REG_BLDCNT:
-		return value & 0x3FFF;
-	case GBA_REG_BLDALPHA:
-		return value & 0x1F1F;
-	case GBA_REG_BLDY:
-		value &= 0x1F;
-		return value > 0x10 ? 0x10 : value;
-	case GBA_REG_WININ:
-	case GBA_REG_WINOUT:
-		return value & 0x3F3F;
-	default:
-		return value;
+		case GBA_REG_DISPCNT: return value & 0xFFF7;
+		case GBA_REG_BG0CNT:
+		case GBA_REG_BG1CNT: return value & 0xDFFF;
+		case GBA_REG_BG0HOFS:
+		case GBA_REG_BG0VOFS:
+		case GBA_REG_BG1HOFS:
+		case GBA_REG_BG1VOFS:
+		case GBA_REG_BG2HOFS:
+		case GBA_REG_BG2VOFS:
+		case GBA_REG_BG3HOFS:
+		case GBA_REG_BG3VOFS: return value & 0x01FF;
+		case GBA_REG_BLDCNT: return value & 0x3FFF;
+		case GBA_REG_BLDALPHA: return value & 0x1F1F;
+		case GBA_REG_BLDY: value &= 0x1F; return value > 0x10 ? 0x10 : value;
+		case GBA_REG_WININ:
+		case GBA_REG_WINOUT: return value & 0x3F3F;
+		default: return value;
 	}
 }
 
-static uint16_t GBAVideoThreadRendererWriteVideoRegister(struct GBAVideoRenderer* renderer, uint32_t address, uint16_t value) {
-	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*) renderer;
+static uint16_t GBAVideoThreadRendererWriteVideoRegister(struct GBAVideoRenderer* renderer, uint32_t address,
+                                                         uint16_t value) {
+	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*)renderer;
 	value = _maskRegister(address, value);
 	_push2(r, CMD(CMD_REGISTER, address), value);
 	return value;
 }
 
 static void GBAVideoThreadRendererWriteVRAM(struct GBAVideoRenderer* renderer, uint32_t address) {
-	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*) renderer;
+	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*)renderer;
 	unsigned chunk = (address & 0x1FFFF) >> CHUNK_SHIFT;
 	if (chunk < CHUNKS) {
 		r->dirty[chunk >> 5] |= 1u << (chunk & 31);
@@ -369,17 +360,17 @@ static void GBAVideoThreadRendererWriteVRAM(struct GBAVideoRenderer* renderer, u
 }
 
 static void GBAVideoThreadRendererWritePalette(struct GBAVideoRenderer* renderer, uint32_t address, uint16_t value) {
-	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*) renderer;
+	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*)renderer;
 	_push2(r, CMD(CMD_PALETTE, address), value);
 }
 
 static void GBAVideoThreadRendererWriteOAM(struct GBAVideoRenderer* renderer, uint32_t oam) {
-	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*) renderer;
+	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*)renderer;
 	_push2(r, CMD(CMD_OAM, oam), r->d.oam->raw[oam]);
 }
 
 MGBA_HOT_HIGH static void GBAVideoThreadRendererDrawScanline(struct GBAVideoRenderer* renderer, int y) {
-	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*) renderer;
+	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*)renderer;
 	if (r->anyDirty) {
 		_flushVRAM(r);
 	}
@@ -390,7 +381,7 @@ MGBA_HOT_HIGH static void GBAVideoThreadRendererDrawScanline(struct GBAVideoRend
 }
 
 static void GBAVideoThreadRendererFinishFrame(struct GBAVideoRenderer* renderer) {
-	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*) renderer;
+	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*)renderer;
 	_reserve(r, 1);
 	r->ring[r->head & RING_MASK] = CMD(CMD_FINISH, 0);
 	++r->head;
@@ -407,13 +398,13 @@ static void GBAVideoThreadRendererFinishFrame(struct GBAVideoRenderer* renderer)
 }
 
 static void GBAVideoThreadRendererGetPixels(struct GBAVideoRenderer* renderer, size_t* stride, const void** pixels) {
-	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*) renderer;
+	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*)renderer;
 	_sync(r);
 	r->backend->getPixels(r->backend, stride, pixels);
 }
 
 static void GBAVideoThreadRendererPutPixels(struct GBAVideoRenderer* renderer, size_t stride, const void* pixels) {
-	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*) renderer;
+	struct GBAVideoThreadRenderer* r = (struct GBAVideoThreadRenderer*)renderer;
 	_sync(r);
 	r->backend->putPixels(r->backend, stride, pixels);
 }

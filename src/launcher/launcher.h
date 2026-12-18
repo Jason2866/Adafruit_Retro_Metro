@@ -28,43 +28,43 @@
 
 #include "catalog/rm_catalog.h"
 
-#define LAUNCHER_WIDTH  1280
+#define LAUNCHER_WIDTH 1280
 #define LAUNCHER_HEIGHT 720
 
 // Buttons, by position (SNES layout): A = right face button, B = bottom.
 enum {
-  LAUNCHER_UP = 1u << 0,
-  LAUNCHER_DOWN = 1u << 1,
-  LAUNCHER_LEFT = 1u << 2,
-  LAUNCHER_RIGHT = 1u << 3,
-  LAUNCHER_A = 1u << 4,       // open / play
-  LAUNCHER_B = 1u << 5,       // back
-  LAUNCHER_L = 1u << 6,       // page up
-  LAUNCHER_R = 1u << 7,       // page down
-  LAUNCHER_START = 1u << 8,   // main menu
-  LAUNCHER_SELECT = 1u << 9,
-  LAUNCHER_X = 1u << 10,      // games only (SNES)
-  LAUNCHER_Y = 1u << 11,
-  LAUNCHER_HOME = 1u << 12,   // a controller's Home/Guide: back to the systems view
+	LAUNCHER_UP = 1u << 0,
+	LAUNCHER_DOWN = 1u << 1,
+	LAUNCHER_LEFT = 1u << 2,
+	LAUNCHER_RIGHT = 1u << 3,
+	LAUNCHER_A = 1u << 4,       // open / play
+	LAUNCHER_B = 1u << 5,       // back
+	LAUNCHER_L = 1u << 6,       // page up
+	LAUNCHER_R = 1u << 7,       // page down
+	LAUNCHER_START = 1u << 8,   // main menu
+	LAUNCHER_SELECT = 1u << 9,
+	LAUNCHER_X = 1u << 10,      // games only (SNES)
+	LAUNCHER_Y = 1u << 11,
+	LAUNCHER_HOME = 1u << 12,   // a controller's Home/Guide: back to the systems view
 };
 
 // What the launcher needs from the board (or the computer preview). Any
 // callback may be NULL.
 typedef struct {
-  // The player picked a game. The launcher stays on screen; call
-  // launcher_message() to report, or hide LVGL and run the emulator.
-  void (*play)(const rm_system_t *sys, const rm_entry_t *game, void *ctx);
-  // A menu action ("restart", "rescan", ...). Return
-  // false if this device can't do it; the launcher then explains why.
-  // Runs after input handling, so it may call launcher_reload().
-  bool (*action)(const char *id, void *ctx);
-  // Text for an info row ("pad.1", "net.ip", "storage", "version", ...).
-  // Return false to show "-".
-  bool (*info)(const char *id, char *out, size_t cap, void *ctx);
-  // A setting changed in the menu (already stored; the launcher saves the
-  // file shortly after). For hardware ones: volume, brightness.
-  void (*setting_changed)(const char *key, int value, void *ctx);
-  void *ctx;
+	// The player picked a game. The launcher stays on screen; call
+	// launcher_message() to report, or hide LVGL and run the emulator.
+	void (*play)(const rm_system_t* sys, const rm_entry_t* game, void* ctx);
+	// A menu action ("restart", "rescan", ...). Return
+	// false if this device can't do it; the launcher then explains why.
+	// Runs after input handling, so it may call launcher_reload().
+	bool (*action)(const char* id, void* ctx);
+	// Text for an info row ("pad.1", "net.ip", "storage", "version", ...).
+	// Return false to show "-".
+	bool (*info)(const char* id, char* out, size_t cap, void* ctx);
+	// A setting changed in the menu (already stored; the launcher saves the
+	// file shortly after). For hardware ones: volume, brightness.
+	void (*setting_changed)(const char* key, int value, void* ctx);
+	void* ctx;
 } launcher_platform_t;
 
 // Draw a theme's parallax panorama as one flattened, pre-scaled picture
@@ -82,24 +82,24 @@ void launcher_set_jpeg(bool on);
 void launcher_set_splash_sound_delay(uint32_t ms);
 // A setting this device can't use right now: its row shows grayed out, with
 // `why` in place of its value, and can't be changed. NULL `why` makes it usable again.
-void launcher_set_unavailable(const char *setting_id, const char *why);
+void launcher_set_unavailable(const char* setting_id, const char* why);
 // While a game runs: the flat panorama's block, lent to the game (NULL and
 // *size 0 if there's none); launcher_restore_memory() reads the pictures
 // back into it from the card once the game has let it go.
-void *launcher_release_memory(size_t *size);
+void* launcher_release_memory(size_t* size);
 void launcher_restore_memory(void);
 
 // Builds the screen. `art_prefix` turns a card path into an LVGL image
 // source, e.g. "A:" for the stdio file driver ("A:/sdcard/roms/...").
 // Load settings (rm_settings_load) first. `platform` is copied.
-void launcher_create(const char *art_prefix, const launcher_platform_t *platform);
+void launcher_create(const char* art_prefix, const launcher_platform_t* platform);
 
 // Startup splash, before the (slow) catalog scan: the selected theme's
 // splash (splash/frame_<n>.png or splash.png) or a built-in one. Load themes
 // and settings first; keep running lv_timer_handler() while scanning;
 // launcher_create() replaces it. A status line shows `text`.
-void launcher_splash(const char *art_prefix);
-void launcher_splash_status(const char *text);
+void launcher_splash(const char* art_prefix);
+void launcher_splash_status(const char* text);
 bool launcher_splash_ready(void);  // the theme's minimum splash time has passed
 
 // Box art cache (launcher_art.h): after the catalog scan, while the splash
@@ -107,7 +107,7 @@ bool launcher_splash_ready(void);  // the theme's minimum splash time has passed
 // lists the pictures; each step() converts one that isn't cached yet (status
 // on the splash) and returns true while there's more. The launcher shows
 // cached pictures from then on; uncached ones still show, slower.
-void launcher_art_begin(const char *card_root);
+void launcher_art_begin(const char* card_root);
 bool launcher_art_step(void);
 size_t launcher_art_built(void);  // pictures converted by the steps so far
 
@@ -115,14 +115,14 @@ size_t launcher_art_built(void);  // pictures converted by the steps so far
 // converted once into the art cache (1280x720 RGB565, flattened over
 // black; slow the first time), then read. A malloc'd LAUNCHER_WIDTH x
 // LAUNCHER_HEIGHT picture to free(), or NULL if it can't be decoded.
-uint16_t *launcher_bezel_load(const char *png);
+uint16_t* launcher_bezel_load(const char* png);
 // The same into the caller's LAUNCHER_WIDTH x LAUNCHER_HEIGHT buffer (the
 // board keeps one for every game, so PSRAM doesn't fragment). 1: loaded;
 // 0: not prepared, and couldn't be converted here (the board hasn't the
 // memory: launcher_host <card> --prepare on a computer); -1: couldn't read.
-int launcher_bezel_load_into(const char *png, uint16_t *dst);
+int launcher_bezel_load_into(const char* png, uint16_t* dst);
 // The prepared file that bezel is (or would be) read from, for messages.
-void launcher_bezel_cache_file(const char *png, char *out, size_t cap);
+void launcher_bezel_cache_file(const char* png, char* out, size_t cap);
 
 // In-game menu, over the paused game (on LVGL's top layer): Resume, Save
 // state, Load state, State slot, Reset, this system's video settings, Quit.
@@ -131,7 +131,7 @@ void launcher_bezel_cache_file(const char *png, char *out, size_t cap);
 // setting; slot info comes from platform.info "game.slot.info"). B, START or
 // SELECT close it; the platform resumes when launcher_game_menu_is_open()
 // turns false. `title` is the game's name.
-void launcher_game_menu(const char *title);
+void launcher_game_menu(const char* title);
 bool launcher_game_menu_is_open(void);
 void launcher_game_menu_close(void);
 
@@ -148,6 +148,6 @@ void launcher_rescan_prepare(void);
 void launcher_input(uint32_t held, uint32_t now_ms);
 
 // A modal box over the launcher; A or B closes it.
-void launcher_message(const char *title, const char *body);
+void launcher_message(const char* title, const char* body);
 
 #endif  // RM_LAUNCHER_H

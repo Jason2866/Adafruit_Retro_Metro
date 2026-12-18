@@ -34,16 +34,15 @@ void mAudioBufferClear(struct mAudioBuffer* buffer) {
 
 int16_t mAudioBufferPeek(const struct mAudioBuffer* buffer, unsigned channel, size_t offset) {
 	int16_t sample;
-	if (!mCircleBufferDump(&buffer->data, &sample, sizeof(int16_t), (offset * buffer->channels + channel) * sizeof(int16_t))) {
+	if (!mCircleBufferDump(&buffer->data, &sample, sizeof(int16_t),
+	                       (offset * buffer->channels + channel) * sizeof(int16_t))) {
 		return 0;
 	}
 	return sample;
 }
 
 size_t mAudioBufferDump(const struct mAudioBuffer* buffer, int16_t* samples, size_t count, size_t offset) {
-	return mCircleBufferDump(&buffer->data,
-	                         samples,
-	                         count * buffer->channels * sizeof(int16_t),
+	return mCircleBufferDump(&buffer->data, samples, count * buffer->channels * sizeof(int16_t),
 	                         offset * buffer->channels * sizeof(int16_t)) /
 	       (buffer->channels * sizeof(int16_t));
 }

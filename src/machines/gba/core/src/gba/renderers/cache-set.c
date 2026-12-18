@@ -11,7 +11,7 @@
 #include <mgba/internal/gba/video.h>
 
 #if defined(__GNUC__) && !defined(__clang__)
-#pragma GCC optimize ("O3")
+#pragma GCC optimize("O3")
 #endif
 
 void GBAVideoCacheInit(struct mCacheSet* cache) {
@@ -76,7 +76,7 @@ void GBAVideoCacheAssociate(struct mCacheSet* cache, struct GBAVideo* video) {
 }
 
 static void mapParser0(struct mMapCache* cache, struct mMapCacheEntry* entry, void* vram) {
-	uint16_t map = *(uint16_t*) vram;
+	uint16_t map = *(uint16_t*)vram;
 	entry->tileId = GBA_TEXT_MAP_TILE(map);
 	entry->flags = mMapCacheEntryFlagsSetHMirror(entry->flags, !!GBA_TEXT_MAP_HFLIP(map));
 	entry->flags = mMapCacheEntryFlagsSetVMirror(entry->flags, !!GBA_TEXT_MAP_VFLIP(map));
@@ -89,7 +89,7 @@ static void mapParser0(struct mMapCache* cache, struct mMapCacheEntry* entry, vo
 
 static void mapParser2(struct mMapCache* cache, struct mMapCacheEntry* entry, void* vram) {
 	UNUSED(cache);
-	entry->tileId = *(uint8_t*) vram;
+	entry->tileId = *(uint8_t*)vram;
 	entry->flags = mMapCacheEntryFlagsClearHMirror(entry->flags);
 	entry->flags = mMapCacheEntryFlagsClearVMirror(entry->flags);
 	entry->flags = mMapCacheEntryFlagsClearPaletteId(entry->flags);
@@ -99,65 +99,71 @@ static void GBAVideoCacheWriteDISPCNT(struct mCacheSet* cache, uint16_t value) {
 	mBitmapCacheSetGetPointer(&cache->bitmaps, 1)->buffer = GBARegisterDISPCNTGetFrameSelect(value);
 
 	switch (GBARegisterDISPCNTGetMode(value)) {
-	case 0:
-	default:
-		mMapCacheSetGetPointer(&cache->maps, 0)->mapParser = mapParser0;
-		mMapCacheSetGetPointer(&cache->maps, 1)->mapParser = mapParser0;
-		mMapCacheSetGetPointer(&cache->maps, 2)->mapParser = mapParser0;
-		mMapCacheSetGetPointer(&cache->maps, 3)->mapParser = mapParser0;
+		case 0:
+		default:
+			mMapCacheSetGetPointer(&cache->maps, 0)->mapParser = mapParser0;
+			mMapCacheSetGetPointer(&cache->maps, 1)->mapParser = mapParser0;
+			mMapCacheSetGetPointer(&cache->maps, 2)->mapParser = mapParser0;
+			mMapCacheSetGetPointer(&cache->maps, 3)->mapParser = mapParser0;
 
-		mMapCacheSetGetPointer(&cache->maps, 0)->tileCache = mTileCacheSetGetPointer(&cache->tiles,
-			mMapCacheSystemInfoGetPaletteBPP(mMapCacheSetGetPointer(&cache->maps, 0)->sysConfig) == 3);
-		mMapCacheSetGetPointer(&cache->maps, 1)->tileCache = mTileCacheSetGetPointer(&cache->tiles,
-			mMapCacheSystemInfoGetPaletteBPP(mMapCacheSetGetPointer(&cache->maps, 1)->sysConfig) == 3);
-		mMapCacheSetGetPointer(&cache->maps, 2)->tileCache = mTileCacheSetGetPointer(&cache->tiles,
-			mMapCacheSystemInfoGetPaletteBPP(mMapCacheSetGetPointer(&cache->maps, 2)->sysConfig) == 3);
-		mMapCacheSetGetPointer(&cache->maps, 3)->tileCache = mTileCacheSetGetPointer(&cache->tiles,
-			mMapCacheSystemInfoGetPaletteBPP(mMapCacheSetGetPointer(&cache->maps, 3)->sysConfig) == 3);
-		break;
-	case 1:
-	case 2:
-		mMapCacheSetGetPointer(&cache->maps, 0)->mapParser = mapParser0;
-		mMapCacheSetGetPointer(&cache->maps, 1)->mapParser = mapParser0;
-		mMapCacheSetGetPointer(&cache->maps, 2)->mapParser = mapParser2;
-		mMapCacheSetGetPointer(&cache->maps, 3)->mapParser = mapParser2;
+			mMapCacheSetGetPointer(&cache->maps, 0)->tileCache = mTileCacheSetGetPointer(
+				&cache->tiles,
+				mMapCacheSystemInfoGetPaletteBPP(mMapCacheSetGetPointer(&cache->maps, 0)->sysConfig) == 3);
+			mMapCacheSetGetPointer(&cache->maps, 1)->tileCache = mTileCacheSetGetPointer(
+				&cache->tiles,
+				mMapCacheSystemInfoGetPaletteBPP(mMapCacheSetGetPointer(&cache->maps, 1)->sysConfig) == 3);
+			mMapCacheSetGetPointer(&cache->maps, 2)->tileCache = mTileCacheSetGetPointer(
+				&cache->tiles,
+				mMapCacheSystemInfoGetPaletteBPP(mMapCacheSetGetPointer(&cache->maps, 2)->sysConfig) == 3);
+			mMapCacheSetGetPointer(&cache->maps, 3)->tileCache = mTileCacheSetGetPointer(
+				&cache->tiles,
+				mMapCacheSystemInfoGetPaletteBPP(mMapCacheSetGetPointer(&cache->maps, 3)->sysConfig) == 3);
+			break;
+		case 1:
+		case 2:
+			mMapCacheSetGetPointer(&cache->maps, 0)->mapParser = mapParser0;
+			mMapCacheSetGetPointer(&cache->maps, 1)->mapParser = mapParser0;
+			mMapCacheSetGetPointer(&cache->maps, 2)->mapParser = mapParser2;
+			mMapCacheSetGetPointer(&cache->maps, 3)->mapParser = mapParser2;
 
-		mMapCacheSetGetPointer(&cache->maps, 0)->tileCache = mTileCacheSetGetPointer(&cache->tiles,
-			mMapCacheSystemInfoGetPaletteBPP(mMapCacheSetGetPointer(&cache->maps, 0)->sysConfig) == 3);
-		mMapCacheSetGetPointer(&cache->maps, 1)->tileCache = mTileCacheSetGetPointer(&cache->tiles,
-			mMapCacheSystemInfoGetPaletteBPP(mMapCacheSetGetPointer(&cache->maps, 1)->sysConfig) == 3);
+			mMapCacheSetGetPointer(&cache->maps, 0)->tileCache = mTileCacheSetGetPointer(
+				&cache->tiles,
+				mMapCacheSystemInfoGetPaletteBPP(mMapCacheSetGetPointer(&cache->maps, 0)->sysConfig) == 3);
+			mMapCacheSetGetPointer(&cache->maps, 1)->tileCache = mTileCacheSetGetPointer(
+				&cache->tiles,
+				mMapCacheSystemInfoGetPaletteBPP(mMapCacheSetGetPointer(&cache->maps, 1)->sysConfig) == 3);
 
-		mMapCacheSetGetPointer(&cache->maps, 2)->tileCache = mTileCacheSetGetPointer(&cache->tiles, 1);
-		mMapCacheSetGetPointer(&cache->maps, 3)->tileCache = mTileCacheSetGetPointer(&cache->tiles, 1);
-		break;
+			mMapCacheSetGetPointer(&cache->maps, 2)->tileCache = mTileCacheSetGetPointer(&cache->tiles, 1);
+			mMapCacheSetGetPointer(&cache->maps, 3)->tileCache = mTileCacheSetGetPointer(&cache->tiles, 1);
+			break;
 	}
 
 	mBitmapCacheSystemInfo bitConfig;
 	switch (GBARegisterDISPCNTGetMode(value)) {
-	case 3:
-		bitConfig = mBitmapCacheSystemInfoSetEntryBPP(0, 4);
-		bitConfig = mBitmapCacheSystemInfoClearUsesPalette(bitConfig);
-		bitConfig = mBitmapCacheSystemInfoSetHeight(bitConfig, 160);
-		bitConfig = mBitmapCacheSystemInfoSetWidth(bitConfig, 240);
-		bitConfig = mBitmapCacheSystemInfoSetBuffers(bitConfig, 1);
-		mBitmapCacheConfigureSystem(mBitmapCacheSetGetPointer(&cache->bitmaps, 0), bitConfig);
-		mBitmapCacheSetGetPointer(&cache->bitmaps, 0)->buffer = 0;
-		break;
-	case 5:
-		bitConfig = mBitmapCacheSystemInfoSetEntryBPP(0, 4);
-		bitConfig = mBitmapCacheSystemInfoClearUsesPalette(bitConfig);
-		bitConfig = mBitmapCacheSystemInfoSetHeight(bitConfig, 128);
-		bitConfig = mBitmapCacheSystemInfoSetWidth(bitConfig, 160);
-		bitConfig = mBitmapCacheSystemInfoSetBuffers(bitConfig, 2);
-		mBitmapCacheConfigureSystem(mBitmapCacheSetGetPointer(&cache->bitmaps, 0), bitConfig);
-		mBitmapCacheSetGetPointer(&cache->bitmaps, 0)->buffer = GBARegisterDISPCNTGetFrameSelect(value);
-		break;
+		case 3:
+			bitConfig = mBitmapCacheSystemInfoSetEntryBPP(0, 4);
+			bitConfig = mBitmapCacheSystemInfoClearUsesPalette(bitConfig);
+			bitConfig = mBitmapCacheSystemInfoSetHeight(bitConfig, 160);
+			bitConfig = mBitmapCacheSystemInfoSetWidth(bitConfig, 240);
+			bitConfig = mBitmapCacheSystemInfoSetBuffers(bitConfig, 1);
+			mBitmapCacheConfigureSystem(mBitmapCacheSetGetPointer(&cache->bitmaps, 0), bitConfig);
+			mBitmapCacheSetGetPointer(&cache->bitmaps, 0)->buffer = 0;
+			break;
+		case 5:
+			bitConfig = mBitmapCacheSystemInfoSetEntryBPP(0, 4);
+			bitConfig = mBitmapCacheSystemInfoClearUsesPalette(bitConfig);
+			bitConfig = mBitmapCacheSystemInfoSetHeight(bitConfig, 128);
+			bitConfig = mBitmapCacheSystemInfoSetWidth(bitConfig, 160);
+			bitConfig = mBitmapCacheSystemInfoSetBuffers(bitConfig, 2);
+			mBitmapCacheConfigureSystem(mBitmapCacheSetGetPointer(&cache->bitmaps, 0), bitConfig);
+			mBitmapCacheSetGetPointer(&cache->bitmaps, 0)->buffer = GBARegisterDISPCNTGetFrameSelect(value);
+			break;
 	}
 }
 
 static void GBAVideoCacheWriteBGCNT(struct mCacheSet* cache, size_t bg, uint16_t value) {
 	struct mMapCache* map = mMapCacheSetGetPointer(&cache->maps, bg);
-	map->context = (void*) (uintptr_t) value;
+	map->context = (void*)(uintptr_t)value;
 
 	int tileStart = GBARegisterBGCNTGetCharBase(value) * 256;
 	bool p = GBARegisterBGCNTGet256Color(value);
@@ -199,25 +205,16 @@ static void GBAVideoCacheWriteBGCNT(struct mCacheSet* cache, size_t bg, uint16_t
 
 void GBAVideoCacheWriteVideoRegister(struct mCacheSet* cache, uint32_t address, uint16_t value) {
 	switch (address) {
-	case GBA_REG_DISPCNT:
-		GBAVideoCacheWriteDISPCNT(cache, value);
-		GBAVideoCacheWriteBGCNT(cache, 0, (uintptr_t) mMapCacheSetGetPointer(&cache->maps, 0)->context);
-		GBAVideoCacheWriteBGCNT(cache, 1, (uintptr_t) mMapCacheSetGetPointer(&cache->maps, 1)->context);
-		GBAVideoCacheWriteBGCNT(cache, 2, (uintptr_t) mMapCacheSetGetPointer(&cache->maps, 2)->context);
-		GBAVideoCacheWriteBGCNT(cache, 3, (uintptr_t) mMapCacheSetGetPointer(&cache->maps, 3)->context);
-		break;
-	case GBA_REG_BG0CNT:
-		GBAVideoCacheWriteBGCNT(cache, 0, value);
-		break;
-	case GBA_REG_BG1CNT:
-		GBAVideoCacheWriteBGCNT(cache, 1, value);
-		break;
-	case GBA_REG_BG2CNT:
-		GBAVideoCacheWriteBGCNT(cache, 2, value);
-		break;
-	case GBA_REG_BG3CNT:
-		GBAVideoCacheWriteBGCNT(cache, 3, value);
-		break;
-
+		case GBA_REG_DISPCNT:
+			GBAVideoCacheWriteDISPCNT(cache, value);
+			GBAVideoCacheWriteBGCNT(cache, 0, (uintptr_t)mMapCacheSetGetPointer(&cache->maps, 0)->context);
+			GBAVideoCacheWriteBGCNT(cache, 1, (uintptr_t)mMapCacheSetGetPointer(&cache->maps, 1)->context);
+			GBAVideoCacheWriteBGCNT(cache, 2, (uintptr_t)mMapCacheSetGetPointer(&cache->maps, 2)->context);
+			GBAVideoCacheWriteBGCNT(cache, 3, (uintptr_t)mMapCacheSetGetPointer(&cache->maps, 3)->context);
+			break;
+		case GBA_REG_BG0CNT: GBAVideoCacheWriteBGCNT(cache, 0, value); break;
+		case GBA_REG_BG1CNT: GBAVideoCacheWriteBGCNT(cache, 1, value); break;
+		case GBA_REG_BG2CNT: GBAVideoCacheWriteBGCNT(cache, 2, value); break;
+		case GBA_REG_BG3CNT: GBAVideoCacheWriteBGCNT(cache, 3, value); break;
 	}
 }

@@ -17,42 +17,42 @@
 extern "C" {
 #endif
 
-                               /* Compilation options:       */
+/* Compilation options:       */
 /* #define DEBUG */            /* Compile debugging version  */
 #define LSB_FIRST              /* Compile for low-endian CPU */
 /* #define MSB_FIRST */        /* Compile for hi-endian CPU  */
 #define EXECZ80
 
-                               /* LoopZ80() may return:      */
-#define INT_RST00   0x00C7     /* RST 00h                    */
-#define INT_RST08   0x00CF     /* RST 08h                    */
-#define INT_RST10   0x00D7     /* RST 10h                    */
-#define INT_RST18   0x00DF     /* RST 18h                    */
-#define INT_RST20   0x00E7     /* RST 20h                    */
-#define INT_RST28   0x00EF     /* RST 28h                    */
-#define INT_RST30   0x00F7     /* RST 30h                    */
-#define INT_RST38   0x00FF     /* RST 38h                    */
-#define INT_IRQ     INT_RST38  /* Default IRQ opcode is FFh  */
-#define INT_NMI     0xFFFD     /* Non-maskable interrupt     */
-#define INT_NONE    0xFFFF     /* No interrupt required      */
-#define INT_QUIT    0xFFFE     /* Exit the emulation         */
+/* LoopZ80() may return:      */
+#define INT_RST00 0x00C7     /* RST 00h                    */
+#define INT_RST08 0x00CF     /* RST 08h                    */
+#define INT_RST10 0x00D7     /* RST 10h                    */
+#define INT_RST18 0x00DF     /* RST 18h                    */
+#define INT_RST20 0x00E7     /* RST 20h                    */
+#define INT_RST28 0x00EF     /* RST 28h                    */
+#define INT_RST30 0x00F7     /* RST 30h                    */
+#define INT_RST38 0x00FF     /* RST 38h                    */
+#define INT_IRQ INT_RST38  /* Default IRQ opcode is FFh  */
+#define INT_NMI 0xFFFD     /* Non-maskable interrupt     */
+#define INT_NONE 0xFFFF     /* No interrupt required      */
+#define INT_QUIT 0xFFFE     /* Exit the emulation         */
 
-                               /* Bits in Z80 F register:    */
-#define S_FLAG      0x80       /* 1: Result negative         */
-#define Z_FLAG      0x40       /* 1: Result is zero          */
-#define H_FLAG      0x10       /* 1: Halfcarry/Halfborrow    */
-#define P_FLAG      0x04       /* 1: Result is even          */
-#define V_FLAG      0x04       /* 1: Overflow occured        */
-#define N_FLAG      0x02       /* 1: Subtraction occured     */
-#define C_FLAG      0x01       /* 1: Carry/Borrow occured    */
+							   /* Bits in Z80 F register:    */
+#define S_FLAG 0x80       /* 1: Result negative         */
+#define Z_FLAG 0x40       /* 1: Result is zero          */
+#define H_FLAG 0x10       /* 1: Halfcarry/Halfborrow    */
+#define P_FLAG 0x04       /* 1: Result is even          */
+#define V_FLAG 0x04       /* 1: Overflow occured        */
+#define N_FLAG 0x02       /* 1: Subtraction occured     */
+#define C_FLAG 0x01       /* 1: Carry/Borrow occured    */
 
-                               /* Bits in IFF flip-flops:    */
-#define IFF_1       0x01       /* IFF1 flip-flop             */
-#define IFF_IM1     0x02       /* 1: IM1 mode                */
-#define IFF_IM2     0x04       /* 1: IM2 mode                */
-#define IFF_2       0x08       /* IFF2 flip-flop             */
-#define IFF_EI      0x20       /* 1: EI pending              */
-#define IFF_HALT    0x80       /* 1: CPU HALTed              */
+							   /* Bits in IFF flip-flops:    */
+#define IFF_1 0x01       /* IFF1 flip-flop             */
+#define IFF_IM1 0x02       /* 1: IM1 mode                */
+#define IFF_IM2 0x04       /* 1: IM2 mode                */
+#define IFF_2 0x08       /* IFF2 flip-flop             */
+#define IFF_EI 0x20       /* 1: EI pending              */
+#define IFF_HALT 0x80       /* 1: CPU HALTed              */
 
 /** Simple Datatypes *****************************************/
 /** NOTICE: sizeof(byte)=1 and sizeof(word)=2               **/
@@ -71,33 +71,35 @@ typedef signed char offset;
 /** NOTICE: #define LSB_FIRST for machines where least      **/
 /**         signifcant byte goes first.                     **/
 /*************************************************************/
-typedef union
-{
+typedef union {
 #ifdef LSB_FIRST
-  struct { byte l,h; } B;
+	struct {
+		byte l, h;
+	} B;
 #else
-  struct { byte h,l; } B;
+	struct {
+		byte h, l;
+	} B;
 #endif
-  word W;
+	word W;
 } pair;
 
-typedef struct
-{
-  pair AF,BC,DE,HL,IX,IY,PC,SP;       /* Main registers      */
-  pair AF1,BC1,DE1,HL1;               /* Shadow registers    */
-  byte IFF,I;                         /* Interrupt registers */
-  byte R;                             /* Refresh register    */
+typedef struct {
+	pair AF, BC, DE, HL, IX, IY, PC, SP;       /* Main registers      */
+	pair AF1, BC1, DE1, HL1;               /* Shadow registers    */
+	byte IFF, I;                         /* Interrupt registers */
+	byte R;                             /* Refresh register    */
 
-  int IPeriod,ICount; /* Set IPeriod to number of CPU cycles */
-  int RunCycles;      /* Number of cycle to run              */
-                      /* between calls to LoopZ80()          */
-  int IBackup;        /* Private, don't touch                */
-  word IRequest;      /* Set to address of pending IRQ       */
-  byte IAutoReset;    /* Set to 1 to autom. reset IRequest   */
-  byte TrapBadOps;    /* Set to 1 to warn of illegal opcodes */
-  word Trap;          /* Set Trap to address to trace from   */
-  byte Trace;         /* Set Trace=1 to start tracing        */
-  void *User;         /* Arbitrary user data (ID,RAM*,etc.)  */
+	int IPeriod, ICount; /* Set IPeriod to number of CPU cycles */
+	int RunCycles;      /* Number of cycle to run              */
+					  /* between calls to LoopZ80()          */
+	int IBackup;        /* Private, don't touch                */
+	word IRequest;      /* Set to address of pending IRQ       */
+	byte IAutoReset;    /* Set to 1 to autom. reset IRequest   */
+	byte TrapBadOps;    /* Set to 1 to warn of illegal opcodes */
+	word Trap;          /* Set Trap to address to trace from   */
+	byte Trace;         /* Set Trace=1 to start tracing        */
+	void* User;         /* Arbitrary user data (ID,RAM*,etc.)  */
 } Z80;
 
 /** ResetZ80() ***********************************************/
@@ -105,7 +107,7 @@ typedef struct
 /** starting execution with RunZ80(). It sets registers to  **/
 /** their initial values.                                   **/
 /*************************************************************/
-void ResetZ80(register Z80 *R);
+void ResetZ80(register Z80* R);
 
 /** ExecZ80() ************************************************/
 /** This function will execute given number of Z80 cycles.  **/
@@ -113,14 +115,14 @@ void ResetZ80(register Z80 *R);
 /** negative, and current register values in R.             **/
 /*************************************************************/
 #ifdef EXECZ80
-int ExecZ80(register Z80 *R,register int RunCycles);
-int GetRunCyclesZ80(register Z80 *R);
+int ExecZ80(register Z80* R, register int RunCycles);
+int GetRunCyclesZ80(register Z80* R);
 #endif
 
 /** IntZ80() *************************************************/
 /** This function will generate interrupt of given vector.  **/
 /*************************************************************/
-void IntZ80(register Z80 *R,register word Vector);
+void IntZ80(register Z80* R, register word Vector);
 
 /** RunZ80() *************************************************/
 /** This function will run Z80 code until an LoopZ80() call **/
@@ -128,15 +130,15 @@ void IntZ80(register Z80 *R,register word Vector);
 /** emulation stopped, and current register values in R.    **/
 /*************************************************************/
 #ifndef EXECZ80
-word RunZ80(register Z80 *R);
+word RunZ80(register Z80* R);
 #endif
 
 /** RdZ80()/WrZ80() ******************************************/
 /** These functions are called when access to RAM occurs.   **/
 /** They allow to control memory access.                    **/
 /************************************ TO BE WRITTEN BY USER **/
-void WrZ80(register word Addr,register byte Value);
-void WrZ80byM68k(register word Addr,register byte Value);
+void WrZ80(register word Addr, register byte Value);
+void WrZ80byM68k(register word Addr, register byte Value);
 byte RdZ80(register word Addr);
 
 /** InZ80()/OutZ80() *****************************************/
@@ -144,7 +146,7 @@ byte RdZ80(register word Addr);
 /** I/O ports. There can be 65536 I/O ports, but only first **/
 /** 256 are usually used.                                   **/
 /************************************ TO BE WRITTEN BY USER **/
-void OutZ80(register word Port,register byte Value);
+void OutZ80(register word Port, register byte Value);
 byte InZ80(register word Port);
 
 /** PatchZ80() ***********************************************/
@@ -154,7 +156,7 @@ byte InZ80(register word Port);
 /** such as disk and tape access. Replace it with an empty  **/
 /** macro for no patching.                                  **/
 /************************************ TO BE WRITTEN BY USER **/
-void PatchZ80(register Z80 *R);
+void PatchZ80(register Z80* R);
 
 /** DebugZ80() ***********************************************/
 /** This function should exist if DEBUG is #defined. When   **/
@@ -163,7 +165,7 @@ void PatchZ80(register Z80 *R);
 /** if DebugZ80() returns 0.                                **/
 /*************************************************************/
 #ifdef DEBUG
-byte DebugZ80(register Z80 *R);
+byte DebugZ80(register Z80* R);
 #endif
 
 /** LoopZ80() ************************************************/
@@ -173,7 +175,7 @@ byte DebugZ80(register Z80 *R);
 /** (0x0038, 0x0066, etc.) or INT_NONE for no interrupt.    **/
 /** Return INT_QUIT to exit the emulation loop.             **/
 /************************************ TO BE WRITTEN BY USER **/
-word LoopZ80(register Z80 *R);
+word LoopZ80(register Z80* R);
 
 /** JumpZ80() ************************************************/
 /** Z80 emulation calls this function when it executes a    **/

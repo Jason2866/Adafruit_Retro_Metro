@@ -27,7 +27,7 @@ extern "C" {
  *      TYPEDEFS
  **********************/
 
-typedef bool (*lv_wayland_display_close_cb_t)(lv_display_t * display);
+typedef bool (*lv_wayland_display_close_cb_t)(lv_display_t* display);
 #define LV_WAYLAND_PHYSICAL_DISPLAY_ANY 0xFF
 
 /**********************
@@ -42,21 +42,21 @@ typedef bool (*lv_wayland_display_close_cb_t)(lv_display_t * display);
  * @param close_cb The callback that will be execute when the user closes the window
  * @return The LVGL display associated to the window
  */
-lv_display_t * lv_wayland_window_create(uint32_t hor_res, uint32_t ver_res, char * title,
-                                        lv_wayland_display_close_cb_t close_cb);
+lv_display_t* lv_wayland_window_create(uint32_t hor_res, uint32_t ver_res, char* title,
+                                       lv_wayland_display_close_cb_t close_cb);
 
 /**
  * Closes the window programmatically
  * @param display Reference to the LVGL display associated to the window @nullable
  */
-void lv_wayland_window_close(lv_display_t * display);
+void lv_wayland_window_close(lv_display_t* display);
 
 /**
  * Check if the window is open
  * @param display Reference to the LVGL display associated to the window
  * @return true: The window is open
  */
-bool lv_wayland_window_is_open(lv_display_t * display);
+bool lv_wayland_window_is_open(lv_display_t* display);
 
 /**
  * Assigns the window to a specific physical display
@@ -64,13 +64,13 @@ bool lv_wayland_window_is_open(lv_display_t * display);
  * @param phys_display Physical display number or LV_WAYLAND_PHYSICAL_DISPLAY_ANY
  *                     to unassign a previously set physical display
  */
-void lv_wayland_window_set_physical_display(lv_display_t * display, uint8_t phys_display);
+void lv_wayland_window_set_physical_display(lv_display_t* display, uint8_t phys_display);
 
 /**
  * Unassigns the current physical display attached to the window
  * @param display Reference to the LVGL display associated to the window
  */
-void lv_wayland_window_remove_physical_display(lv_display_t * display);
+void lv_wayland_window_remove_physical_display(lv_display_t* display);
 
 /**
  * Sets the fullscreen state of the window
@@ -81,14 +81,14 @@ void lv_wayland_window_remove_physical_display(lv_display_t * display);
  * if the compositor doesn't allow it. lv_wayland_window_is_fullscreen() can be
  * used to determine the fullscreen state of the window.
  */
-void lv_wayland_window_set_fullscreen(lv_display_t * display, bool fullscreen);
+void lv_wayland_window_set_fullscreen(lv_display_t* display, bool fullscreen);
 
 /**
  * Check if window is fullscreen
  * @param disp Reference to the LVGL display associated to the window
  * @returns the fullscreen state of the window as reported by the compositor
  */
-bool lv_wayland_window_is_fullscreen(lv_display_t * disp);
+bool lv_wayland_window_is_fullscreen(lv_display_t* disp);
 
 /**
  * Requests the window be maximized/unmaximized
@@ -99,20 +99,20 @@ bool lv_wayland_window_is_fullscreen(lv_display_t * disp);
  * if the compositor doesn't allow it. lv_wayland_window_is_maximized() can be
  * used to determine the maximized state of the window.
  */
-void lv_wayland_window_set_maximized(lv_display_t * display, bool maximize);
+void lv_wayland_window_set_maximized(lv_display_t* display, bool maximize);
 
 /**
  * Check if window is maximized
  * @param disp Reference to the LVGL display associated to the window
  * @returns the maximized state of the window as reported by the compositor
  */
-bool lv_wayland_window_is_maximized(lv_display_t * disp);
+bool lv_wayland_window_is_maximized(lv_display_t* disp);
 
 /**
  * Minimizes the window
  * @param display Reference to the LVGL display associated to the window
  */
-void lv_wayland_window_set_minimized(lv_display_t * display);
+void lv_wayland_window_set_minimized(lv_display_t* display);
 
 /**********************
  *      MACROS

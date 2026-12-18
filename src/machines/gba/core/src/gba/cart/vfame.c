@@ -12,46 +12,29 @@
 #define DIGIMON_SAPPHIRE_CHINESE_CRC32 0x793A328F
 
 static const uint8_t ADDRESS_REORDERING[][3][16] = {
-	[VFAME_STANDARD] = {
-		{ 15, 14, 9, 1, 8, 10, 7, 3, 5, 11, 4, 0, 13, 12, 2, 6 },
-		{ 15, 7, 13, 5, 11, 6, 0, 9, 12, 2, 10, 14, 3, 1, 8, 4 },
-		{ 15, 0, 3, 12, 2, 4, 14, 13, 1, 8, 6, 7, 9, 5, 11, 10 }
-	},
-	[VFAME_GEORGE] = {
-		{ 15, 7, 13, 1, 11, 10, 14, 9, 12, 2, 4, 0, 3, 5, 8, 6 },
-		{ 15, 14, 3, 12, 8, 4, 0, 13, 5, 11, 6, 7, 9, 1, 2, 10 },
-		{ 15, 0, 9, 5, 2, 6, 7, 3, 1, 8, 10, 14, 13, 12, 11, 4 }
-	},
-	[VFAME_ALTERNATE] = {
-		{ 15, 0, 13, 5, 8, 4, 7, 3, 1, 2, 10, 14, 9, 12, 11, 6 },
-		{ 15, 7, 9, 1, 2, 6, 14, 13, 12, 11, 4, 0, 3, 5, 8, 10 },
-		{ 15, 14, 3, 12, 11, 10, 0, 9, 5, 8, 6, 7, 13, 1, 2, 4 }
-	},
+	[VFAME_STANDARD] = {{15, 14, 9, 1, 8, 10, 7, 3, 5, 11, 4, 0, 13, 12, 2, 6},
+	                    {15, 7, 13, 5, 11, 6, 0, 9, 12, 2, 10, 14, 3, 1, 8, 4},
+	                    {15, 0, 3, 12, 2, 4, 14, 13, 1, 8, 6, 7, 9, 5, 11, 10}},
+	[VFAME_GEORGE] = {{15, 7, 13, 1, 11, 10, 14, 9, 12, 2, 4, 0, 3, 5, 8, 6},
+	                  {15, 14, 3, 12, 8, 4, 0, 13, 5, 11, 6, 7, 9, 1, 2, 10},
+	                  {15, 0, 9, 5, 2, 6, 7, 3, 1, 8, 10, 14, 13, 12, 11, 4}},
+	[VFAME_ALTERNATE] = {{15, 0, 13, 5, 8, 4, 7, 3, 1, 2, 10, 14, 9, 12, 11, 6},
+	                     {15, 7, 9, 1, 2, 6, 14, 13, 12, 11, 4, 0, 3, 5, 8, 10},
+	                     {15, 14, 3, 12, 11, 10, 0, 9, 5, 8, 6, 7, 13, 1, 2, 4}},
 };
 
 static const uint8_t VALUE_REORDERING[][3][8] = {
-	[VFAME_STANDARD] = {
-		{ 5, 4, 3, 2, 1, 0, 7, 6 },
-		{ 3, 2, 1, 0, 7, 6, 5, 4 },
-		{ 1, 0, 7, 6, 5, 4, 3, 2 }
-	},
-	[VFAME_GEORGE] = {
-		{ 3, 0, 7, 2, 1, 4, 5, 6 },
-		{ 1, 4, 3, 0, 5, 6, 7, 2 },
-		{ 5, 2, 1, 6, 7, 0, 3, 4 }
-	},
-	[VFAME_ALTERNATE] = {
-		{ 5, 4, 7, 2, 1, 0, 3, 6 },
-		{ 1, 2, 3, 0, 5, 6, 7, 4 },
-		{ 3, 0, 1, 6, 7, 4, 5, 2 }
-	},
+	[VFAME_STANDARD] = {{5, 4, 3, 2, 1, 0, 7, 6}, {3, 2, 1, 0, 7, 6, 5, 4}, {1, 0, 7, 6, 5, 4, 3, 2}},
+	[VFAME_GEORGE] = {{3, 0, 7, 2, 1, 4, 5, 6}, {1, 4, 3, 0, 5, 6, 7, 2}, {5, 2, 1, 6, 7, 0, 3, 4}},
+	[VFAME_ALTERNATE] = {{5, 4, 7, 2, 1, 0, 3, 6}, {1, 2, 3, 0, 5, 6, 7, 4}, {3, 0, 1, 6, 7, 4, 5, 2}},
 };
 
-static const int8_t MODE_CHANGE_START_SEQUENCE[5] = { 0x99, 0x02, 0x05, 0x02, 0x03 };
-static const int8_t MODE_CHANGE_END_SEQUENCE[5] = { 0x99, 0x03, 0x62, 0x02, 0x56 };
+static const int8_t MODE_CHANGE_START_SEQUENCE[5] = {0x99, 0x02, 0x05, 0x02, 0x03};
+static const int8_t MODE_CHANGE_END_SEQUENCE[5] = {0x99, 0x03, 0x62, 0x02, 0x56};
 
 // A portion of the initialisation routine that gets copied into RAM - Always seems to be present at 0x15C in VFame game ROM
-static const char INIT_SEQUENCE[16] = { 0xB4, 0x00, 0x9F, 0xE5, 0x99, 0x10, 0xA0, 0xE3, 0x00, 0x10, 0xC0, 0xE5, 0xAC, 0x00, 0x9F, 0xE5 };
+static const char INIT_SEQUENCE[16] = {0xB4, 0x00, 0x9F, 0xE5, 0x99, 0x10, 0xA0, 0xE3,
+                                       0x00, 0x10, 0xC0, 0xE5, 0xAC, 0x00, 0x9F, 0xE5};
 
 static bool _isInMirroredArea(uint32_t address, size_t romSize);
 static uint32_t _getPatternValue(uint32_t addr);
@@ -71,7 +54,8 @@ bool GBAVFameDetect(struct GBAVFameCart* cart, uint32_t* rom, size_t romSize, ui
 
 	// Most games have the same init sequence in the same place
 	// but LOTR/Mo Jie Qi Bing doesn't, probably because it's based on the Kiki KaiKai engine, so just detect based on its title
-	if (memcmp(INIT_SEQUENCE, &rom[0x57], sizeof(INIT_SEQUENCE)) == 0 || memcmp("\0LORD\0WORD\0\0AKIJ", &((struct GBACartridge*) rom)->title, 16) == 0) {
+	if (memcmp(INIT_SEQUENCE, &rom[0x57], sizeof(INIT_SEQUENCE)) == 0 ||
+	    memcmp("\0LORD\0WORD\0\0AKIJ", &((struct GBACartridge*)rom)->title, 16) == 0) {
 		detected = true;
 		cart->cartType = VFAME_STANDARD;
 		mLOG(GBA_MEM, INFO, "Vast Fame game detected");
@@ -80,7 +64,7 @@ bool GBAVFameDetect(struct GBAVFameCart* cart, uint32_t* rom, size_t romSize, ui
 	// These games additionally operates with a different set of SRAM modes
 	// Their initialisation seems to be identical so the difference must be in the cart HW itself
 	// Other undumped games may have similar differences
-	if (memcmp("George Sango", &((struct GBACartridge*) rom)->title, 12) == 0) {
+	if (memcmp("George Sango", &((struct GBACartridge*)rom)->title, 12) == 0) {
 		detected = true;
 		cart->cartType = VFAME_GEORGE;
 		mLOG(GBA_MEM, INFO, "George mode");
@@ -131,16 +115,14 @@ static bool _isInMirroredArea(uint32_t address, size_t romSize) {
 // Looks like only 16-bit reads are done by games but others are possible...
 uint32_t GBAVFameGetPatternValue(uint32_t address, int bits) {
 	switch (bits) {
-	case 8:
-		if (address & 1) {
-			return _getPatternValue(address) & 0xFF;
-		} else {
-			return (_getPatternValue(address) & 0xFF00) >> 8;
-		}
-	case 16:
-		return _getPatternValue(address);
-	case 32:
-		return (_getPatternValue(address) << 2) + _getPatternValue(address + 2);
+		case 8:
+			if (address & 1) {
+				return _getPatternValue(address) & 0xFF;
+			} else {
+				return (_getPatternValue(address) & 0xFF00) >> 8;
+			}
+		case 16: return _getPatternValue(address);
+		case 32: return (_getPatternValue(address) << 2) + _getPatternValue(address + 2);
 	}
 	return 0;
 }
@@ -151,80 +133,38 @@ static uint32_t _getPatternValue(uint32_t addr) {
 	addr &= 0x1FFFFF;
 	uint32_t value = 0;
 	switch (addr & 0x1F0000) {
-	case 0x000000:
-	case 0x010000:
-		value = (addr >> 1) & 0xFFFF;
-		break;
-	case 0x020000:
-		value = addr & 0xFFFF;
-		break;
-	case 0x030000:
-		value = (addr & 0xFFFF) + 1;
-		break;
-	case 0x040000:
-		value = 0xFFFF - (addr & 0xFFFF);
-		break;
-	case 0x050000:
-		value = (0xFFFF - (addr & 0xFFFF)) - 1;
-		break;
-	case 0x060000:
-		value = (addr & 0xFFFF) ^ 0xAAAA;
-		break;
-	case 0x070000:
-		value = ((addr & 0xFFFF) ^ 0xAAAA) + 1;
-		break;
-	case 0x080000:
-		value = (addr & 0xFFFF) ^ 0x5555;
-		break;
-	case 0x090000:
-		value = ((addr & 0xFFFF) ^ 0x5555) - 1;
-		break;
-	case 0x0A0000:
-	case 0x0B0000:
-		value = _patternRightShift2(addr);
-		break;
-	case 0x0C0000:
-	case 0x0D0000:
-		value = 0xFFFF - _patternRightShift2(addr);
-		break;
-	case 0x0E0000:
-	case 0x0F0000:
-		value = _patternRightShift2(addr) ^ 0xAAAA;
-		break;
-	case 0x100000:
-	case 0x110000:
-		value = _patternRightShift2(addr) ^ 0x5555;
-		break;
-	case 0x120000:
-		value = 0xFFFF - ((addr & 0xFFFF) >> 1);
-		break;
-	case 0x130000:
-		value = 0xFFFF - ((addr & 0xFFFF) >> 1) - 0x8000;
-		break;
-	case 0x140000:
-	case 0x150000:
-		value = ((addr >> 1) & 0xFFFF) ^ 0xAAAA;
-		break;
-	case 0x160000:
-	case 0x170000:
-		value = ((addr >> 1) & 0xFFFF) ^ 0x5555;
-		break;
-	case 0x180000:
-	case 0x190000:
-		value = ((addr >> 1) & 0xFFFF) ^ 0xF0F0;
-		break;
-	case 0x1A0000:
-	case 0x1B0000:
-		value = ((addr >> 1) & 0xFFFF) ^ 0x0F0F;
-		break;
-	case 0x1C0000:
-	case 0x1D0000:
-		value = ((addr >> 1) & 0xFFFF) ^ 0xFF00;
-		break;
-	case 0x1E0000:
-	case 0x1F0000:
-		value = ((addr >> 1) & 0xFFFF) ^ 0x00FF;
-		break;
+		case 0x000000:
+		case 0x010000: value = (addr >> 1) & 0xFFFF; break;
+		case 0x020000: value = addr & 0xFFFF; break;
+		case 0x030000: value = (addr & 0xFFFF) + 1; break;
+		case 0x040000: value = 0xFFFF - (addr & 0xFFFF); break;
+		case 0x050000: value = (0xFFFF - (addr & 0xFFFF)) - 1; break;
+		case 0x060000: value = (addr & 0xFFFF) ^ 0xAAAA; break;
+		case 0x070000: value = ((addr & 0xFFFF) ^ 0xAAAA) + 1; break;
+		case 0x080000: value = (addr & 0xFFFF) ^ 0x5555; break;
+		case 0x090000: value = ((addr & 0xFFFF) ^ 0x5555) - 1; break;
+		case 0x0A0000:
+		case 0x0B0000: value = _patternRightShift2(addr); break;
+		case 0x0C0000:
+		case 0x0D0000: value = 0xFFFF - _patternRightShift2(addr); break;
+		case 0x0E0000:
+		case 0x0F0000: value = _patternRightShift2(addr) ^ 0xAAAA; break;
+		case 0x100000:
+		case 0x110000: value = _patternRightShift2(addr) ^ 0x5555; break;
+		case 0x120000: value = 0xFFFF - ((addr & 0xFFFF) >> 1); break;
+		case 0x130000: value = 0xFFFF - ((addr & 0xFFFF) >> 1) - 0x8000; break;
+		case 0x140000:
+		case 0x150000: value = ((addr >> 1) & 0xFFFF) ^ 0xAAAA; break;
+		case 0x160000:
+		case 0x170000: value = ((addr >> 1) & 0xFFFF) ^ 0x5555; break;
+		case 0x180000:
+		case 0x190000: value = ((addr >> 1) & 0xFFFF) ^ 0xF0F0; break;
+		case 0x1A0000:
+		case 0x1B0000: value = ((addr >> 1) & 0xFFFF) ^ 0x0F0F; break;
+		case 0x1C0000:
+		case 0x1D0000: value = ((addr >> 1) & 0xFFFF) ^ 0xFF00; break;
+		case 0x1E0000:
+		case 0x1F0000: value = ((addr >> 1) & 0xFFFF) ^ 0x00FF; break;
 	}
 
 	return value & 0xFFFF;

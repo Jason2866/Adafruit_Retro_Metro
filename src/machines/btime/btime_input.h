@@ -17,11 +17,8 @@ extern "C" {
 // two meta controls (rotation cycle, mirror toggle) with edge detection.
 // Also latches the coin IRQ on a coin press edge -- on this board that is
 // the main CPU's ONLY interrupt source.
-void btime_input_update(btime_system *system,
-                        bool coin, bool start1, bool start2,
-                        bool up, bool down, bool left, bool right,
-                        bool pepper,
-                        bool rotate_button, bool mirror_button);
+void btime_input_update(btime_system* system, bool coin, bool start1, bool start2, bool up, bool down, bool left,
+                        bool right, bool pepper, bool rotate_button, bool mirror_button);
 
 #ifdef __cplusplus
 }

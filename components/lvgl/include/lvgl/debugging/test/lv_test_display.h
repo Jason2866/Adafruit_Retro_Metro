@@ -40,9 +40,10 @@ extern "C" {
  *                  using `lv_display_set_resolution`
  *                  The color format can be freely changed later using `lv_display_set_color_format`
  */
-lv_display_t * lv_test_display_create(int32_t hor_res, int32_t ver_res);
+lv_display_t* lv_test_display_create(int32_t hor_res, int32_t ver_res);
 
-#if LV_USE_TEST && defined(LV_USE_DRAW_NANOVG) && LV_USE_DRAW_NANOVG && defined(LV_USE_NANOVG_TEST_HEADLESS) && LV_USE_NANOVG_TEST_HEADLESS
+#if LV_USE_TEST && defined(LV_USE_DRAW_NANOVG) && LV_USE_DRAW_NANOVG && defined(LV_USE_NANOVG_TEST_HEADLESS) && \
+	LV_USE_NANOVG_TEST_HEADLESS
 /**
  * Create a headless EGL display for EGL headless rendering tests.
  * Uses EGL + pbuffer + FBO for off-screen rendering with glReadPixels readback.
@@ -50,7 +51,7 @@ lv_display_t * lv_test_display_create(int32_t hor_res, int32_t ver_res);
  * @param ver_res   the vertical resolution
  * @return          the created display, or NULL on failure
  */
-lv_display_t * lv_test_display_egl_create(int32_t hor_res, int32_t ver_res);
+lv_display_t* lv_test_display_egl_create(int32_t hor_res, int32_t ver_res);
 
 /**
  * Get the EGL context of a headless test display, so that it can be cleaned up after
@@ -58,7 +59,7 @@ lv_display_t * lv_test_display_egl_create(int32_t hor_res, int32_t ver_res);
  * @param disp      a display created by `lv_test_display_egl_create`
  * @return          the context, or NULL if `disp` is not a headless EGL display
  */
-void * lv_test_display_egl_get_context(lv_display_t * disp);
+void* lv_test_display_egl_get_context(lv_display_t* disp);
 
 /**
  * Clean up EGL/GL resources after lv_deinit() has destroyed the NanoVG draw unit.
@@ -67,7 +68,7 @@ void * lv_test_display_egl_get_context(lv_display_t * disp);
  * display.
  * @param egl_ctx   the context from `lv_test_display_egl_get_context()`, may be NULL
  */
-void lv_test_display_egl_cleanup(void * egl_ctx);
+void lv_test_display_egl_cleanup(void* egl_ctx);
 #endif
 
 /**********************

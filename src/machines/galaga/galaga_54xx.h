@@ -41,51 +41,51 @@ extern "C" {
 #endif
 
 typedef struct {
-    // --- command protocol state (written from the CPU side) ---
-    uint8_t last_command;
-    uint8_t pending_args;  // parameter bytes still expected after a 3x/4x/6x
-    uint8_t param_target;  // 0 = type A, 1 = type B, 2 = type C
-    uint8_t param_index;   // position within the current parameter run
-    uint8_t params_a[4];
-    uint8_t params_b[4];
+	// --- command protocol state (written from the CPU side) ---
+	uint8_t last_command;
+	uint8_t pending_args;  // parameter bytes still expected after a 3x/4x/6x
+	uint8_t param_target;  // 0 = type A, 1 = type B, 2 = type C
+	uint8_t param_index;   // position within the current parameter run
+	uint8_t params_a[4];
+	uint8_t params_b[4];
 
-    // Pending play commands as a BITMASK: bit0 = type A, bit1 = type B.
-    // A mask rather than a single slot because Galaga fires both types
-    // together (`10 10 20 20` in one frame, see the .cpp) and they must
-    // LAYER -- an earlier single-slot version let the last command win,
-    // which threw away half the sound. Handed over under
-    // hal_audio_enter_critical() (see galaga_audio.cpp), since the CPU
-    // sets it and the audio ISR consumes it.
-    volatile uint8_t trigger;
+	// Pending play commands as a BITMASK: bit0 = type A, bit1 = type B.
+	// A mask rather than a single slot because Galaga fires both types
+	// together (`10 10 20 20` in one frame, see the .cpp) and they must
+	// LAYER -- an earlier single-slot version let the last command win,
+	// which threw away half the sound. Handed over under
+	// hal_audio_enter_critical() (see galaga_audio.cpp), since the CPU
+	// sets it and the audio ISR consumes it.
+	volatile uint8_t trigger;
 
-    // --- synthesis state (owned by the audio ISR after handover) ---
-    // One independent voice per sound type, summed. The real chip has three
-    // separate output channels, so layering is closer to the hardware than
-    // picking one sound; it is also what reproduces the recording's
-    // characteristic brightening as it decays (see the .cpp).
-    struct {
-        uint32_t lfsr[3];      // one noise source per band
-        int32_t  held[3];      // sample-and-held noise value per band
-        uint16_t hold_ctr;     // output samples since the last noise update
-        int32_t  lp[3], hp[3]; // per-band filter state
-        int32_t  env;          // Q24 envelope level, 0 = silent (see .cpp:
-                               // Q16 was not enough -- truncation killed the tail)
-    } voice[2];
+	// --- synthesis state (owned by the audio ISR after handover) ---
+	// One independent voice per sound type, summed. The real chip has three
+	// separate output channels, so layering is closer to the hardware than
+	// picking one sound; it is also what reproduces the recording's
+	// characteristic brightening as it decays (see the .cpp).
+	struct {
+		uint32_t lfsr[3];      // one noise source per band
+		int32_t held[3];      // sample-and-held noise value per band
+		uint16_t hold_ctr;     // output samples since the last noise update
+		int32_t lp[3], hp[3]; // per-band filter state
+		int32_t env;          // Q24 envelope level, 0 = silent (see .cpp:
+							   // Q16 was not enough -- truncation killed the tail)
+	} voice[2];
 } galaga_54xx_state;
 
-void galaga_54xx_init(galaga_54xx_state *s);
+void galaga_54xx_init(galaga_54xx_state* s);
 
 // Called from the 06XX mux (galaga_ports.cpp) when chip-select 3 is active
 // and a write happens in write mode.
-void galaga_54xx_write(galaga_54xx_state *s, uint8_t data);
+void galaga_54xx_write(galaga_54xx_state* s, uint8_t data);
 
 // Reads and clears any pending play command, starting its envelope. Call
 // from the audio fill callback inside hal_audio_enter_critical().
-void galaga_54xx_take_trigger(galaga_54xx_state *s);
+void galaga_54xx_take_trigger(galaga_54xx_state* s);
 
 // One mixed sample of the explosion channel, or 0 when idle. Called
 // per-sample from the audio fill callback.
-int32_t galaga_54xx_sample(galaga_54xx_state *s);
+int32_t galaga_54xx_sample(galaga_54xx_state* s);
 
 #ifdef __cplusplus
 }

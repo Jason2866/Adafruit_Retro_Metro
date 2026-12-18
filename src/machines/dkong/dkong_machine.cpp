@@ -34,72 +34,72 @@
 #define DKONG_CYCLES_PER_FRAME 50688UL
 
 
-void dkong_init(dkong_system *system) {
-    memset(system, 0, sizeof(*system));
+void dkong_init(dkong_system* system) {
+	memset(system, 0, sizeof(*system));
 
-    z80_init(&system->cpu);
+	z80_init(&system->cpu);
 
-    // Build the canvas mapping for this raster (arcade_video_geom.h). Must
-    // happen before the first frame -- the renderer reads av_tate/av_yoko on
-    // every scanline and they are all zeroes until this runs. LONG axis
-    // first (GAME_WIDTH), then SHORT (GAME_HEIGHT).
-    av_geom_init(DKONG_GAME_WIDTH, DKONG_GAME_HEIGHT);
+	// Build the canvas mapping for this raster (arcade_video_geom.h). Must
+	// happen before the first frame -- the renderer reads av_tate/av_yoko on
+	// every scanline and they are all zeroes until this runs. LONG axis
+	// first (GAME_WIDTH), then SHORT (GAME_HEIGHT).
+	av_geom_init(DKONG_GAME_WIDTH, DKONG_GAME_HEIGHT);
 
-    dkong_ports_wire(system);
+	dkong_ports_wire(system);
 
-    // Rotation 3 (90 deg CW), NOT 1 -- even though Pac-Man and Ms. Pac-Man
-    // both default to 1 and this is, like theirs, a portrait cabinet.
-    //
-    // DEVNOTES.md problem #33 is the record of assuming a rotation default
-    // carries over from a neighbouring game; this file initially repeated
-    // that assumption in the opposite direction and came out 180 degrees
-    // off. The invariant that actually holds is stated in terms of the
-    // framebuffer rather than in terms of which game it is, and it lives in
-    // one place: "WHICH WAY UP" in arcade_video_geom.h.
-    //
-    // Space Invaders reaches it at rotation 3, Pac-Man and Ms. Pac-Man at
-    // rotation 1, and Donkey Kong at rotation 3 -- three different machines,
-    // two different values, one physical result. The value differs because
-    // the machines' NATIVE raster orientations differ, which is a fact about
-    // how each real cabinet mounted its monitor. It is not a house style,
-    // and it cannot be inferred from the manufacturer or from the cabinet
-    // being portrait. (The house style is only WHICH physical result is
-    // wanted; that inverted on 2026-09-09 and took every value with it.)
-    //
-    // Originally checked by rendering the same frame at both values in
-    // tools/dkong_host/ and comparing where the score text lands against a
-    // known-good frame from another game -- see DEVNOTES.md problem #41.
-    system->rotation = 3;
-    system->mirror_x = false;
+	// Rotation 3 (90 deg CW), NOT 1 -- even though Pac-Man and Ms. Pac-Man
+	// both default to 1 and this is, like theirs, a portrait cabinet.
+	//
+	// DEVNOTES.md problem #33 is the record of assuming a rotation default
+	// carries over from a neighbouring game; this file initially repeated
+	// that assumption in the opposite direction and came out 180 degrees
+	// off. The invariant that actually holds is stated in terms of the
+	// framebuffer rather than in terms of which game it is, and it lives in
+	// one place: "WHICH WAY UP" in arcade_video_geom.h.
+	//
+	// Space Invaders reaches it at rotation 3, Pac-Man and Ms. Pac-Man at
+	// rotation 1, and Donkey Kong at rotation 3 -- three different machines,
+	// two different values, one physical result. The value differs because
+	// the machines' NATIVE raster orientations differ, which is a fact about
+	// how each real cabinet mounted its monitor. It is not a house style,
+	// and it cannot be inferred from the manufacturer or from the cabinet
+	// being portrait. (The house style is only WHICH physical result is
+	// wanted; that inverted on 2026-09-09 and took every value with it.)
+	//
+	// Originally checked by rendering the same frame at both values in
+	// tools/dkong_host/ and comparing where the score text lands against a
+	// known-good frame from another game -- see DEVNOTES.md problem #41.
+	system->rotation = 3;
+	system->mirror_x = false;
 
-    // Everything else is zero, and for this machine that is meaningful
-    // rather than incidental: nmi_mask starts clear (the ROM enables it),
-    // the DMA is idle, and because this board's inputs are ACTIVE HIGH the
-    // zeroed in0/in1/in2 are already the correct "nothing pressed" state.
+	// Everything else is zero, and for this machine that is meaningful
+	// rather than incidental: nmi_mask starts clear (the ROM enables it),
+	// the DMA is idle, and because this board's inputs are ACTIVE HIGH the
+	// zeroed in0/in1/in2 are already the correct "nothing pressed" state.
 
-    hal_video_init();
+	hal_video_init();
 }
 
-bool dkong_load_assets(dkong_system *system, uint16_t *out_error_color) {
-    dkong_rom_load_status_t rom_status = dkong_load_rom(system);
-    if (rom_status == DKONG_ROM_LOAD_NO_STORAGE) {
-        *out_error_color = DKONG_COLOR_ERROR_NO_CARD;
-        return false;
-    }
-    if (rom_status == DKONG_ROM_LOAD_NO_ROM_FILES) {
-        *out_error_color = DKONG_COLOR_ERROR_NO_ASSETS;
-        return false;
-    }
+bool dkong_load_assets(dkong_system* system, uint16_t* out_error_color) {
+	dkong_rom_load_status_t rom_status = dkong_load_rom(system);
+	if (rom_status == DKONG_ROM_LOAD_NO_STORAGE) {
+		*out_error_color = DKONG_COLOR_ERROR_NO_CARD;
+		return false;
+	}
+	if (rom_status == DKONG_ROM_LOAD_NO_ROM_FILES) {
+		*out_error_color = DKONG_COLOR_ERROR_NO_ASSETS;
+		return false;
+	}
 
-    dkong_video_build_caches();
-    // Storage stays mounted: the sketch reads its settings file next, and
-    // rewrites it when a setting changes (settings/settings.h).
+	dkong_video_build_caches();
+	// Storage stays mounted: the sketch reads its settings file next, and
+	// rewrites it when a setting changes (settings/settings.h).
 
-    hal_audio_init(DKONG_AUDIO_SAMPLE_RATE);
-    dkong_audio_init(system);
+	hal_audio_init(DKONG_AUDIO_SAMPLE_RATE);
+	dkong_audio_init(system);
 
-    hal_input_init();
-    return true;
+	hal_input_init();
+	return true;
 }
 
 // Runs the frame's cycles INTERLEAVED with scanline submission, spreading
@@ -135,59 +135,78 @@ bool dkong_load_assets(dkong_system *system, uint16_t *out_error_color) {
 #include <esp_timer.h>
 static uint32_t g_band_us[8];
 static uint32_t g_band_minq[8];
-void dkong_debug_take_bands(uint32_t *out8) {
-    for (int i = 0; i < 8; i++) { out8[i] = g_band_us[i]; g_band_us[i] = 0; }
+void dkong_debug_take_bands(uint32_t* out8) {
+	for (int i = 0; i < 8; i++) {
+		out8[i] = g_band_us[i];
+		g_band_us[i] = 0;
+	}
 }
-void dkong_debug_take_band_minq(uint32_t *out8) {
-    for (int i = 0; i < 8; i++) { out8[i] = g_band_minq[i]; g_band_minq[i] = 0xFFFFFFFFu; }
+void dkong_debug_take_band_minq(uint32_t* out8) {
+	for (int i = 0; i < 8; i++) {
+		out8[i] = g_band_minq[i];
+		g_band_minq[i] = 0xFFFFFFFFu;
+	}
 }
-#define BAND_Q(i) do { const uint32_t l_ = hal_video_valid_level(); \
-    if (l_ < g_band_minq[(i) / 30u]) g_band_minq[(i) / 30u] = l_; } while (0)
+#define BAND_Q(i)                                                     \
+	do {                                                              \
+		const uint32_t l_ = hal_video_valid_level();                  \
+		if (l_ < g_band_minq[(i) / 30u]) g_band_minq[(i) / 30u] = l_; \
+	} while (0)
 #define BAND_NOW() ((uint32_t)esp_timer_get_time())
-#define BAND_ADD(i, t0) do { g_band_us[(i) / 30u] += ((uint32_t)esp_timer_get_time()) - (t0); } while (0)
+#define BAND_ADD(i, t0)                                                  \
+	do {                                                                 \
+		g_band_us[(i) / 30u] += ((uint32_t)esp_timer_get_time()) - (t0); \
+	} while (0)
 #else
-void dkong_debug_take_bands(uint32_t *out8) { for (int i = 0; i < 8; i++) out8[i] = 0; }
-void dkong_debug_take_band_minq(uint32_t *out8) { for (int i = 0; i < 8; i++) out8[i] = 0; }
-#define BAND_Q(i) do { } while (0)
+void dkong_debug_take_bands(uint32_t* out8) {
+	for (int i = 0; i < 8; i++) out8[i] = 0;
+}
+void dkong_debug_take_band_minq(uint32_t* out8) {
+	for (int i = 0; i < 8; i++) out8[i] = 0;
+}
+#define BAND_Q(i) \
+	do {          \
+	} while (0)
 #define BAND_NOW() 0u
-#define BAND_ADD(i, t0) do { (void)(t0); } while (0)
+#define BAND_ADD(i, t0) \
+	do {                \
+		(void)(t0);     \
+	} while (0)
 #endif
 
-static void run_frame_interleaved(dkong_system *system) {
-    uint32_t start = system->cpu.cyc;
+static void run_frame_interleaved(dkong_system* system) {
+	uint32_t start = system->cpu.cyc;
 
-    // Landscape renders a raster COLUMN per canvas scanline and needs this
-    // frame's sprites latched and bucketed first (dkong_video.cpp). Tate
-    // arbitrates per scanline inside render_native_row() and skips it.
-    if (system->rotation == 0 || system->rotation == 2)
-        dkong_video_begin_frame(system);
+	// Landscape renders a raster COLUMN per canvas scanline and needs this
+	// frame's sprites latched and bucketed first (dkong_video.cpp). Tate
+	// arbitrates per scanline inside render_native_row() and skips it.
+	if (system->rotation == 0 || system->rotation == 2) dkong_video_begin_frame(system);
 
-    for (uint32_t i = 0; i < HAL_VIDEO_HEIGHT; i++) {
-        uint32_t target_delta =
-            (uint32_t)((uint64_t)DKONG_CYCLES_PER_FRAME * (i + 1) / HAL_VIDEO_HEIGHT);
-        const uint32_t t_cpu = BAND_NOW();
-        while ((uint32_t)(system->cpu.cyc - start) < target_delta) {
-            z80_step(&system->cpu);
-        }
-        BAND_ADD(i, t_cpu);
+	for (uint32_t i = 0; i < HAL_VIDEO_HEIGHT; i++) {
+		uint32_t target_delta = (uint32_t)((uint64_t)DKONG_CYCLES_PER_FRAME * (i + 1) / HAL_VIDEO_HEIGHT);
+		const uint32_t t_cpu = BAND_NOW();
+		while ((uint32_t)(system->cpu.cyc - start) < target_delta) {
+			z80_step(&system->cpu);
+		}
+		BAND_ADD(i, t_cpu);
 
-        uint16_t *buf = hal_video_acquire_scanline();
-        const uint32_t t_rnd = BAND_NOW();
-        dkong_video_render_scanline(system, i, buf);
-        hal_video_submit_scanline(buf);
-        BAND_ADD(i, t_rnd);
-        BAND_Q(i);
-        const uint32_t t_aud = BAND_NOW();
+		uint16_t* buf = hal_video_acquire_scanline();
+		const uint32_t t_rnd = BAND_NOW();
+		dkong_video_render_scanline(system, i, buf);
+		hal_video_submit_scanline(buf);
+		BAND_ADD(i, t_rnd);
+		BAND_Q(i);
+		const uint32_t t_aud = BAND_NOW();
 
-        // A slice of this frame's sound, here rather than after the loop:
-        // see dkong_audio_run_slice()'s comment for what running it all at
-        // the end does to the DVI queue.
-        dkong_audio_run_slice(i, HAL_VIDEO_HEIGHT);
-        // Audio is inside the band now: it is ~3ms a frame and was the only
-        // per-scanline cost NOT being measured, which made the bands look
-        // flat while the queue emptied across the top of the picture.
-        BAND_ADD(i, t_aud);
-    }
+		// A slice of this frame's sound, here rather than after the loop:
+		// see dkong_audio_run_slice()'s comment for what running it all at
+		// the end does to the DVI queue.
+		dkong_audio_run_slice(i, HAL_VIDEO_HEIGHT);
+		// Audio is inside the band now: it is ~3ms a frame and was the only
+		// per-scanline cost NOT being measured, which made the bands look
+		// flat while the queue emptied across the top of the picture.
+		BAND_ADD(i, t_aud);
+	}
 }
 
 // run_frame_sequential() was deleted with the frame cache (DEVNOTES #92).
@@ -216,89 +235,89 @@ static void run_frame_interleaved(dkong_system *system) {
 // run concurrently -- which by the masking above is a momentarily wrong
 // sprite, not an invalid access. Worth knowing if those rotations ever look
 // briefly odd on this board; it is not a crash risk.
-void dkong_run_cpu_frames(dkong_system *system, uint32_t frames) {
-    if (frames < 1u) frames = 1u;
-    for (uint32_t f = 0; f < frames; f++) {
-        const uint32_t start = system->cpu.cyc;
-        for (uint32_t i = 0; i < HAL_VIDEO_HEIGHT; i++) {
-            const uint32_t target_delta =
-                (uint32_t)((uint64_t)DKONG_CYCLES_PER_FRAME * (i + 1) / HAL_VIDEO_HEIGHT);
-            while ((uint32_t)(system->cpu.cyc - start) < target_delta) {
-                z80_step(&system->cpu);
-            }
-            dkong_audio_run_slice(i, HAL_VIDEO_HEIGHT);
-        }
-        // The vblank NMI, gated by the ROM's software mask exactly as in
-        // dkong_run_frame(). Fired once per EMULATED frame, not per paint.
-        if (system->nmi_mask) {
-            z80_gen_nmi(&system->cpu);
-        }
-    }
+void dkong_run_cpu_frames(dkong_system* system, uint32_t frames) {
+	if (frames < 1u) frames = 1u;
+	for (uint32_t f = 0; f < frames; f++) {
+		const uint32_t start = system->cpu.cyc;
+		for (uint32_t i = 0; i < HAL_VIDEO_HEIGHT; i++) {
+			const uint32_t target_delta = (uint32_t)((uint64_t)DKONG_CYCLES_PER_FRAME * (i + 1) / HAL_VIDEO_HEIGHT);
+			while ((uint32_t)(system->cpu.cyc - start) < target_delta) {
+				z80_step(&system->cpu);
+			}
+			dkong_audio_run_slice(i, HAL_VIDEO_HEIGHT);
+		}
+		// The vblank NMI, gated by the ROM's software mask exactly as in
+		// dkong_run_frame(). Fired once per EMULATED frame, not per paint.
+		if (system->nmi_mask) {
+			z80_gen_nmi(&system->cpu);
+		}
+	}
 }
 
-void dkong_render_frame(dkong_system *system) {
-    if (system->rotation == 0 || system->rotation == 2)
-        dkong_video_begin_frame(system);
-    for (uint32_t i = 0; i < HAL_VIDEO_HEIGHT; i++) {
-        uint16_t *buf = hal_video_acquire_scanline();
-        dkong_video_render_scanline(system, i, buf);
-        hal_video_submit_scanline(buf);
-    }
+void dkong_render_frame(dkong_system* system) {
+	if (system->rotation == 0 || system->rotation == 2) dkong_video_begin_frame(system);
+	for (uint32_t i = 0; i < HAL_VIDEO_HEIGHT; i++) {
+		uint16_t* buf = hal_video_acquire_scanline();
+		dkong_video_render_scanline(system, i, buf);
+		hal_video_submit_scanline(buf);
+	}
 }
 
-void dkong_run_frame(dkong_system *system) {
-    // EVERY rotation interleaves now. Landscape used to take
-    // run_frame_sequential(), which ran a whole frame of CPU and then
-    // rendered all 224 raster rows into a 114KB cache before submitting a
-    // single scanline. Two bursts back to back, against 2,032us of queue
-    // runway -- which is why both landscape rotations were roughly 3/4 red
-    // on a real screen. See DEVNOTES #92.
-    run_frame_interleaved(system);
+void dkong_run_frame(dkong_system* system) {
+	// EVERY rotation interleaves now. Landscape used to take
+	// run_frame_sequential(), which ran a whole frame of CPU and then
+	// rendered all 224 raster rows into a 114KB cache before submitting a
+	// single scanline. Two bursts back to back, against 2,032us of queue
+	// runway -- which is why both landscape rotations were roughly 3/4 red
+	// on a real screen. See DEVNOTES #92.
+	run_frame_interleaved(system);
 
-    // The vblank interrupt is an NMI, not an IRQ, and it is gated by a
-    // software mask the ROM writes to 0x7D84 -- MAME's vblank_irq():
-    //     if (state && m_nmi_mask) set_input_line(INPUT_LINE_NMI, ASSERT_LINE)
-    // A build that fires this unconditionally will look like it works for a
-    // while and then behave strangely wherever the game deliberately masks
-    // the NMI off; a build that never fires it does nothing at all after
-    // the title screen.
-    if (system->nmi_mask) {
-        z80_gen_nmi(&system->cpu);
-    }
+	// The vblank interrupt is an NMI, not an IRQ, and it is gated by a
+	// software mask the ROM writes to 0x7D84 -- MAME's vblank_irq():
+	//     if (state && m_nmi_mask) set_input_line(INPUT_LINE_NMI, ASSERT_LINE)
+	// A build that fires this unconditionally will look like it works for a
+	// while and then behave strangely wherever the game deliberately masks
+	// the NMI off; a build that never fires it does nothing at all after
+	// the title screen.
+	if (system->nmi_mask) {
+		z80_gen_nmi(&system->cpu);
+	}
 
-    // Sound runs once per frame, after the main CPU has had its turn --
-    // the two communicate only through latches, so they do not need to be
-    // interleaved. Deliberately AFTER the frame's emulation rather than
-    // before: this way a command the main CPU wrote during this frame is
-    // already in the latch when the 8035 next looks. See dkong_audio.cpp
-    // for why it paces itself off the audio FIFO rather than the frame.
-    // How long the sound half actually costs, measured rather than
-    // inferred. Switching sound on took `work` from ~9.4ms to ~13.6ms of a
-    // 16.66ms budget and broke frame pacing; attributing that to the 8035
-    // without measuring it would be exactly the mistake this project keeps
-    // paying for.
-    // NO whole-frame audio call. run_frame_interleaved() has already
-    // produced this frame's sound in per-scanline slices, for EVERY
-    // rotation, since the column renderer removed the sequential path
-    // (#92).
-    //
-    // This used to read `if (rotation != 1 && rotation != 3)
-    // dkong_audio_run_frame(system);`, guarding a call that only the old
-    // sequential landscape path needed. Leaving it behind meant landscape
-    // ran its audio TWICE -- once in slices and once as a whole-frame burst
-    // here -- which was both wrong (sound advancing at double rate) and
-    // ~2.5ms of work landing in one lump at the frame boundary. Core 1
-    // keeps draining the queue through it at one buffer per 63.5us, so it
-    // emptied ~40 buffers before the next frame's first scanline arrived
-    // and showed up as red across the TOP of the picture.
-    //
-    // What made it hard to see: per-frame totals looked fine (12.7ms of a
-    // 15.2ms window) and per-band work looked flat, because the burst is
-    // outside the scanline loop entirely. What found it was comparing the
-    // per-band QUEUE MINIMUM against tate: tate does MORE work per band
-    // (1,489us vs 1,278us) and never drops below 23 buffers, while
-    // landscape did less work and started at 0. Less work and a worse
-    // queue is not a throughput problem -- see DEVNOTES #94.
+	// Sound runs once per frame, after the main CPU has had its turn --
+	// the two communicate only through latches, so they do not need to be
+	// interleaved. Deliberately AFTER the frame's emulation rather than
+	// before: this way a command the main CPU wrote during this frame is
+	// already in the latch when the 8035 next looks. See dkong_audio.cpp
+	// for why it paces itself off the audio FIFO rather than the frame.
+	// How long the sound half actually costs, measured rather than
+	// inferred. Switching sound on took `work` from ~9.4ms to ~13.6ms of a
+	// 16.66ms budget and broke frame pacing; attributing that to the 8035
+	// without measuring it would be exactly the mistake this project keeps
+	// paying for.
+	// NO whole-frame audio call. run_frame_interleaved() has already
+	// produced this frame's sound in per-scanline slices, for EVERY
+	// rotation, since the column renderer removed the sequential path
+	// (#92).
+	//
+	// This used to read `if (rotation != 1 && rotation != 3)
+	// dkong_audio_run_frame(system);`, guarding a call that only the old
+	// sequential landscape path needed. Leaving it behind meant landscape
+	// ran its audio TWICE -- once in slices and once as a whole-frame burst
+	// here -- which was both wrong (sound advancing at double rate) and
+	// ~2.5ms of work landing in one lump at the frame boundary. Core 1
+	// keeps draining the queue through it at one buffer per 63.5us, so it
+	// emptied ~40 buffers before the next frame's first scanline arrived
+	// and showed up as red across the TOP of the picture.
+	//
+	// What made it hard to see: per-frame totals looked fine (12.7ms of a
+	// 15.2ms window) and per-band work looked flat, because the burst is
+	// outside the scanline loop entirely. What found it was comparing the
+	// per-band QUEUE MINIMUM against tate: tate does MORE work per band
+	// (1,489us vs 1,278us) and never drops below 23 buffers, while
+	// landscape did less work and started at 0. Less work and a worse
+	// queue is not a throughput problem -- see DEVNOTES #94.
 }
 
-uint32_t dkong_debug_audio_us(void) { return dkong_audio_debug_cost_us(); }
+uint32_t dkong_debug_audio_us(void) {
+	return dkong_audio_debug_cost_us();
+}

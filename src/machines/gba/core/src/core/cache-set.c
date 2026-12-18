@@ -55,7 +55,7 @@ void mCacheSetAssignVRAM(struct mCacheSet* cache, void* vram) {
 	}
 	for (i = 0; i < mTileCacheSetSize(&cache->tiles); ++i) {
 		struct mTileCache* tileCache = mTileCacheSetGetPointer(&cache->tiles, i);
-		tileCache->vram = (void*) ((uintptr_t) vram + tileCache->tileBase);
+		tileCache->vram = (void*)((uintptr_t)vram + tileCache->tileBase);
 	}
 }
 

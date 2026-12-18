@@ -121,9 +121,7 @@ uint32_t nema_vg_draw_path(NEMA_VG_PATH_HANDLE path, NEMA_VG_PAINT_HANDLE paint)
  * \return Error code. See NEMA_VG_ERR_* defines in "nema_vg_context.h" header file for the error codes.
  *
  */
-uint32_t nema_vg_draw_line(float x1, float y1, float x2, float y2,
-                            nema_matrix3x3_t m,
-                            NEMA_VG_PAINT_HANDLE paint);
+uint32_t nema_vg_draw_line(float x1, float y1, float x2, float y2, nema_matrix3x3_t m, NEMA_VG_PAINT_HANDLE paint);
 
 /** \brief Draw a rectangle shape
  *
@@ -137,9 +135,7 @@ uint32_t nema_vg_draw_line(float x1, float y1, float x2, float y2,
  * \return Error code
  *
  */
-uint32_t nema_vg_draw_rect(float x, float y, float width, float height,
-                            nema_matrix3x3_t m,
-                            NEMA_VG_PAINT_HANDLE paint);
+uint32_t nema_vg_draw_rect(float x, float y, float width, float height, nema_matrix3x3_t m, NEMA_VG_PAINT_HANDLE paint);
 
 /** \brief Draw a rounded rectangle shape
  *
@@ -155,10 +151,8 @@ uint32_t nema_vg_draw_rect(float x, float y, float width, float height,
  * \return Error code. See NEMA_VG_ERR_* defines in "nema_vg_context.h" header file for the error codes.
  *
  */
-uint32_t nema_vg_draw_rounded_rect(float x, float y, float width, float height,
-                                float rx, float ry,
-                                nema_matrix3x3_t m,
-                                NEMA_VG_PAINT_HANDLE paint);
+uint32_t nema_vg_draw_rounded_rect(float x, float y, float width, float height, float rx, float ry, nema_matrix3x3_t m,
+                                   NEMA_VG_PAINT_HANDLE paint);
 
 /** \brief Draw a ellipse shape
  *
@@ -172,9 +166,7 @@ uint32_t nema_vg_draw_rounded_rect(float x, float y, float width, float height,
  * \return Error code. See NEMA_VG_ERR_* defines in "nema_vg_context.h" header file for the error codes.
  *
  */
-uint32_t nema_vg_draw_ellipse(float cx, float cy, float rx, float ry,
-                            nema_matrix3x3_t m,
-                            NEMA_VG_PAINT_HANDLE paint);
+uint32_t nema_vg_draw_ellipse(float cx, float cy, float rx, float ry, nema_matrix3x3_t m, NEMA_VG_PAINT_HANDLE paint);
 
 /** \brief Draw a circle shape
  *
@@ -187,9 +179,7 @@ uint32_t nema_vg_draw_ellipse(float cx, float cy, float rx, float ry,
  * \return Error code. See NEMA_VG_ERR_* defines in "nema_vg_context.h" header file for the error codes.
  *
  */
-uint32_t nema_vg_draw_circle(float cx, float cy, float r,
-                            nema_matrix3x3_t m,
-                            NEMA_VG_PAINT_HANDLE paint);
+uint32_t nema_vg_draw_circle(float cx, float cy, float r, nema_matrix3x3_t m, NEMA_VG_PAINT_HANDLE paint);
 
 
 /** \brief Draw a filled ring with rounded caps shape. In case of a conical gradient paint type,
@@ -207,7 +197,7 @@ uint32_t nema_vg_draw_circle(float cx, float cy, float r,
  *
  */
 uint32_t nema_vg_draw_ring(float cx, float cy, float ring_radius, float angle_start, float angle_end,
-                                            NEMA_VG_PAINT_HANDLE paint);
+                           NEMA_VG_PAINT_HANDLE paint);
 
 /** \private
  * \brief Draw a filled ring with flat ending or rounded ending caps. In case of a conical gradient paint type,
@@ -226,7 +216,7 @@ uint32_t nema_vg_draw_ring(float cx, float cy, float ring_radius, float angle_st
  *
  */
 uint32_t nema_vg_draw_ring_generic(float cx, float cy, float ring_radius, float angle_start, float angle_end,
-                                            NEMA_VG_PAINT_HANDLE paint, uint8_t has_caps);
+                                   NEMA_VG_PAINT_HANDLE paint, uint8_t has_caps);
 
 
 /** \brief Returns the minimum and maximum values for the coordinates that
@@ -236,7 +226,7 @@ uint32_t nema_vg_draw_ring_generic(float cx, float cy, float ring_radius, float 
  *  \param max_coord Maximum coordinate (x or y) value (pointer)
  *
  */
-void nema_vg_get_coord_limits(float *min_coord, float *max_coord);
+void nema_vg_get_coord_limits(float* min_coord, float* max_coord);
 
 
 /** \brief Disables tsvg features from rendering. Should be set before

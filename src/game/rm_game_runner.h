@@ -45,10 +45,10 @@ extern "C" {
 #endif
 
 typedef enum {
-  RM_RUNNER_UI,
-  RM_RUNNER_RUN,
-  RM_RUNNER_MENU,
-  RM_RUNNER_RESUME,
+	RM_RUNNER_UI,
+	RM_RUNNER_RUN,
+	RM_RUNNER_MENU,
+	RM_RUNNER_RESUME,
 } rm_runner_state_t;
 
 // ---- UI thread ----

@@ -52,7 +52,7 @@ void rm_audio_ring_set_volume(uint32_t volume);
 uint32_t rm_audio_ring_volume_for_percent(int percent);
 
 // ---- Producer ----
-void rm_audio_ring_push(const int16_t *samples, uint32_t n);
+void rm_audio_ring_push(const int16_t* samples, uint32_t n);
 // The output plays silence and stops taking samples (the game is paused).
 void rm_audio_ring_pause(void);
 // Drops anything queued, prefills silence to the target, and unpauses: for a
@@ -63,7 +63,7 @@ void rm_audio_ring_restart(void);
 // ---- Consumer ----
 // Fills `out` with `n` samples, silence where the ring is empty or paused.
 // Returns how many came from the ring.
-uint32_t rm_audio_ring_pull(int16_t *out, uint32_t n);
+uint32_t rm_audio_ring_pull(int16_t* out, uint32_t n);
 
 // ---- Either side ----
 // The level: samples queued. Right after a restart it still counts the old
@@ -72,18 +72,18 @@ uint32_t rm_audio_ring_depth(void);
 
 // ---- Producer side ----
 typedef struct {
-  uint32_t underruns;  // samples the consumer wanted that weren't there (not counting pauses)
-  uint32_t overruns;   // samples dropped because the ring was full
-  uint32_t min_depth;  // lowest level the consumer saw at a pull's start
-  uint32_t depth;      // level now
-  uint32_t produced;   // samples queued (after correction)
-  uint32_t consumed;   // samples the consumer took from the ring
-  uint32_t dropped;    // correction: samples removed
-  uint32_t repeated;   // correction: samples added
+	uint32_t underruns;  // samples the consumer wanted that weren't there (not counting pauses)
+	uint32_t overruns;   // samples dropped because the ring was full
+	uint32_t min_depth;  // lowest level the consumer saw at a pull's start
+	uint32_t depth;      // level now
+	uint32_t produced;   // samples queued (after correction)
+	uint32_t consumed;   // samples the consumer took from the ring
+	uint32_t dropped;    // correction: samples removed
+	uint32_t repeated;   // correction: samples added
 } rm_audio_ring_stats_t;
 // Since the last call (counters reset). From the producer's thread; the
 // consumer's counters are approximate while it runs.
-void rm_audio_ring_take_stats(rm_audio_ring_stats_t *out);
+void rm_audio_ring_take_stats(rm_audio_ring_stats_t* out);
 
 #ifdef __cplusplus
 }

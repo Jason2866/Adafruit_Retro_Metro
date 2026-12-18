@@ -31,31 +31,31 @@ extern "C" {
  * Options for text rendering.
  */
 typedef enum {
-    LV_TEXT_FLAG_NONE      = 0x00,
+	LV_TEXT_FLAG_NONE = 0x00,
 
-    /** Ignore max-width to avoid automatic word wrapping*/
-    LV_TEXT_FLAG_EXPAND    = 0x01,
+	/** Ignore max-width to avoid automatic word wrapping*/
+	LV_TEXT_FLAG_EXPAND = 0x01,
 
-    /** Max-width is already equal to the longest line. (Used to skip some calculation)*/
-    LV_TEXT_FLAG_FIT       = 0x02,
+	/** Max-width is already equal to the longest line. (Used to skip some calculation)*/
+	LV_TEXT_FLAG_FIT = 0x02,
 
-    /** To prevent overflow, insert breaks between any two characters.
+	/** To prevent overflow, insert breaks between any two characters.
      *  Otherwise breaks are inserted at word boundaries, as configured via LV_TXT_BREAK_CHARS
      *  or according to LV_TXT_LINE_BREAK_LONG_LEN, LV_TXT_LINE_BREAK_LONG_PRE_MIN_LEN,
      *  and LV_TXT_LINE_BREAK_LONG_POST_MIN_LEN.*/
-    LV_TEXT_FLAG_BREAK_ALL = 0x04,
+	LV_TEXT_FLAG_BREAK_ALL = 0x04,
 
-    /**Enable parsing of recolor command*/
-    LV_TEXT_FLAG_RECOLOR   = 0x08,
+	/**Enable parsing of recolor command*/
+	LV_TEXT_FLAG_RECOLOR = 0x08,
 
 } lv_text_flag_t;
 
 /** Label align policy*/
 typedef enum {
-    LV_TEXT_ALIGN_AUTO, /**< Align text auto*/
-    LV_TEXT_ALIGN_LEFT, /**< Align text to left*/
-    LV_TEXT_ALIGN_CENTER, /**< Align text to center*/
-    LV_TEXT_ALIGN_RIGHT, /**< Align text to right*/
+	LV_TEXT_ALIGN_AUTO, /**< Align text auto*/
+	LV_TEXT_ALIGN_LEFT, /**< Align text to left*/
+	LV_TEXT_ALIGN_CENTER, /**< Align text to center*/
+	LV_TEXT_ALIGN_RIGHT, /**< Align text to right*/
 } lv_text_align_t;
 
 /**Text leading trim mode (similar to CSS text-box-trim / text-box-edge)
@@ -63,22 +63,22 @@ typedef enum {
  * See https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/text-box-edge*/
 typedef enum {
 
-    /** No trimming (default behavior)*/
-    LV_TEXT_LEADING_TRIM_NONE = 0,
+	/** No trimming (default behavior)*/
+	LV_TEXT_LEADING_TRIM_NONE = 0,
 
-    /** Trim to the top of the capital letters (cap height)
+	/** Trim to the top of the capital letters (cap height)
      * and the bottom to the (alphabetic) baseline*/
-    LV_TEXT_LEADING_TRIM_CAPITAL_BASELINE,
+	LV_TEXT_LEADING_TRIM_CAPITAL_BASELINE,
 
-    /** Trim to the top of the lower case letters (x-height)
+	/** Trim to the top of the lower case letters (x-height)
      * and the bottom to the (alphabetic) baseline*/
-    LV_TEXT_LEADING_TRIM_LOWER_BASELINE,
+	LV_TEXT_LEADING_TRIM_LOWER_BASELINE,
 
-    /**< Trim only the top to the height of the capital letters (cap-height)*/
-    LV_TEXT_LEADING_TRIM_CAPITAL,
+	/**< Trim only the top to the height of the capital letters (cap-height)*/
+	LV_TEXT_LEADING_TRIM_CAPITAL,
 
-    /**< Trim only the top to the height of the lower case letters (x-height)*/
-    LV_TEXT_LEADING_TRIM_LOWER,
+	/**< Trim only the top to the height of the lower case letters (x-height)*/
+	LV_TEXT_LEADING_TRIM_LOWER,
 
 } lv_text_leading_trim_t;
 
@@ -93,7 +93,7 @@ typedef enum {
  * @param trim  leading-trim mode
  * @return      pixels to trim from the top (0 if no trimming)
  */
-int32_t lv_font_get_top_trim(const lv_font_t * font, lv_text_leading_trim_t trim);
+int32_t lv_font_get_top_trim(const lv_font_t* font, lv_text_leading_trim_t trim);
 
 /**
  * Get the number of pixels to trim from the bottom of text for a given
@@ -102,7 +102,7 @@ int32_t lv_font_get_top_trim(const lv_font_t * font, lv_text_leading_trim_t trim
  * @param trim  leading-trim mode
  * @return      pixels to trim from the bottom (0 if no trimming)
  */
-int32_t lv_font_get_bottom_trim(const lv_font_t * font, lv_text_leading_trim_t trim);
+int32_t lv_font_get_bottom_trim(const lv_font_t* font, lv_text_leading_trim_t trim);
 
 /**
  * Get size of a text
@@ -114,7 +114,7 @@ int32_t lv_font_get_bottom_trim(const lv_font_t * font, lv_text_leading_trim_t t
  * @param max_width max width of the text (break the lines to fit this size). Set COORD_MAX to avoid
  * @param flag settings for the text from ::lv_text_flag_t
  */
-void lv_text_get_size(lv_point_t * size_res, const char * text, const lv_font_t * font, int32_t letter_space,
+void lv_text_get_size(lv_point_t* size_res, const char* text, const lv_font_t* font, int32_t letter_space,
                       int32_t line_space, int32_t max_width, lv_text_flag_t flag);
 
 /**********************

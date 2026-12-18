@@ -188,4 +188,3 @@ THREAD_ENTRY _rewindThread(void* context) {
 	THREAD_EXIT(0);
 }
 #endif
-

@@ -21,24 +21,19 @@
 #include "Random.hxx"
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-Random::Random()
-{
-  initSeed();
-}
- 
-// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-void Random::initSeed()
-{
-  if(ourSystem)
-    myValue = ourSystem->getTicks();
-  else
-    myValue = 543; // Just to avoid a zero seed
+Random::Random() {
+	initSeed();
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-uint32_t Random::next()
-{
-  return (myValue = (myValue * 2416 + 374441) % 1771875);
+void Random::initSeed() {
+	if (ourSystem) myValue = ourSystem->getTicks();
+	else myValue = 543; // Just to avoid a zero seed
+}
+
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+uint32_t Random::next() {
+	return (myValue = (myValue * 2416 + 374441) % 1771875);
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

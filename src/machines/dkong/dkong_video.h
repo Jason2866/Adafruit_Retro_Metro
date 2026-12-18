@@ -32,13 +32,13 @@ extern "C" {
 
 // Raw ROM/PROM staging buffers, filled by dkong_assets.cpp and consumed
 // once by dkong_video_build_caches(). Same pattern as pacman_video.h's.
-#define DKONG_GFX1_SIZE        0x1000 // 2 tile ROMs   (v_5h_b.bin, v_3pt.bin)
-#define DKONG_GFX2_SIZE        0x2000 // 4 sprite ROMs (l_4m/4n/4r/4s_b.bin)
+#define DKONG_GFX1_SIZE 0x1000 // 2 tile ROMs   (v_5h_b.bin, v_3pt.bin)
+#define DKONG_GFX2_SIZE 0x2000 // 4 sprite ROMs (l_4m/4n/4r/4s_b.bin)
 #define DKONG_PALETTE_PROM_SIZE 0x0200 // c-2k.bpr then c-2j.bpr, 256 bytes each
-#define DKONG_COLOR_PROM_SIZE   0x0100 // v-5e.bpr, per-column character colour codes
+#define DKONG_COLOR_PROM_SIZE 0x0100 // v-5e.bpr, per-column character colour codes
 
-extern uint8_t *dkong_gfx1;  // Retro_Metro: in PSRAM, see src/arch/rm_psram.h
-extern uint8_t *dkong_gfx2;  // Retro_Metro: in PSRAM, see src/arch/rm_psram.h
+extern uint8_t* dkong_gfx1;  // Retro_Metro: in PSRAM, see src/arch/rm_psram.h
+extern uint8_t* dkong_gfx2;  // Retro_Metro: in PSRAM, see src/arch/rm_psram.h
 extern uint8_t dkong_palette_prom[DKONG_PALETTE_PROM_SIZE];
 extern uint8_t dkong_color_prom[DKONG_COLOR_PROM_SIZE];
 
@@ -51,7 +51,7 @@ void dkong_video_build_caches(void);
 // honouring rotation, mirror_x and flip_screen. Retained for callers that
 // want a standalone frame with no CPU to interleave; dkong_run_frame()
 // drives the pump itself instead (see DEVNOTES.md problems #20/#34/#36).
-void dkong_draw_frame(dkong_system *system);
+void dkong_draw_frame(dkong_system* system);
 
 // Renders ONE physical scanline (dvi_y) into `buf`, without acquiring or
 // submitting it.
@@ -59,22 +59,21 @@ void dkong_draw_frame(dkong_system *system);
 // MUST be called once per frame before the first landscape scanline; tate
 // does not need it (render_native_row() arbitrates per scanline itself).
 // See dkong_video.cpp's COLUMN RENDERING comment and DEVNOTES #92.
-void dkong_video_begin_frame(const dkong_system *system);
+void dkong_video_begin_frame(const dkong_system* system);
 
 // Landscape's two costs, reset on read: the once-per-frame sprite
 // arbitration walk and the total time in render_native_column(). Device
 // only, behind DKONG_COST_TRACE. See DEVNOTES #93.
-void dkong_debug_take_landscape(uint32_t *begin_us, uint32_t *cols_us, uint32_t *cols_n);
+void dkong_debug_take_landscape(uint32_t* begin_us, uint32_t* cols_us, uint32_t* cols_n);
 
-void dkong_video_render_scanline(const dkong_system *system, uint32_t dvi_y, uint16_t *buf);
+void dkong_video_render_scanline(const dkong_system* system, uint32_t dvi_y, uint16_t* buf);
 
 // Per-frame render cost split, reset on read. `rows_us`/`rows` cover
 // render_native_row(); `emit_us` covers turning that row into canvas pixels;
 // `lines` is how many scanlines did any work. `rows` < `lines` means the
 // duplicate-row memoisation is firing (see arcade_video_geom.h). Device-only
 // numbers -- the host harness returns zeros for the timings.
-void dkong_debug_take_render(uint32_t *rows_us, uint32_t *emit_us,
-                             uint32_t *rows, uint32_t *lines);
+void dkong_debug_take_render(uint32_t* rows_us, uint32_t* emit_us, uint32_t* rows, uint32_t* lines);
 
 // Boot-time asset-load error screen: floods every scanline with a solid
 // colour, bypassing game VRAM entirely.
@@ -83,7 +82,7 @@ void dkong_draw_error_frame(uint16_t color);
 // DEBUG: peak number of sprites selected on any one scanline since the last
 // call, and how many times the hardware's 16-per-scanline limit was hit,
 // then resets both. See tools/dkong_host/main.cpp.
-void dkong_video_debug_take_sprite_stats(uint32_t *out_peak, uint32_t *out_limit_hits);
+void dkong_video_debug_take_sprite_stats(uint32_t* out_peak, uint32_t* out_limit_hits);
 
 #ifdef __cplusplus
 }

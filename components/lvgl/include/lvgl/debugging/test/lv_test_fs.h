@@ -65,5 +65,3 @@ void lv_test_fs_clear_close_cb(bool is_clear);
 #endif
 
 #endif /*LV_TEST_FS_H*/
-
-

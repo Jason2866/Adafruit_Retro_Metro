@@ -59,7 +59,8 @@ void mTileCacheConfigure(struct mTileCache* cache, mTileCacheConfiguration confi
 	_redoCacheSize(cache);
 }
 
-void mTileCacheConfigureSystem(struct mTileCache* cache, mTileCacheSystemInfo config, uint32_t tileBase, uint32_t paletteBase) {
+void mTileCacheConfigureSystem(struct mTileCache* cache, mTileCacheSystemInfo config, uint32_t tileBase,
+                               uint32_t paletteBase) {
 	_freeCache(cache);
 	cache->sysConfig = config;
 	cache->tileBase = tileBase;
@@ -104,7 +105,7 @@ void mTileCacheWritePalette(struct mTileCache* cache, uint32_t entry, mColor col
 }
 
 static void _regenerateTile4(struct mTileCache* cache, mColor* tile, unsigned tileId, unsigned paletteId) {
-	uint8_t* start = (uint8_t*) &cache->vram[tileId << 3];
+	uint8_t* start = (uint8_t*)&cache->vram[tileId << 3];
 	paletteId <<= 2;
 	mColor* palette = &cache->palette[paletteId];
 	int i;
@@ -134,7 +135,7 @@ static void _regenerateTile4(struct mTileCache* cache, mColor* tile, unsigned ti
 }
 
 static void _regenerateTile16(struct mTileCache* cache, mColor* tile, unsigned tileId, unsigned paletteId) {
-	uint32_t* start = (uint32_t*) &cache->vram[tileId << 4];
+	uint32_t* start = (uint32_t*)&cache->vram[tileId << 4];
 	paletteId <<= 4;
 	mColor* palette = &cache->palette[paletteId];
 	int i;
@@ -163,7 +164,7 @@ static void _regenerateTile16(struct mTileCache* cache, mColor* tile, unsigned t
 }
 
 static void _regenerateTile256(struct mTileCache* cache, mColor* tile, unsigned tileId, unsigned paletteId) {
-	uint32_t* start = (uint32_t*) &cache->vram[tileId << 5];
+	uint32_t* start = (uint32_t*)&cache->vram[tileId << 5];
 	paletteId <<= 8;
 	mColor* palette = &cache->palette[paletteId];
 	int i;
@@ -209,57 +210,40 @@ const mColor* mTileCacheGetTile(struct mTileCache* cache, unsigned tileId, unsig
 	unsigned count = cache->entriesPerTile;
 	unsigned bpp = cache->bpp;
 	struct mTileCacheEntry* status = &cache->status[tileId * count + paletteId];
-	struct mTileCacheEntry desiredStatus = {
-		.paletteVersion = cache->globalPaletteVersion[paletteId],
-		.vramVersion = status->vramVersion,
-		.vramClean = 1,
-		.paletteId = paletteId
-	};
+	struct mTileCacheEntry desiredStatus = {.paletteVersion = cache->globalPaletteVersion[paletteId],
+	                                        .vramVersion = status->vramVersion,
+	                                        .vramClean = 1,
+	                                        .paletteId = paletteId};
 	mColor* tile = _tileLookup(cache, tileId, paletteId);
 	if (!mTileCacheConfigurationIsShouldStore(cache->config) || memcmp(status, &desiredStatus, sizeof(*status))) {
 		switch (bpp) {
-		case 0:
-			return NULL;
-		case 1:
-			_regenerateTile4(cache, tile, tileId, paletteId);
-			break;
-		case 2:
-			_regenerateTile16(cache, tile, tileId, paletteId);
-			break;
-		case 3:
-			_regenerateTile256(cache, tile, tileId, paletteId);
-			break;
+			case 0: return NULL;
+			case 1: _regenerateTile4(cache, tile, tileId, paletteId); break;
+			case 2: _regenerateTile16(cache, tile, tileId, paletteId); break;
+			case 3: _regenerateTile256(cache, tile, tileId, paletteId); break;
 		}
 		*status = desiredStatus;
 	}
 	return tile;
 }
 
-const mColor* mTileCacheGetTileIfDirty(struct mTileCache* cache, struct mTileCacheEntry* entry, unsigned tileId, unsigned paletteId) {
+const mColor* mTileCacheGetTileIfDirty(struct mTileCache* cache, struct mTileCacheEntry* entry, unsigned tileId,
+                                       unsigned paletteId) {
 	unsigned count = cache->entriesPerTile;
 	unsigned bpp = cache->bpp;
 	struct mTileCacheEntry* status = &cache->status[tileId * count + paletteId];
-	struct mTileCacheEntry desiredStatus = {
-		.paletteVersion = cache->globalPaletteVersion[paletteId],
-		.vramVersion = status->vramVersion,
-		.vramClean = 1,
-		.paletteId = paletteId
-	};
+	struct mTileCacheEntry desiredStatus = {.paletteVersion = cache->globalPaletteVersion[paletteId],
+	                                        .vramVersion = status->vramVersion,
+	                                        .vramClean = 1,
+	                                        .paletteId = paletteId};
 	mColor* tile = NULL;
 	if (memcmp(status, &desiredStatus, sizeof(*status))) {
 		tile = _tileLookup(cache, tileId, paletteId);
 		switch (bpp) {
-		case 0:
-			return NULL;
-		case 1:
-			_regenerateTile4(cache, tile, tileId, paletteId);
-			break;
-		case 2:
-			_regenerateTile16(cache, tile, tileId, paletteId);
-			break;
-		case 3:
-			_regenerateTile256(cache, tile, tileId, paletteId);
-			break;
+			case 0: return NULL;
+			case 1: _regenerateTile4(cache, tile, tileId, paletteId); break;
+			case 2: _regenerateTile16(cache, tile, tileId, paletteId); break;
+			case 3: _regenerateTile256(cache, tile, tileId, paletteId); break;
 		}
 		*status = desiredStatus;
 	}

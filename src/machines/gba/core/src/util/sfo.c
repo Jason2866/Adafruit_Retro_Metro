@@ -23,7 +23,7 @@
 #include <mgba-util/vfs.h>
 
 #define PSF_MAGIC 0x46535000
-#define PSF_VERSION  0x00000101
+#define PSF_VERSION 0x00000101
 
 struct SfoHeader {
 	uint32_t magic;
@@ -59,25 +59,16 @@ struct SfoEntryContainer {
 };
 
 static struct SfoEntryContainer sfoDefaults[] = {
-	{ "APP_VER",             PSF_TYPE_STR, { .str = "00.00" } },
-	{ "ATTRIBUTE",           PSF_TYPE_U32, { .u32 = 0x8000 } },
-	{ "ATTRIBUTE2",          PSF_TYPE_U32, { .u32 = 0 } },
-	{ "ATTRIBUTE_MINOR",     PSF_TYPE_U32, { .u32 = 0x10 } },
-	{ "BOOT_FILE",           PSF_TYPE_STR, { .str = ""}, 0x20 },
-	{ "CATEGORY",            PSF_TYPE_STR, { .str = "gd" } },
-	{ "CONTENT_ID",          PSF_TYPE_STR, { .str = "" }, 0x30 },
-	{ "EBOOT_APP_MEMSIZE",   PSF_TYPE_U32, { .u32 = 0 } },
-	{ "EBOOT_ATTRIBUTE",     PSF_TYPE_U32, { .u32 = 0 } },
-	{ "EBOOT_PHY_MEMSIZE",   PSF_TYPE_U32, { .u32 = 0 } },
-	{ "LAREA_TYPE",          PSF_TYPE_U32, { .u32 = 0 } },
-	{ "NP_COMMUNICATION_ID", PSF_TYPE_STR, { .str = "" }, 0x10 },
-	{ "PARENTAL_LEVEL",      PSF_TYPE_U32, { .u32 = 0 } },
-	{ "PSP2_DISP_VER",       PSF_TYPE_STR, { .str = "00.000" } },
-	{ "PSP2_SYSTEM_VER",     PSF_TYPE_U32, { .u32 = 0 } },
-	{ "STITLE",              PSF_TYPE_STR, { .str = "Homebrew" }, 52 },
-	{ "TITLE",               PSF_TYPE_STR, { .str = "Homebrew" }, 0x80 },
-	{ "TITLE_ID",            PSF_TYPE_STR, { .str = "ABCD99999" } },
-	{ "VERSION",             PSF_TYPE_STR, { .str = "00.00" } },
+	{"APP_VER", PSF_TYPE_STR, {.str = "00.00"}},        {"ATTRIBUTE", PSF_TYPE_U32, {.u32 = 0x8000}},
+	{"ATTRIBUTE2", PSF_TYPE_U32, {.u32 = 0}},           {"ATTRIBUTE_MINOR", PSF_TYPE_U32, {.u32 = 0x10}},
+	{"BOOT_FILE", PSF_TYPE_STR, {.str = ""}, 0x20},     {"CATEGORY", PSF_TYPE_STR, {.str = "gd"}},
+	{"CONTENT_ID", PSF_TYPE_STR, {.str = ""}, 0x30},    {"EBOOT_APP_MEMSIZE", PSF_TYPE_U32, {.u32 = 0}},
+	{"EBOOT_ATTRIBUTE", PSF_TYPE_U32, {.u32 = 0}},      {"EBOOT_PHY_MEMSIZE", PSF_TYPE_U32, {.u32 = 0}},
+	{"LAREA_TYPE", PSF_TYPE_U32, {.u32 = 0}},           {"NP_COMMUNICATION_ID", PSF_TYPE_STR, {.str = ""}, 0x10},
+	{"PARENTAL_LEVEL", PSF_TYPE_U32, {.u32 = 0}},       {"PSP2_DISP_VER", PSF_TYPE_STR, {.str = "00.000"}},
+	{"PSP2_SYSTEM_VER", PSF_TYPE_U32, {.u32 = 0}},      {"STITLE", PSF_TYPE_STR, {.str = "Homebrew"}, 52},
+	{"TITLE", PSF_TYPE_STR, {.str = "Homebrew"}, 0x80}, {"TITLE_ID", PSF_TYPE_STR, {.str = "ABCD99999"}},
+	{"VERSION", PSF_TYPE_STR, {.str = "00.00"}},
 };
 
 bool SfoAddStrValue(struct Table* sfo, const char* name, const char* value) {
@@ -155,15 +146,9 @@ bool SfoWrite(struct Table* sfo, struct VFile* vf) {
 		keysSize += strlen(sortedEntries[i].name) + 1;
 		if (!sortedEntries[i].size) {
 			switch (sortedEntries[i].type) {
-			case PSF_TYPE_STR:
-				sortedEntries[i].size = strlen(sortedEntries[i].data.str) + 1;
-				break;
-			case PSF_TYPE_U32:
-				sortedEntries[i].size = 4;
-				break;
-			default:
-				free(sortedEntries);
-				return false;
+				case PSF_TYPE_STR: sortedEntries[i].size = strlen(sortedEntries[i].data.str) + 1; break;
+				case PSF_TYPE_U32: sortedEntries[i].size = 4; break;
+				default: free(sortedEntries); return false;
 			}
 		}
 		dataSize += ALIGN4(sortedEntries[i].size);

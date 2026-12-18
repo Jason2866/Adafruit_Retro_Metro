@@ -35,35 +35,35 @@ extern "C" {
 #endif
 
 typedef struct {
-  bool running;
-  bool paused;
-  char system[48];       // the one being done ("Nintendo Entertainment System")
-  uint32_t done, total;  // games, in this system
-  uint32_t found;        // games with art or metadata, in this system
-  uint32_t systems_left; // after this one
-  char game[96];         // the one being done, or what's happening
-  char message[96];      // how the last run ended, or what went wrong
-  bool update_waiting;   // finished, and the game lists haven't taken it in yet
-  uint32_t seq;          // +1 on every change
+	bool running;
+	bool paused;
+	char system[48];       // the one being done ("Nintendo Entertainment System")
+	uint32_t done, total;  // games, in this system
+	uint32_t found;        // games with art or metadata, in this system
+	uint32_t systems_left; // after this one
+	char game[96];         // the one being done, or what's happening
+	char message[96];      // how the last run ended, or what went wrong
+	bool update_waiting;   // finished, and the game lists haven't taken it in yet
+	uint32_t seq;          // +1 on every change
 } rm_scrape_status_t;
 
 // The card's root ("/sdcard").
-void rm_scrape_begin(const char *root);
+void rm_scrape_begin(const char* root);
 
 // Whether there's a source for this system (by its id, "nes").
-bool rm_scrape_supported(const char *system_id);
+bool rm_scrape_supported(const char* system_id);
 
 // ---- From the UI thread ----
 // Builds a job: a system, then its games (paths relative to its folder).
 // Ignored while one is running.
-void rm_scrape_add_system(const char *system_id, const char *name, const char *dir);
-void rm_scrape_add_game(const char *rel_path);
+void rm_scrape_add_system(const char* system_id, const char* name, const char* dir);
+void rm_scrape_add_game(const char* rel_path);
 // Starts the job built; `redo` scrapes games already done again.
 void rm_scrape_start(bool redo);
 void rm_scrape_stop(void);
 // A game is running: the scraper waits (the card and the network are the game's).
 void rm_scrape_pause(bool paused);
-void rm_scrape_get(rm_scrape_status_t *out);
+void rm_scrape_get(rm_scrape_status_t* out);
 // True once after a system has finished: time to rescan the games.
 bool rm_scrape_take_finished(void);
 // Screenshots from the title screen instead of in-game.

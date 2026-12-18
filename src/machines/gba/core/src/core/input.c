@@ -137,7 +137,8 @@ static struct mInputMapImpl* _guaranteeMap(struct mInputMap* map, uint32_t type)
 	return impl;
 }
 
-static void _loadKey(struct mInputMap* map, uint32_t type, const char* sectionName, const struct Configuration* config, int key, const char* keyName) {
+static void _loadKey(struct mInputMap* map, uint32_t type, const char* sectionName, const struct Configuration* config,
+                     int key, const char* keyName) {
 	char keyKey[KEY_NAME_MAX];
 	snprintf(keyKey, KEY_NAME_MAX, "key%s", keyName);
 	keyKey[KEY_NAME_MAX - 1] = '\0';
@@ -149,7 +150,8 @@ static void _loadKey(struct mInputMap* map, uint32_t type, const char* sectionNa
 	mInputBindKey(map, type, value, key);
 }
 
-static void _loadAxis(struct mInputMap* map, uint32_t type, const char* sectionName, const struct Configuration* config, int direction, const char* axisName) {
+static void _loadAxis(struct mInputMap* map, uint32_t type, const char* sectionName, const struct Configuration* config,
+                      int direction, const char* axisName) {
 	char axisKey[KEY_NAME_MAX];
 	snprintf(axisKey, KEY_NAME_MAX, "axis%sValue", axisName);
 	axisKey[KEY_NAME_MAX - 1] = '\0';
@@ -172,7 +174,7 @@ static void _loadAxis(struct mInputMap* map, uint32_t type, const char* sectionN
 	}
 
 	const struct mInputAxis* description = mInputQueryAxis(map, type, axis);
-	struct mInputAxis realDescription = { -1, -1, 0, 0 };
+	struct mInputAxis realDescription = {-1, -1, 0, 0};
 	if (description) {
 		realDescription = *description;
 	}
@@ -186,10 +188,11 @@ static void _loadAxis(struct mInputMap* map, uint32_t type, const char* sectionN
 	mInputBindAxis(map, type, axis, &realDescription);
 }
 
-static bool _loadHat(struct mInputMap* map, uint32_t type, const char* sectionName, const struct Configuration* config, int hatId) {
+static bool _loadHat(struct mInputMap* map, uint32_t type, const char* sectionName, const struct Configuration* config,
+                     int hatId) {
 	char hatKey[KEY_NAME_MAX];
 
-	struct mInputHatBindings hatBindings = { -1, -1, -1, -1 };
+	struct mInputHatBindings hatBindings = {-1, -1, -1, -1};
 
 	bool found = false;
 	snprintf(hatKey, KEY_NAME_MAX, "hat%iUp", hatId);
@@ -208,7 +211,8 @@ static bool _loadHat(struct mInputMap* map, uint32_t type, const char* sectionNa
 	return true;
 }
 
-static void _saveKey(const struct mInputMap* map, uint32_t type, const char* sectionName, struct Configuration* config, int key, const char* keyName) {
+static void _saveKey(const struct mInputMap* map, uint32_t type, const char* sectionName, struct Configuration* config,
+                     int key, const char* keyName) {
 	char keyKey[KEY_NAME_MAX];
 	snprintf(keyKey, KEY_NAME_MAX, "key%s", keyName);
 	keyKey[KEY_NAME_MAX - 1] = '\0';
@@ -271,7 +275,8 @@ static void _saveAxis(uint32_t axis, void* dp, void* up) {
 	}
 }
 
-static void _saveHat(const char* sectionName, struct Configuration* config, int hatId, const struct mInputHatBindings* hat) {
+static void _saveHat(const char* sectionName, struct Configuration* config, int hatId,
+                     const struct mInputHatBindings* hat) {
 	char hatKey[KEY_NAME_MAX];
 	char hatValue[KEY_VALUE_MAX];
 
@@ -313,7 +318,8 @@ void _enumerateHat(uint32_t axis, void* dp, void* ep) {
 	enumUser->handler(axis, description, enumUser->user);
 }
 
-static bool _loadAll(struct mInputMap* map, uint32_t type, const char* sectionName, const struct Configuration* config) {
+static bool _loadAll(struct mInputMap* map, uint32_t type, const char* sectionName,
+                     const struct Configuration* config) {
 	if (!ConfigurationHasSection(config, sectionName)) {
 		return false;
 	}
@@ -329,7 +335,8 @@ static bool _loadAll(struct mInputMap* map, uint32_t type, const char* sectionNa
 	return true;
 }
 
-static void _saveAll(const struct mInputMap* map, uint32_t type, const char* sectionName, struct Configuration* config) {
+static void _saveAll(const struct mInputMap* map, uint32_t type, const char* sectionName,
+                     struct Configuration* config) {
 	size_t i;
 	for (i = 0; i < map->info->nKeys; ++i) {
 		if (!map->info->keyId[i]) {
@@ -343,11 +350,7 @@ static void _saveAll(const struct mInputMap* map, uint32_t type, const char* sec
 	if (!impl) {
 		return;
 	}
-	struct mInputAxisSave save = {
-		config,
-		sectionName,
-		map->info
-	};
+	struct mInputAxisSave save = {config, sectionName, map->info};
 	TableEnumerate(&impl->axes, _saveAxis, &save);
 
 	for (i = 0; i < mInputHatListSize(&impl->hats); ++i) {
@@ -407,7 +410,7 @@ int mInputMapKeyBits(const struct mInputMap* map, uint32_t type, uint32_t bits, 
 
 void mInputBindKey(struct mInputMap* map, uint32_t type, int key, int input) {
 	struct mInputMapImpl* impl = _guaranteeMap(map, type);
-	if (input < 0 || (size_t) input >= map->info->nKeys) {
+	if (input < 0 || (size_t)input >= map->info->nKeys) {
 		return;
 	}
 	mInputUnbindKey(map, type, input);
@@ -416,7 +419,7 @@ void mInputBindKey(struct mInputMap* map, uint32_t type, int key, int input) {
 
 void mInputUnbindKey(struct mInputMap* map, uint32_t type, int input) {
 	struct mInputMapImpl* impl = _lookupMap(map, type);
-	if (input < 0 || (size_t) input >= map->info->nKeys) {
+	if (input < 0 || (size_t)input >= map->info->nKeys) {
 		return;
 	}
 	if (impl) {
@@ -435,7 +438,7 @@ void mInputUnbindAllKeys(struct mInputMap* map, uint32_t type) {
 }
 
 int mInputQueryBinding(const struct mInputMap* map, uint32_t type, int input) {
-	if (input < 0 || (size_t) input >= map->info->nKeys) {
+	if (input < 0 || (size_t)input >= map->info->nKeys) {
 		return -1;
 	}
 
@@ -523,15 +526,13 @@ const struct mInputAxis* mInputQueryAxis(const struct mInputMap* map, uint32_t t
 	return TableLookup(&impl->axes, axis);
 }
 
-void mInputEnumerateAxes(const struct mInputMap* map, uint32_t type, void (handler(int axis, const struct mInputAxis* description, void* user)), void* user) {
+void mInputEnumerateAxes(const struct mInputMap* map, uint32_t type,
+                         void(handler(int axis, const struct mInputAxis* description, void* user)), void* user) {
 	const struct mInputMapImpl* impl = _lookupMapConst(map, type);
 	if (!impl) {
 		return;
 	}
-	struct mInputAxisEnumerate enumUser = {
-		handler,
-		user
-	};
+	struct mInputAxisEnumerate enumUser = {handler, user};
 	TableEnumerate(&impl->axes, _enumerateAxis, &enumUser);
 }
 
@@ -540,7 +541,7 @@ int mInputMapHat(const struct mInputMap* map, uint32_t type, int id, int directi
 	if (!impl) {
 		return 0;
 	}
-	if (id >= (ssize_t) mInputHatListSize(&impl->hats)) {
+	if (id >= (ssize_t)mInputHatListSize(&impl->hats)) {
 		return 0;
 	}
 	const struct mInputHatBindings* description = mInputHatListGetConstPointer(&impl->hats, id);
@@ -562,8 +563,8 @@ int mInputMapHat(const struct mInputMap* map, uint32_t type, int id, int directi
 
 void mInputBindHat(struct mInputMap* map, uint32_t type, int id, const struct mInputHatBindings* bindings) {
 	struct mInputMapImpl* impl = _guaranteeMap(map, type);
-	while (id >= (ssize_t) mInputHatListSize(&impl->hats)) {
-		*mInputHatListAppend(&impl->hats) = (struct mInputHatBindings) { -1, -1, -1, -1 };
+	while (id >= (ssize_t)mInputHatListSize(&impl->hats)) {
+		*mInputHatListAppend(&impl->hats) = (struct mInputHatBindings){-1, -1, -1, -1};
 	}
 	*mInputHatListGetPointer(&impl->hats, id) = *bindings;
 }
@@ -573,7 +574,7 @@ bool mInputQueryHat(const struct mInputMap* map, uint32_t type, int id, struct m
 	if (!impl) {
 		return false;
 	}
-	if (id >= (ssize_t) mInputHatListSize(&impl->hats)) {
+	if (id >= (ssize_t)mInputHatListSize(&impl->hats)) {
 		return false;
 	}
 	*bindings = *mInputHatListGetConstPointer(&impl->hats, id);
@@ -585,7 +586,7 @@ void mInputUnbindHat(struct mInputMap* map, uint32_t type, int id) {
 	if (!impl) {
 		return;
 	}
-	if (id >= (ssize_t) mInputHatListSize(&impl->hats)) {
+	if (id >= (ssize_t)mInputHatListSize(&impl->hats)) {
 		return;
 	}
 	struct mInputHatBindings* description = mInputHatListGetPointer(&impl->hats, id);
@@ -605,15 +606,13 @@ void mInputUnbindAllHats(struct mInputMap* map, uint32_t type) {
 	}
 }
 
-void mInputEnumerateHats(const struct mInputMap* map, uint32_t type, void (handler(int hat, const struct mInputHatBindings* bindings, void* user)), void* user) {
+void mInputEnumerateHats(const struct mInputMap* map, uint32_t type,
+                         void(handler(int hat, const struct mInputHatBindings* bindings, void* user)), void* user) {
 	const struct mInputMapImpl* impl = _lookupMapConst(map, type);
 	if (!impl) {
 		return;
 	}
-	struct mInputHatEnumerate enumUser = {
-		handler,
-		user
-	};
+	struct mInputHatEnumerate enumUser = {handler, user};
 	TableEnumerate(&impl->axes, _enumerateHat, &enumUser);
 }
 
@@ -643,7 +642,8 @@ void mInputProfileSave(const struct mInputMap* map, uint32_t type, struct Config
 	_saveAll(map, type, sectionName, config);
 }
 
-const char* mInputGetPreferredDeviceType(const struct Configuration* config, const char* platformName, uint32_t type, int playerId) {
+const char* mInputGetPreferredDeviceType(const struct Configuration* config, const char* platformName, uint32_t type,
+                                         int playerId) {
 	char sectionName[SECTION_NAME_MAX];
 	_makeSectionName(platformName, sectionName, SECTION_NAME_MAX, type);
 
@@ -652,7 +652,8 @@ const char* mInputGetPreferredDeviceType(const struct Configuration* config, con
 	return ConfigurationGetValue(config, sectionName, deviceId);
 }
 
-const char* mInputGetPreferredDeviceSerial(const struct Configuration* config, const char* platformName, uint32_t type, int playerId) {
+const char* mInputGetPreferredDeviceSerial(const struct Configuration* config, const char* platformName, uint32_t type,
+                                           int playerId) {
 	char sectionName[SECTION_NAME_MAX];
 	_makeSectionName(platformName, sectionName, SECTION_NAME_MAX, type);
 
@@ -661,7 +662,8 @@ const char* mInputGetPreferredDeviceSerial(const struct Configuration* config, c
 	return ConfigurationGetValue(config, sectionName, deviceId);
 }
 
-void mInputSetPreferredDeviceType(struct Configuration* config, const char* platformName, uint32_t type, int playerId, const char* deviceName) {
+void mInputSetPreferredDeviceType(struct Configuration* config, const char* platformName, uint32_t type, int playerId,
+                                  const char* deviceName) {
 	char sectionName[SECTION_NAME_MAX];
 	_makeSectionName(platformName, sectionName, SECTION_NAME_MAX, type);
 
@@ -670,7 +672,8 @@ void mInputSetPreferredDeviceType(struct Configuration* config, const char* plat
 	ConfigurationSetValue(config, sectionName, deviceId, deviceName);
 }
 
-void mInputSetPreferredDeviceSerial(struct Configuration* config, const char* platformName, uint32_t type, int playerId, const char* serial) {
+void mInputSetPreferredDeviceSerial(struct Configuration* config, const char* platformName, uint32_t type, int playerId,
+                                    const char* serial) {
 	char sectionName[SECTION_NAME_MAX];
 	_makeSectionName(platformName, sectionName, SECTION_NAME_MAX, type);
 
@@ -679,7 +682,8 @@ void mInputSetPreferredDeviceSerial(struct Configuration* config, const char* pl
 	ConfigurationSetValue(config, sectionName, deviceId, serial);
 }
 
-const char* mInputGetCustomValue(const struct Configuration* config, const char* platformName, uint32_t type, const char* key, const char* profile) {
+const char* mInputGetCustomValue(const struct Configuration* config, const char* platformName, uint32_t type,
+                                 const char* key, const char* profile) {
 	char sectionName[SECTION_NAME_MAX];
 	if (profile) {
 		snprintf(sectionName, SECTION_NAME_MAX, "%s.input-profile.%s", platformName, profile);
@@ -692,7 +696,8 @@ const char* mInputGetCustomValue(const struct Configuration* config, const char*
 	return ConfigurationGetValue(config, sectionName, key);
 }
 
-void mInputSetCustomValue(struct Configuration* config, const char* platformName, uint32_t type, const char* key, const char* value, const char* profile) {
+void mInputSetCustomValue(struct Configuration* config, const char* platformName, uint32_t type, const char* key,
+                          const char* value, const char* profile) {
 	char sectionName[SECTION_NAME_MAX];
 	if (profile) {
 		snprintf(sectionName, SECTION_NAME_MAX, "%s.input-profile.%s", platformName, profile);

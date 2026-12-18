@@ -24,76 +24,69 @@
 
 #include "../nes/nes.h"
 
-static struct
-{
-    uint32 counter;
-    bool enabled;
+static struct {
+	uint32 counter;
+	bool enabled;
 } irq;
 
 
-static void map_hblank(nes_t *nes)
-{
-    /* Increment the counter if it is enabled and check for strike */
-    if (irq.enabled)
-    {
-        irq.counter += nes->cycles_per_scanline;
+static void map_hblank(nes_t* nes) {
+	/* Increment the counter if it is enabled and check for strike */
+	if (irq.enabled) {
+		irq.counter += nes->cycles_per_scanline;
 
-        /* Counter triggered on overflow into Q16 */
-        if (irq.counter & 0x10000)
-        {
-                /* Clip to sixteen-bit word */
-                irq.counter &= 0xFFFF;
+		/* Counter triggered on overflow into Q16 */
+		if (irq.counter & 0x10000) {
+			/* Clip to sixteen-bit word */
+			irq.counter &= 0xFFFF;
 
-                /* Trigger the IRQ */
-                nes6502_irq();
+			/* Trigger the IRQ */
+			nes6502_irq();
 
-                /* Shut off IRQ counter */
-                irq.enabled = false;
-        }
-    }
+			/* Shut off IRQ counter */
+			irq.enabled = false;
+		}
+	}
 }
 
-static void map_write(uint32 address, uint8 value)
-{
-    switch (address & 0xF000)
-    {
-        case 0x8000: irq.counter &= 0xFFF0;
-                    irq.counter |= (uint32) (value);
-                    break;
-        case 0x9000: irq.counter &= 0xFF0F;
-                    irq.counter |= (uint32) (value << 4);
-                    break;
-        case 0xA000: irq.counter &= 0xF0FF;
-                    irq.counter |= (uint32) (value << 8);
-                    break;
-        case 0xB000: irq.counter &= 0x0FFF;
-                    irq.counter |= (uint32) (value << 12);
-                    break;
-        case 0xC000: irq.enabled = (value & 0x02);
-                    break;
-        case 0xF000: mmc_bankrom (16, 0x8000, value);
-        default:     break;
-    }
+static void map_write(uint32 address, uint8 value) {
+	switch (address & 0xF000) {
+		case 0x8000:
+			irq.counter &= 0xFFF0;
+			irq.counter |= (uint32)(value);
+			break;
+		case 0x9000:
+			irq.counter &= 0xFF0F;
+			irq.counter |= (uint32)(value << 4);
+			break;
+		case 0xA000:
+			irq.counter &= 0xF0FF;
+			irq.counter |= (uint32)(value << 8);
+			break;
+		case 0xB000:
+			irq.counter &= 0x0FFF;
+			irq.counter |= (uint32)(value << 12);
+			break;
+		case 0xC000: irq.enabled = (value & 0x02); break;
+		case 0xF000: mmc_bankrom(16, 0x8000, value);
+		default: break;
+	}
 }
 
-static void map_init(rom_t *cart)
-{
-    irq.enabled = false;
-    irq.counter = 0x0000;
+static void map_init(rom_t* cart) {
+	irq.enabled = false;
+	irq.counter = 0x0000;
 }
 
 
-mapintf_t map73_intf =
-{
-    .number     = 73,
-    .name       = "Konami VRC3",
-    .init       = map_init,
-    .vblank     = NULL,
-    .hblank     = map_hblank,
-    .get_state  = NULL,
-    .set_state  = NULL,
-    .mem_read   = {},
-    .mem_write  = {
-        { 0x8000, 0xFFFF, map_write }
-    },
+mapintf_t map73_intf = {
+	.number = 73,
+	.name = "Konami VRC3",
+	.init = map_init,
+	.vblank = NULL,
+	.hblank = map_hblank,
+	.get_state = NULL,
+	.set_state = NULL,
+	.mem_read = {},
+	.mem_write = {{0x8000, 0xFFFF, map_write}},
 };

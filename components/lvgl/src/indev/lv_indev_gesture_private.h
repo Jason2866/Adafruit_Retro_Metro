@@ -30,10 +30,10 @@ extern "C" {
 
 /* Represent the motion of a finger */
 struct lv_indev_gesture_motion {
-    int8_t finger;                      /* The ID of the tracked finger */
-    lv_point_t start_point;             /* The coordinates where the DOWN event occurred */
-    lv_point_t point;                   /* The current coordinates */
-    lv_indev_state_t state;             /* DEBUG: The state i.e PRESSED or RELEASED */
+	int8_t finger;                      /* The ID of the tracked finger */
+	lv_point_t start_point;             /* The coordinates where the DOWN event occurred */
+	lv_point_t point;                   /* The current coordinates */
+	lv_indev_state_t state;             /* DEBUG: The state i.e PRESSED or RELEASED */
 };
 
 typedef struct lv_indev_gesture_motion lv_indev_gesture_motion_t;
@@ -42,23 +42,22 @@ typedef struct lv_indev_gesture_motion lv_indev_gesture_motion_t;
  * the scale, rotation, and translation NOTE: (this will likely become private) */
 struct lv_indev_gesture {
 
-    /* Motion descriptor, stores the coordinates and velocity of a contact point */
-    lv_indev_gesture_motion_t motions[LV_GESTURE_MAX_POINTS];
+	/* Motion descriptor, stores the coordinates and velocity of a contact point */
+	lv_indev_gesture_motion_t motions[LV_GESTURE_MAX_POINTS];
 
-    lv_point_t center;                  /* Center point */
-    float scale;                        /* Scale factor & previous scale factor */
-    float p_scale;
-    float scale_factors_x[LV_GESTURE_MAX_POINTS];   /* Scale factor relative to center for each point */
-    float scale_factors_y[LV_GESTURE_MAX_POINTS];
+	lv_point_t center;                  /* Center point */
+	float scale;                        /* Scale factor & previous scale factor */
+	float p_scale;
+	float scale_factors_x[LV_GESTURE_MAX_POINTS];   /* Scale factor relative to center for each point */
+	float scale_factors_y[LV_GESTURE_MAX_POINTS];
 
-    float delta_x;                      /* Translation & previous translation */
-    float delta_y;
-    float p_delta_x;
-    float p_delta_y;
-    float rotation;                     /* Rotation & previous rotation*/
-    float p_rotation;
-    uint8_t finger_cnt;                 /* Current number of contact points */
-
+	float delta_x;                      /* Translation & previous translation */
+	float delta_y;
+	float p_delta_x;
+	float p_delta_y;
+	float rotation;                     /* Rotation & previous rotation*/
+	float p_rotation;
+	uint8_t finger_cnt;                 /* Current number of contact points */
 };
 
 /* Recognizer configuration. It stores the thresholds needed to detect the gestures and
@@ -66,10 +65,9 @@ struct lv_indev_gesture {
  */
 struct lv_indev_gesture_configuration {
 
-    float pinch_up_threshold;           /* Threshold for the pinch up gesture to be recognized - in pixels */
-    float pinch_down_threshold;         /* Threshold for the pinch down gesture to be recognized - in pixels */
-    float rotation_angle_rad_threshold; /* Threshold for the rotation gesture to be recognized - in radians */
-
+	float pinch_up_threshold;           /* Threshold for the pinch up gesture to be recognized - in pixels */
+	float pinch_down_threshold;         /* Threshold for the pinch down gesture to be recognized - in pixels */
+	float rotation_angle_rad_threshold; /* Threshold for the rotation gesture to be recognized - in radians */
 };
 
 /**********************

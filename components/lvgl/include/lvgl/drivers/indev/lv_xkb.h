@@ -34,13 +34,13 @@ extern "C" {
  * Initialise an XKB descriptor.
  * @return true if the initialisation was successful
  */
-bool lv_xkb_init(lv_xkb_t * dsc, struct xkb_rule_names names);
+bool lv_xkb_init(lv_xkb_t* dsc, struct xkb_rule_names names);
 
 /**
  * De-initialise an XKB descriptor.
  * @param dsc Pointer to descriptor @nullable
  */
-void lv_xkb_deinit(lv_xkb_t * dsc);
+void lv_xkb_deinit(lv_xkb_t* dsc);
 
 /**
  * Process an evdev scancode using a specific XKB descriptor.
@@ -49,7 +49,7 @@ void lv_xkb_deinit(lv_xkb_t * dsc);
  * @param down true if the key was pressed, false if it was releases
  * @return the (first) UTF-8 character produced by the event or 0 if no output was produced
  */
-uint32_t lv_xkb_process_key(lv_xkb_t * dsc, uint32_t scancode, bool down);
+uint32_t lv_xkb_process_key(lv_xkb_t* dsc, uint32_t scancode, bool down);
 
 /**********************
  *      MACROS

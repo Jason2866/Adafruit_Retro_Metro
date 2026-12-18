@@ -36,7 +36,7 @@ extern "C" {
  *                  is created as a screen on the default display.
  * @return          pointer to the created Lottie animation widget
  */
-lv_obj_t  * lv_lottie_create(lv_obj_t * parent);
+lv_obj_t* lv_lottie_create(lv_obj_t* parent);
 
 /**
  * Set a buffer for the animation. It also defines the size of the animation
@@ -45,14 +45,14 @@ lv_obj_t  * lv_lottie_create(lv_obj_t * parent);
  * @param h         height of the animation and buffer
  * @param buf       a static buffer with `width x height x 4` byte size
  */
-void lv_lottie_set_buffer(lv_obj_t * obj, int32_t w, int32_t h, void * buf);
+void lv_lottie_set_buffer(lv_obj_t* obj, int32_t w, int32_t h, void* buf);
 
 /**
  * Set a draw buffer for the animation. It also defines the size of the animation
  * @param obj       pointer to a lottie widget
  * @param draw_buf  an initialized draw buffer with ARGB8888 color format
  */
-void lv_lottie_set_draw_buf(lv_obj_t * obj, lv_draw_buf_t * draw_buf);
+void lv_lottie_set_draw_buf(lv_obj_t* obj, lv_draw_buf_t* draw_buf);
 
 /**
  * Set the source for the animation as an array
@@ -60,7 +60,7 @@ void lv_lottie_set_draw_buf(lv_obj_t * obj, lv_draw_buf_t * draw_buf);
  * @param src       the lottie animation converted to an nul terminated array
  * @param src_size  size of the source array in bytes
  */
-void lv_lottie_set_src_data(lv_obj_t * obj, const void * src, size_t src_size);
+void lv_lottie_set_src_data(lv_obj_t* obj, const void* src, size_t src_size);
 
 /**
  * Set the source for the animation as a path.
@@ -68,14 +68,14 @@ void lv_lottie_set_src_data(lv_obj_t * obj, const void * src, size_t src_size);
  * @param obj       pointer to a lottie widget
  * @param src       path to a json file, e.g. "path/to/file.json"
  */
-void lv_lottie_set_src_file(lv_obj_t * obj, const char * src);
+void lv_lottie_set_src_file(lv_obj_t* obj, const char* src);
 
 /**
  * Get the LVGL animation which controls the lottie animation
  * @param obj       pointer to a lottie widget
  * @return          the LVGL animation
  */
-lv_anim_t * lv_lottie_get_anim(lv_obj_t * obj);
+lv_anim_t* lv_lottie_get_anim(lv_obj_t* obj);
 
 /**********************
  * GLOBAL VARIABLES

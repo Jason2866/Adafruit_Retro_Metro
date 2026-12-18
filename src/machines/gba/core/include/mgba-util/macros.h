@@ -6,7 +6,7 @@
 #ifndef M_MACROS_H
 #define M_MACROS_H
 
-#define _mCPP_CAT(A, B) A ## B
+#define _mCPP_CAT(A, B) A##B
 
 #define _mIDENT(...) __VA_ARGS__
 #define _mVOID(...)

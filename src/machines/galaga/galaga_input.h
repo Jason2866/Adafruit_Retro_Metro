@@ -27,10 +27,8 @@
 extern "C" {
 #endif
 
-void galaga_input_update(galaga_system *system,
-                          bool coin, bool start1, bool start2,
-                          bool left, bool right, bool fire,
-                          bool rotate_button, bool mirror_button);
+void galaga_input_update(galaga_system* system, bool coin, bool start1, bool start2, bool left, bool right, bool fire,
+                         bool rotate_button, bool mirror_button);
 
 #ifdef __cplusplus
 }

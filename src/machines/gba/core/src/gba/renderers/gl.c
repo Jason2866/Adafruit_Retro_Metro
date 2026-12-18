@@ -24,7 +24,8 @@ static void GBAVideoGLRendererSaveState(struct GBAVideoRenderer* renderer, void*
 static void GBAVideoGLRendererWriteVRAM(struct GBAVideoRenderer* renderer, uint32_t address);
 static void GBAVideoGLRendererWriteOAM(struct GBAVideoRenderer* renderer, uint32_t oam);
 static void GBAVideoGLRendererWritePalette(struct GBAVideoRenderer* renderer, uint32_t address, uint16_t value);
-static uint16_t GBAVideoGLRendererWriteVideoRegister(struct GBAVideoRenderer* renderer, uint32_t address, uint16_t value);
+static uint16_t GBAVideoGLRendererWriteVideoRegister(struct GBAVideoRenderer* renderer, uint32_t address,
+                                                     uint16_t value);
 static void GBAVideoGLRendererDrawScanline(struct GBAVideoRenderer* renderer, int y);
 static void GBAVideoGLRendererFinishFrame(struct GBAVideoRenderer* renderer);
 static void GBAVideoGLRendererGetPixels(struct GBAVideoRenderer* renderer, size_t* stride, const void** pixels);
@@ -38,12 +39,18 @@ static void GBAVideoGLRendererWriteBGY_LO(struct GBAVideoGLBackground* bg, uint1
 static void GBAVideoGLRendererWriteBGY_HI(struct GBAVideoGLBackground* bg, uint16_t value);
 static void GBAVideoGLRendererWriteBLDCNT(struct GBAVideoGLRenderer* renderer, uint16_t value);
 
-static void GBAVideoGLRendererDrawSprite(struct GBAVideoGLRenderer* renderer, struct GBAObj* sprite, int y, int spriteY);
-static void GBAVideoGLRendererDrawBackgroundMode0(struct GBAVideoGLRenderer* renderer, struct GBAVideoGLBackground* background, int y);
-static void GBAVideoGLRendererDrawBackgroundMode2(struct GBAVideoGLRenderer* renderer, struct GBAVideoGLBackground* background, int y);
-static void GBAVideoGLRendererDrawBackgroundMode3(struct GBAVideoGLRenderer* renderer, struct GBAVideoGLBackground* background, int y);
-static void GBAVideoGLRendererDrawBackgroundMode4(struct GBAVideoGLRenderer* renderer, struct GBAVideoGLBackground* background, int y);
-static void GBAVideoGLRendererDrawBackgroundMode5(struct GBAVideoGLRenderer* renderer, struct GBAVideoGLBackground* background, int y);
+static void GBAVideoGLRendererDrawSprite(struct GBAVideoGLRenderer* renderer, struct GBAObj* sprite, int y,
+                                         int spriteY);
+static void GBAVideoGLRendererDrawBackgroundMode0(struct GBAVideoGLRenderer* renderer,
+                                                  struct GBAVideoGLBackground* background, int y);
+static void GBAVideoGLRendererDrawBackgroundMode2(struct GBAVideoGLRenderer* renderer,
+                                                  struct GBAVideoGLBackground* background, int y);
+static void GBAVideoGLRendererDrawBackgroundMode3(struct GBAVideoGLRenderer* renderer,
+                                                  struct GBAVideoGLBackground* background, int y);
+static void GBAVideoGLRendererDrawBackgroundMode4(struct GBAVideoGLRenderer* renderer,
+                                                  struct GBAVideoGLBackground* background, int y);
+static void GBAVideoGLRendererDrawBackgroundMode5(struct GBAVideoGLRenderer* renderer,
+                                                  struct GBAVideoGLBackground* background, int y);
 static void GBAVideoGLRendererDrawWindow(struct GBAVideoGLRenderer* renderer, int y);
 
 static void _cleanRegister(struct GBAVideoGLRenderer* renderer, int address, uint16_t value);
@@ -56,14 +63,14 @@ struct GBAVideoGLUniform {
 };
 
 #define PALETTE_ENTRY "#define PALETTE_ENTRY(x) (vec3((ivec3(0x1F, 0x3E0, 0x7C00) & (x)) >> ivec3(0, 5, 10)) / 31.)\n"
-#define MOSAIC \
-	"#define MOSAIC(LHS, RHS) (((int(LHS) * mosaicTable[RHS]) >> 12) * RHS)\n" \
-	"const int mosaicTable[17] = int[17](0, 4096, 2048, 1366, 1024, 820, 683, 586, 512, 456, 410, 373, 342, 316, 293, 274, 256);\n"
+#define MOSAIC                                                                                                     \
+	"#define MOSAIC(LHS, RHS) (((int(LHS) * mosaicTable[RHS]) >> 12) * RHS)\n"                                     \
+	"const int mosaicTable[17] = int[17](0, 4096, 2048, 1366, 1024, 820, 683, 586, 512, 456, 410, 373, 342, 316, " \
+	"293, 274, 256);\n"
 
 static const GLchar* const _gles3Header =
 	"#version 300 es\n"
-	"#define OUT(n) layout(location = n)\n"
-	PALETTE_ENTRY
+	"#define OUT(n) layout(location = n)\n" PALETTE_ENTRY
 	"precision highp float;\n"
 	"precision highp int;\n"
 	"precision highp sampler2D;\n"
@@ -71,9 +78,7 @@ static const GLchar* const _gles3Header =
 
 static const GLchar* const _gl3Header =
 	"#version 330 core\n"
-	"#define OUT(n) layout(location = n)\n"
-	PALETTE_ENTRY
-	"precision highp float;\n";
+	"#define OUT(n) layout(location = n)\n" PALETTE_ENTRY "precision highp float;\n";
 
 static const char* const _vertexShader =
 	"in vec2 position;\n"
@@ -121,21 +126,45 @@ static const char* const _renderTile256 =
 	"	return tile & 15;\n"
 	"}";
 
-static const struct GBAVideoGLUniform _uniformsMode0[] = {
-	{ "loc", GBA_GL_VS_LOC, },
-	{ "maxPos", GBA_GL_VS_MAXPOS, },
-	{ "vram", GBA_GL_BG_VRAM, },
-	{ "palette", GBA_GL_BG_PALETTE, },
-	{ "screenBase", GBA_GL_BG_SCREENBASE, },
-	{ "charBase", GBA_GL_BG_CHARBASE, },
-	{ "size", GBA_GL_BG_SIZE, },
-	{ "offset", GBA_GL_BG_OFFSET, },
-	{ "mosaic", GBA_GL_BG_MOSAIC, },
-	{ 0 }
-};
+static const struct GBAVideoGLUniform _uniformsMode0[] = {{
+															  "loc",
+															  GBA_GL_VS_LOC,
+														  },
+                                                          {
+															  "maxPos",
+															  GBA_GL_VS_MAXPOS,
+														  },
+                                                          {
+															  "vram",
+															  GBA_GL_BG_VRAM,
+														  },
+                                                          {
+															  "palette",
+															  GBA_GL_BG_PALETTE,
+														  },
+                                                          {
+															  "screenBase",
+															  GBA_GL_BG_SCREENBASE,
+														  },
+                                                          {
+															  "charBase",
+															  GBA_GL_BG_CHARBASE,
+														  },
+                                                          {
+															  "size",
+															  GBA_GL_BG_SIZE,
+														  },
+                                                          {
+															  "offset",
+															  GBA_GL_BG_OFFSET,
+														  },
+                                                          {
+															  "mosaic",
+															  GBA_GL_BG_MOSAIC,
+														  },
+                                                          {0}};
 
-static const char* const _renderMode0 =
-	MOSAIC
+static const char* const _renderMode0 = MOSAIC
 	"in vec2 texCoord;\n"
 	"uniform isampler2D vram;\n"
 	"uniform sampler2D palette;\n"
@@ -201,29 +230,63 @@ static const char* const _fetchTileNoOverflow =
 	"	return renderTile(coord);\n"
 	"}";
 
-static const struct GBAVideoGLUniform _uniformsMode2[] = {
-	{ "loc", GBA_GL_VS_LOC, },
-	{ "maxPos", GBA_GL_VS_MAXPOS, },
-	{ "vram", GBA_GL_BG_VRAM, },
-	{ "palette", GBA_GL_BG_PALETTE, },
-	{ "screenBase", GBA_GL_BG_SCREENBASE, },
-	{ "oldCharBase", GBA_GL_BG_OLDCHARBASE, },
-	{ "charBase", GBA_GL_BG_CHARBASE, },
-	{ "size", GBA_GL_BG_SIZE, },
-	{ "offset", GBA_GL_BG_OFFSET, },
-	{ "transform", GBA_GL_BG_TRANSFORM, },
-	{ "range", GBA_GL_BG_RANGE, },
-	{ "mosaic", GBA_GL_BG_MOSAIC, },
-	{ 0 }
-};
+static const struct GBAVideoGLUniform _uniformsMode2[] = {{
+															  "loc",
+															  GBA_GL_VS_LOC,
+														  },
+                                                          {
+															  "maxPos",
+															  GBA_GL_VS_MAXPOS,
+														  },
+                                                          {
+															  "vram",
+															  GBA_GL_BG_VRAM,
+														  },
+                                                          {
+															  "palette",
+															  GBA_GL_BG_PALETTE,
+														  },
+                                                          {
+															  "screenBase",
+															  GBA_GL_BG_SCREENBASE,
+														  },
+                                                          {
+															  "oldCharBase",
+															  GBA_GL_BG_OLDCHARBASE,
+														  },
+                                                          {
+															  "charBase",
+															  GBA_GL_BG_CHARBASE,
+														  },
+                                                          {
+															  "size",
+															  GBA_GL_BG_SIZE,
+														  },
+                                                          {
+															  "offset",
+															  GBA_GL_BG_OFFSET,
+														  },
+                                                          {
+															  "transform",
+															  GBA_GL_BG_TRANSFORM,
+														  },
+                                                          {
+															  "range",
+															  GBA_GL_BG_RANGE,
+														  },
+                                                          {
+															  "mosaic",
+															  GBA_GL_BG_MOSAIC,
+														  },
+                                                          {0}};
 
 static const char* const _interpolate =
 	"vec2 interpolate(ivec2 arr[4], float x) {\n"
 	"	float x1m = 1. - x;\n"
 	"	return x1m * x1m * x1m * vec2(arr[0]) +"
-		" 3. * x1m * x1m * x   * vec2(arr[1]) +"
-		" 3. * x1m * x   * x   * vec2(arr[2]) +"
-		"      x   * x   * x   * vec2(arr[3]);\n"
+	" 3. * x1m * x1m * x   * vec2(arr[1]) +"
+	" 3. * x1m * x   * x   * vec2(arr[2]) +"
+	"      x   * x   * x   * vec2(arr[3]);\n"
 	"}\n"
 
 	"void loadAffine(int y, out ivec2 mat[4], out ivec2 aff[4]) {\n"
@@ -261,8 +324,7 @@ static const char* const _interpolate =
 	"	return ivec2(mixedTransform * incoord.x + mixedOffset);\n"
 	"}\n";
 
-static const char* const _renderMode2 =
-	MOSAIC
+static const char* const _renderMode2 = MOSAIC
 	"in vec2 texCoord;\n"
 	"uniform isampler2D vram;\n"
 	"uniform sampler2D palette;\n"
@@ -307,21 +369,45 @@ static const char* const _renderMode2 =
 	"	color = texelFetch(palette, ivec2(paletteEntry, int(texCoord.y)), 0);\n"
 	"}";
 
-static const struct GBAVideoGLUniform _uniformsMode35[] = {
-	{ "loc", GBA_GL_VS_LOC, },
-	{ "maxPos", GBA_GL_VS_MAXPOS, },
-	{ "vram", GBA_GL_BG_VRAM, },
-	{ "charBase", GBA_GL_BG_CHARBASE, },
-	{ "size", GBA_GL_BG_SIZE, },
-	{ "offset", GBA_GL_BG_OFFSET, },
-	{ "transform", GBA_GL_BG_TRANSFORM, },
-	{ "range", GBA_GL_BG_RANGE, },
-	{ "mosaic", GBA_GL_BG_MOSAIC, },
-	{ 0 }
-};
+static const struct GBAVideoGLUniform _uniformsMode35[] = {{
+															   "loc",
+															   GBA_GL_VS_LOC,
+														   },
+                                                           {
+															   "maxPos",
+															   GBA_GL_VS_MAXPOS,
+														   },
+                                                           {
+															   "vram",
+															   GBA_GL_BG_VRAM,
+														   },
+                                                           {
+															   "charBase",
+															   GBA_GL_BG_CHARBASE,
+														   },
+                                                           {
+															   "size",
+															   GBA_GL_BG_SIZE,
+														   },
+                                                           {
+															   "offset",
+															   GBA_GL_BG_OFFSET,
+														   },
+                                                           {
+															   "transform",
+															   GBA_GL_BG_TRANSFORM,
+														   },
+                                                           {
+															   "range",
+															   GBA_GL_BG_RANGE,
+														   },
+                                                           {
+															   "mosaic",
+															   GBA_GL_BG_MOSAIC,
+														   },
+                                                           {0}};
 
-static const char* const _renderMode35 =
-	MOSAIC
+static const char* const _renderMode35 = MOSAIC
 	"in vec2 texCoord;\n"
 	"uniform isampler2D vram;\n"
 	"uniform int charBase;\n"
@@ -343,25 +429,53 @@ static const char* const _renderMode35 =
 	"	}\n"
 	"	int address = charBase + (coord.x >> 8) + (coord.y >> 8) * size.x;\n"
 	"	int entry = texelFetch(vram, ivec2(address & 255, address >> 8), 0).r;\n"
-	"	color = vec4(float(entry & 0x1F) / 31., float((entry >> 5) & 0x1F) / 31., float((entry >> 10) & 0x1F) / 31., 1.);\n"
+	"	color = vec4(float(entry & 0x1F) / 31., float((entry >> 5) & 0x1F) / 31., float((entry >> 10) & 0x1F) / 31., "
+	"1.);\n"
 	"}";
 
-static const struct GBAVideoGLUniform _uniformsMode4[] = {
-	{ "loc", GBA_GL_VS_LOC, },
-	{ "maxPos", GBA_GL_VS_MAXPOS, },
-	{ "vram", GBA_GL_BG_VRAM, },
-	{ "palette", GBA_GL_BG_PALETTE, },
-	{ "charBase", GBA_GL_BG_CHARBASE, },
-	{ "size", GBA_GL_BG_SIZE, },
-	{ "offset", GBA_GL_BG_OFFSET, },
-	{ "transform", GBA_GL_BG_TRANSFORM, },
-	{ "range", GBA_GL_BG_RANGE, },
-	{ "mosaic", GBA_GL_BG_MOSAIC, },
-	{ 0 }
-};
+static const struct GBAVideoGLUniform _uniformsMode4[] = {{
+															  "loc",
+															  GBA_GL_VS_LOC,
+														  },
+                                                          {
+															  "maxPos",
+															  GBA_GL_VS_MAXPOS,
+														  },
+                                                          {
+															  "vram",
+															  GBA_GL_BG_VRAM,
+														  },
+                                                          {
+															  "palette",
+															  GBA_GL_BG_PALETTE,
+														  },
+                                                          {
+															  "charBase",
+															  GBA_GL_BG_CHARBASE,
+														  },
+                                                          {
+															  "size",
+															  GBA_GL_BG_SIZE,
+														  },
+                                                          {
+															  "offset",
+															  GBA_GL_BG_OFFSET,
+														  },
+                                                          {
+															  "transform",
+															  GBA_GL_BG_TRANSFORM,
+														  },
+                                                          {
+															  "range",
+															  GBA_GL_BG_RANGE,
+														  },
+                                                          {
+															  "mosaic",
+															  GBA_GL_BG_MOSAIC,
+														  },
+                                                          {0}};
 
-static const char* const _renderMode4 =
-	MOSAIC
+static const char* const _renderMode4 = MOSAIC
 	"in vec2 texCoord;\n"
 	"uniform isampler2D vram;\n"
 	"uniform sampler2D palette;\n"
@@ -391,26 +505,65 @@ static const char* const _renderMode4 =
 	"	color = texelFetch(palette, ivec2(entry, int(texCoord.y)), 0);\n"
 	"}";
 
-static const struct GBAVideoGLUniform _uniformsObj[] = {
-	{ "loc", GBA_GL_VS_LOC, },
-	{ "maxPos", GBA_GL_VS_MAXPOS, },
-	{ "vram", GBA_GL_OBJ_VRAM, },
-	{ "palette", GBA_GL_OBJ_PALETTE, },
-	{ "charBase", GBA_GL_OBJ_CHARBASE, },
-	{ "stride", GBA_GL_OBJ_STRIDE, },
-	{ "localPalette", GBA_GL_OBJ_LOCALPALETTE, },
-	{ "inflags", GBA_GL_OBJ_INFLAGS, },
-	{ "transform", GBA_GL_OBJ_TRANSFORM, },
-	{ "dims", GBA_GL_OBJ_DIMS, },
-	{ "objwin", GBA_GL_OBJ_OBJWIN, },
-	{ "mosaic", GBA_GL_OBJ_MOSAIC, },
-	{ "cyclesRemaining", GBA_GL_OBJ_CYCLES, },
-	{ "tile", GBA_GL_OBJ_TILE, },
-	{ 0 }
-};
+static const struct GBAVideoGLUniform _uniformsObj[] = {{
+															"loc",
+															GBA_GL_VS_LOC,
+														},
+                                                        {
+															"maxPos",
+															GBA_GL_VS_MAXPOS,
+														},
+                                                        {
+															"vram",
+															GBA_GL_OBJ_VRAM,
+														},
+                                                        {
+															"palette",
+															GBA_GL_OBJ_PALETTE,
+														},
+                                                        {
+															"charBase",
+															GBA_GL_OBJ_CHARBASE,
+														},
+                                                        {
+															"stride",
+															GBA_GL_OBJ_STRIDE,
+														},
+                                                        {
+															"localPalette",
+															GBA_GL_OBJ_LOCALPALETTE,
+														},
+                                                        {
+															"inflags",
+															GBA_GL_OBJ_INFLAGS,
+														},
+                                                        {
+															"transform",
+															GBA_GL_OBJ_TRANSFORM,
+														},
+                                                        {
+															"dims",
+															GBA_GL_OBJ_DIMS,
+														},
+                                                        {
+															"objwin",
+															GBA_GL_OBJ_OBJWIN,
+														},
+                                                        {
+															"mosaic",
+															GBA_GL_OBJ_MOSAIC,
+														},
+                                                        {
+															"cyclesRemaining",
+															GBA_GL_OBJ_CYCLES,
+														},
+                                                        {
+															"tile",
+															GBA_GL_OBJ_TILE,
+														},
+                                                        {0}};
 
-static const char* const _renderObj =
-	MOSAIC
+static const char* const _renderObj = MOSAIC
 	"in vec2 texCoord;\n"
 	"uniform isampler2D vram;\n"
 	"uniform sampler2D palette;\n"
@@ -455,19 +608,27 @@ static const char* const _renderObj =
 	"	if ((coord & ~(dims.xy - 1)) != ivec2(0, 0)) {\n"
 	"		discard;\n"
 	"	}\n"
-	"	int paletteEntry = renderTile(mask((coord.x >> 3) + tile) + (coord.y >> 3) * stride, localPalette, coord & 7);\n"
+	"	int paletteEntry = renderTile(mask((coord.x >> 3) + tile) + (coord.y >> 3) * stride, localPalette, coord & "
+	"7);\n"
 	"	color = texelFetch(palette, ivec2(paletteEntry + 256, int(texCoord.y) + mosaic.w), 0);\n"
 	"	flags = inflags;\n"
 	"	gl_FragDepth = float(flags.x) / 16.;\n"
 	"	window = ivec4(objwin, 0);\n"
 	"}\n";
 
-static const struct GBAVideoGLUniform _uniformsObjPriority[] = {
-	{ "loc", GBA_GL_VS_LOC, },
-	{ "maxPos", GBA_GL_VS_MAXPOS, },
-	{ "inflags", GBA_GL_OBJ_INFLAGS, },
-	{ 0 }
-};
+static const struct GBAVideoGLUniform _uniformsObjPriority[] = {{
+																	"loc",
+																	GBA_GL_VS_LOC,
+																},
+                                                                {
+																	"maxPos",
+																	GBA_GL_VS_MAXPOS,
+																},
+                                                                {
+																	"inflags",
+																	GBA_GL_OBJ_INFLAGS,
+																},
+                                                                {0}};
 
 static const char* const _renderObjPriority =
 	"in vec2 texCoord;\n"
@@ -481,19 +642,47 @@ static const char* const _renderObjPriority =
 	"	color = vec4(0., 0., 0., 0.);"
 	"}";
 
-static const struct GBAVideoGLUniform _uniformsWindow[] = {
-	{ "loc", GBA_GL_VS_LOC, },
-	{ "maxPos", GBA_GL_VS_MAXPOS, },
-	{ "dispcnt", GBA_GL_WIN_DISPCNT, },
-	{ "blend", GBA_GL_WIN_BLEND, },
-	{ "flags", GBA_GL_WIN_FLAGS, },
-	{ "win0", GBA_GL_WIN_WIN0, },
-	{ "win1", GBA_GL_WIN_WIN1, },
-	{ "circle0", GBA_GL_WIN_CIRCLE0, },
-	{ "circle1", GBA_GL_WIN_CIRCLE1, },
-	{ "disableInterp", GBA_GL_WIN_DISABLE_INTERP, },
-	{ 0 }
-};
+static const struct GBAVideoGLUniform _uniformsWindow[] = {{
+															   "loc",
+															   GBA_GL_VS_LOC,
+														   },
+                                                           {
+															   "maxPos",
+															   GBA_GL_VS_MAXPOS,
+														   },
+                                                           {
+															   "dispcnt",
+															   GBA_GL_WIN_DISPCNT,
+														   },
+                                                           {
+															   "blend",
+															   GBA_GL_WIN_BLEND,
+														   },
+                                                           {
+															   "flags",
+															   GBA_GL_WIN_FLAGS,
+														   },
+                                                           {
+															   "win0",
+															   GBA_GL_WIN_WIN0,
+														   },
+                                                           {
+															   "win1",
+															   GBA_GL_WIN_WIN1,
+														   },
+                                                           {
+															   "circle0",
+															   GBA_GL_WIN_CIRCLE0,
+														   },
+                                                           {
+															   "circle1",
+															   GBA_GL_WIN_CIRCLE1,
+														   },
+                                                           {
+															   "disableInterp",
+															   GBA_GL_WIN_DISABLE_INTERP,
+														   },
+                                                           {0}};
 
 static const char* const _renderWindow =
 	"in vec2 texCoord;\n"
@@ -557,17 +746,39 @@ static const char* const _renderWindow =
 	"	window = windowFlags;\n"
 	"}\n";
 
-static const struct GBAVideoGLUniform _uniformsFinalize[] = {
-	{ "loc", GBA_GL_VS_LOC, },
-	{ "maxPos", GBA_GL_VS_MAXPOS, },
-	{ "scale", GBA_GL_FINALIZE_SCALE, },
-	{ "layers", GBA_GL_FINALIZE_LAYERS, },
-	{ "objFlags", GBA_GL_FINALIZE_FLAGS, },
-	{ "window", GBA_GL_FINALIZE_WINDOW, },
-	{ "palette", GBA_GL_FINALIZE_PALETTE, },
-	{ "backdropFlags", GBA_GL_FINALIZE_BACKDROP, },
-	{ 0 }
-};
+static const struct GBAVideoGLUniform _uniformsFinalize[] = {{
+																 "loc",
+																 GBA_GL_VS_LOC,
+															 },
+                                                             {
+																 "maxPos",
+																 GBA_GL_VS_MAXPOS,
+															 },
+                                                             {
+																 "scale",
+																 GBA_GL_FINALIZE_SCALE,
+															 },
+                                                             {
+																 "layers",
+																 GBA_GL_FINALIZE_LAYERS,
+															 },
+                                                             {
+																 "objFlags",
+																 GBA_GL_FINALIZE_FLAGS,
+															 },
+                                                             {
+																 "window",
+																 GBA_GL_FINALIZE_WINDOW,
+															 },
+                                                             {
+																 "palette",
+																 GBA_GL_FINALIZE_PALETTE,
+															 },
+                                                             {
+																 "backdropFlags",
+																 GBA_GL_FINALIZE_BACKDROP,
+															 },
+                                                             {0}};
 
 static const char* const _finalize =
 	"in vec2 texCoord;\n"
@@ -579,7 +790,8 @@ static const char* const _finalize =
 	"uniform isampler2D backdropFlags;\n"
 	"out vec4 color;\n"
 
-	"void composite(vec4 pixel, ivec4 flags, inout vec4 topPixel, inout ivec4 topFlags, inout vec4 bottomPixel, inout ivec4 bottomFlags) {\n"
+	"void composite(vec4 pixel, ivec4 flags, inout vec4 topPixel, inout ivec4 topFlags, inout vec4 bottomPixel, inout "
+	"ivec4 bottomFlags) {\n"
 	"	if (flags.x >= topFlags.x) {\n"
 	"		if (flags.x >= bottomFlags.x) {\n"
 	"			return;\n"
@@ -654,10 +866,7 @@ static const char* const _finalize =
 	"}";
 
 static const GLint _vertices[] = {
-	0, 0,
-	0, 1,
-	1, 1,
-	1, 0,
+	0, 0, 0, 1, 1, 1, 1, 0,
 };
 
 void GBAVideoGLRendererCreate(struct GBAVideoGLRenderer* renderer) {
@@ -697,7 +906,9 @@ void GBAVideoGLRendererCreate(struct GBAVideoGLRenderer* renderer) {
 	renderer->scale = 1;
 }
 
-static void _compileShader(struct GBAVideoGLRenderer* glRenderer, struct GBAVideoGLShader* shader, const char** shaderBuffer, int shaderBufferLines, GLuint vs, const struct GBAVideoGLUniform* uniforms, char* log) {
+static void _compileShader(struct GBAVideoGLRenderer* glRenderer, struct GBAVideoGLShader* shader,
+                           const char** shaderBuffer, int shaderBufferLines, GLuint vs,
+                           const struct GBAVideoGLUniform* uniforms, char* log) {
 	GLuint program = glCreateProgram();
 	shader->program = program;
 
@@ -735,13 +946,15 @@ static void _deleteShader(struct GBAVideoGLShader* shader) {
 	glDeleteVertexArrays(1, &shader->vao);
 }
 
-static void _initFramebufferTextureEx(GLuint tex, GLenum internalFormat, GLenum format, GLenum type, GLenum attachment, int scale) {
+static void _initFramebufferTextureEx(GLuint tex, GLenum internalFormat, GLenum format, GLenum type, GLenum attachment,
+                                      int scale) {
 	glBindTexture(GL_TEXTURE_2D, tex);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-	glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, scale > 0 ? GBA_VIDEO_HORIZONTAL_PIXELS * scale : 8, GBA_VIDEO_VERTICAL_PIXELS * (scale > 0 ? scale : 1), 0, format, type, 0);
+	glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, scale > 0 ? GBA_VIDEO_HORIZONTAL_PIXELS * scale : 8,
+	             GBA_VIDEO_VERTICAL_PIXELS * (scale > 0 ? scale : 1), 0, format, type, 0);
 	glFramebufferTexture2D(GL_FRAMEBUFFER, attachment, GL_TEXTURE_2D, tex, 0);
 }
 
@@ -752,15 +965,20 @@ static void _initFramebufferTexture(GLuint tex, GLenum format, GLenum attachment
 static void _initFramebuffers(struct GBAVideoGLRenderer* glRenderer) {
 	glBindFramebuffer(GL_FRAMEBUFFER, glRenderer->fbo[GBA_GL_FBO_OBJ]);
 	_initFramebufferTexture(glRenderer->layers[GBA_GL_TEX_OBJ_COLOR], GL_RGBA, GL_COLOR_ATTACHMENT0, glRenderer->scale);
-	_initFramebufferTextureEx(glRenderer->layers[GBA_GL_TEX_OBJ_FLAGS], GL_RGBA8I, GL_RGBA_INTEGER, GL_BYTE, GL_COLOR_ATTACHMENT1, glRenderer->scale);
-	_initFramebufferTextureEx(glRenderer->layers[GBA_GL_TEX_WINDOW], GL_RGBA8I, GL_RGBA_INTEGER, GL_BYTE, GL_COLOR_ATTACHMENT2, glRenderer->scale);
-	_initFramebufferTextureEx(glRenderer->layers[GBA_GL_TEX_OBJ_DEPTH], GL_DEPTH24_STENCIL8, GL_DEPTH_STENCIL, GL_UNSIGNED_INT_24_8, GL_DEPTH_STENCIL_ATTACHMENT, glRenderer->scale);
+	_initFramebufferTextureEx(glRenderer->layers[GBA_GL_TEX_OBJ_FLAGS], GL_RGBA8I, GL_RGBA_INTEGER, GL_BYTE,
+	                          GL_COLOR_ATTACHMENT1, glRenderer->scale);
+	_initFramebufferTextureEx(glRenderer->layers[GBA_GL_TEX_WINDOW], GL_RGBA8I, GL_RGBA_INTEGER, GL_BYTE,
+	                          GL_COLOR_ATTACHMENT2, glRenderer->scale);
+	_initFramebufferTextureEx(glRenderer->layers[GBA_GL_TEX_OBJ_DEPTH], GL_DEPTH24_STENCIL8, GL_DEPTH_STENCIL,
+	                          GL_UNSIGNED_INT_24_8, GL_DEPTH_STENCIL_ATTACHMENT, glRenderer->scale);
 
 	glBindFramebuffer(GL_FRAMEBUFFER, glRenderer->fbo[GBA_GL_FBO_BACKDROP]);
-	_initFramebufferTextureEx(glRenderer->layers[GBA_GL_TEX_BACKDROP], GL_RGBA8I, GL_RGBA_INTEGER, GL_BYTE, GL_COLOR_ATTACHMENT0, 0);
+	_initFramebufferTextureEx(glRenderer->layers[GBA_GL_TEX_BACKDROP], GL_RGBA8I, GL_RGBA_INTEGER, GL_BYTE,
+	                          GL_COLOR_ATTACHMENT0, 0);
 
 	glBindFramebuffer(GL_FRAMEBUFFER, glRenderer->fbo[GBA_GL_FBO_WINDOW]);
-	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, glRenderer->layers[GBA_GL_TEX_WINDOW], 0);
+	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, glRenderer->layers[GBA_GL_TEX_WINDOW],
+	                       0);
 
 	glBindFramebuffer(GL_FRAMEBUFFER, glRenderer->fbo[GBA_GL_FBO_OUTPUT]);
 	_initFramebufferTexture(glRenderer->outputTex, GL_RGB, GL_COLOR_ATTACHMENT0, glRenderer->scale);
@@ -776,7 +994,7 @@ static void _initFramebuffers(struct GBAVideoGLRenderer* glRenderer) {
 }
 
 void GBAVideoGLRendererInit(struct GBAVideoRenderer* renderer) {
-	struct GBAVideoGLRenderer* glRenderer = (struct GBAVideoGLRenderer*) renderer;
+	struct GBAVideoGLRenderer* glRenderer = (struct GBAVideoGLRenderer*)renderer;
 	glRenderer->temporaryBuffer = NULL;
 
 	glGenFramebuffers(GBA_GL_FBO_MAX, glRenderer->fbo);
@@ -811,7 +1029,7 @@ void GBAVideoGLRendererInit(struct GBAVideoRenderer* renderer) {
 	char log[2048];
 	const GLchar* shaderBuffer[4];
 	const GLubyte* version = glGetString(GL_VERSION);
-	if (strncmp((const char*) version, "OpenGL ES ", strlen("OpenGL ES ")) != 0) {
+	if (strncmp((const char*)version, "OpenGL ES ", strlen("OpenGL ES ")) != 0) {
 		glRenderer->isEs = false;
 		shaderBuffer[0] = _gl3Header;
 	} else {
@@ -876,9 +1094,10 @@ void GBAVideoGLRendererInit(struct GBAVideoRenderer* renderer) {
 }
 
 void GBAVideoGLRendererDeinit(struct GBAVideoRenderer* renderer) {
-	struct GBAVideoGLRenderer* glRenderer = (struct GBAVideoGLRenderer*) renderer;
+	struct GBAVideoGLRenderer* glRenderer = (struct GBAVideoGLRenderer*)renderer;
 	if (glRenderer->temporaryBuffer) {
-		mappedMemoryFree(glRenderer->temporaryBuffer, GBA_VIDEO_HORIZONTAL_PIXELS * GBA_VIDEO_VERTICAL_PIXELS * glRenderer->scale * glRenderer->scale);
+		mappedMemoryFree(glRenderer->temporaryBuffer, GBA_VIDEO_HORIZONTAL_PIXELS * GBA_VIDEO_VERTICAL_PIXELS *
+		                                                  glRenderer->scale * glRenderer->scale);
 	}
 	glDeleteFramebuffers(GBA_GL_FBO_MAX, glRenderer->fbo);
 	glDeleteTextures(GBA_GL_TEX_MAX, glRenderer->layers);
@@ -904,7 +1123,7 @@ void GBAVideoGLRendererDeinit(struct GBAVideoRenderer* renderer) {
 }
 
 void GBAVideoGLRendererReset(struct GBAVideoRenderer* renderer) {
-	struct GBAVideoGLRenderer* glRenderer = (struct GBAVideoGLRenderer*) renderer;
+	struct GBAVideoGLRenderer* glRenderer = (struct GBAVideoGLRenderer*)renderer;
 
 	glRenderer->oamDirty = true;
 	glRenderer->paletteDirty = true;
@@ -986,7 +1205,7 @@ static void GBAVideoGLRendererSaveState(struct GBAVideoRenderer* renderer, void*
 }
 
 void GBAVideoGLRendererWriteVRAM(struct GBAVideoRenderer* renderer, uint32_t address) {
-	struct GBAVideoGLRenderer* glRenderer = (struct GBAVideoGLRenderer*) renderer;
+	struct GBAVideoGLRenderer* glRenderer = (struct GBAVideoGLRenderer*)renderer;
 	if (renderer->cache) {
 		mCacheSetWriteVRAM(renderer->cache, address);
 	}
@@ -995,12 +1214,12 @@ void GBAVideoGLRendererWriteVRAM(struct GBAVideoRenderer* renderer, uint32_t add
 
 void GBAVideoGLRendererWriteOAM(struct GBAVideoRenderer* renderer, uint32_t oam) {
 	UNUSED(oam);
-	struct GBAVideoGLRenderer* glRenderer = (struct GBAVideoGLRenderer*) renderer;
+	struct GBAVideoGLRenderer* glRenderer = (struct GBAVideoGLRenderer*)renderer;
 	glRenderer->oamDirty = true;
 }
 
 void GBAVideoGLRendererWritePalette(struct GBAVideoRenderer* renderer, uint32_t address, uint16_t value) {
-	struct GBAVideoGLRenderer* glRenderer = (struct GBAVideoGLRenderer*) renderer;
+	struct GBAVideoGLRenderer* glRenderer = (struct GBAVideoGLRenderer*)renderer;
 	if (renderer->cache) {
 		mCacheSetWritePalette(renderer->cache, address >> 1, mColorFrom555(value));
 	}
@@ -1014,173 +1233,143 @@ void GBAVideoGLRendererWritePalette(struct GBAVideoRenderer* renderer, uint32_t 
 }
 
 uint16_t GBAVideoGLRendererWriteVideoRegister(struct GBAVideoRenderer* renderer, uint32_t address, uint16_t value) {
-	struct GBAVideoGLRenderer* glRenderer = (struct GBAVideoGLRenderer*) renderer;
+	struct GBAVideoGLRenderer* glRenderer = (struct GBAVideoGLRenderer*)renderer;
 	if (renderer->cache) {
 		GBAVideoCacheWriteVideoRegister(renderer->cache, address, value);
 	}
 
 	bool dirty = false;
 	switch (address) {
-	case GBA_REG_DISPCNT:
-		value &= 0xFFF7;
-		dirty = true;
-		break;
-	case GBA_REG_BG0CNT:
-	case GBA_REG_BG1CNT:
-		value &= 0xDFFF;
-		dirty = true;
-		break;
-	case GBA_REG_BG0HOFS:
-		value &= 0x01FF;
-		glRenderer->bg[0].x = value;
-		break;
-	case GBA_REG_BG0VOFS:
-		value &= 0x01FF;
-		glRenderer->bg[0].y = value;
-		break;
-	case GBA_REG_BG1HOFS:
-		value &= 0x01FF;
-		glRenderer->bg[1].x = value;
-		break;
-	case GBA_REG_BG1VOFS:
-		value &= 0x01FF;
-		glRenderer->bg[1].y = value;
-		break;
-	case GBA_REG_BG2HOFS:
-		value &= 0x01FF;
-		glRenderer->bg[2].x = value;
-		break;
-	case GBA_REG_BG2VOFS:
-		value &= 0x01FF;
-		glRenderer->bg[2].y = value;
-		break;
-	case GBA_REG_BG3HOFS:
-		value &= 0x01FF;
-		glRenderer->bg[3].x = value;
-		break;
-	case GBA_REG_BG3VOFS:
-		value &= 0x01FF;
-		glRenderer->bg[3].y = value;
-		break;
-	case GBA_REG_BG2PA:
-		glRenderer->bg[2].affine.dx = value;
-		break;
-	case GBA_REG_BG2PB:
-		glRenderer->bg[2].affine.dmx = value;
-		break;
-	case GBA_REG_BG2PC:
-		glRenderer->bg[2].affine.dy = value;
-		break;
-	case GBA_REG_BG2PD:
-		glRenderer->bg[2].affine.dmy = value;
-		break;
-	case GBA_REG_BG2X_LO:
-		GBAVideoGLRendererWriteBGX_LO(&glRenderer->bg[2], value);
-		break;
-	case GBA_REG_BG2X_HI:
-		GBAVideoGLRendererWriteBGX_HI(&glRenderer->bg[2], value);
-		break;
-	case GBA_REG_BG2Y_LO:
-		GBAVideoGLRendererWriteBGY_LO(&glRenderer->bg[2], value);
-		break;
-	case GBA_REG_BG2Y_HI:
-		GBAVideoGLRendererWriteBGY_HI(&glRenderer->bg[2], value);
-		break;
-	case GBA_REG_BG3PA:
-		glRenderer->bg[3].affine.dx = value;
-		break;
-	case GBA_REG_BG3PB:
-		glRenderer->bg[3].affine.dmx = value;
-		break;
-	case GBA_REG_BG3PC:
-		glRenderer->bg[3].affine.dy = value;
-		break;
-	case GBA_REG_BG3PD:
-		glRenderer->bg[3].affine.dmy = value;
-		break;
-	case GBA_REG_BG3X_LO:
-		GBAVideoGLRendererWriteBGX_LO(&glRenderer->bg[3], value);
-		break;
-	case GBA_REG_BG3X_HI:
-		GBAVideoGLRendererWriteBGX_HI(&glRenderer->bg[3], value);
-		break;
-	case GBA_REG_BG3Y_LO:
-		GBAVideoGLRendererWriteBGY_LO(&glRenderer->bg[3], value);
-		break;
-	case GBA_REG_BG3Y_HI:
-		GBAVideoGLRendererWriteBGY_HI(&glRenderer->bg[3], value);
-		break;
-	case GBA_REG_BLDALPHA:
-		value &= 0x1F1F;
-		dirty = true;
-		break;
-	case GBA_REG_BLDY:
-		value &= 0x1F;
-		if (value > 0x10) {
-			value = 0x10;
-		}
-		dirty = true;
-		break;
-			case GBA_REG_WIN0H:
-		glRenderer->winN[0].h.end = value;
-		glRenderer->winN[0].h.start = value >> 8;
-		if (glRenderer->winN[0].h.start > GBA_VIDEO_HORIZONTAL_PIXELS && glRenderer->winN[0].h.start > glRenderer->winN[0].h.end) {
-			glRenderer->winN[0].h.start = 0;
-		}
-		if (glRenderer->winN[0].h.end > GBA_VIDEO_HORIZONTAL_PIXELS) {
-			glRenderer->winN[0].h.end = GBA_VIDEO_HORIZONTAL_PIXELS;
-			if (glRenderer->winN[0].h.start > GBA_VIDEO_HORIZONTAL_PIXELS) {
-				glRenderer->winN[0].h.start = GBA_VIDEO_HORIZONTAL_PIXELS;
+		case GBA_REG_DISPCNT:
+			value &= 0xFFF7;
+			dirty = true;
+			break;
+		case GBA_REG_BG0CNT:
+		case GBA_REG_BG1CNT:
+			value &= 0xDFFF;
+			dirty = true;
+			break;
+		case GBA_REG_BG0HOFS:
+			value &= 0x01FF;
+			glRenderer->bg[0].x = value;
+			break;
+		case GBA_REG_BG0VOFS:
+			value &= 0x01FF;
+			glRenderer->bg[0].y = value;
+			break;
+		case GBA_REG_BG1HOFS:
+			value &= 0x01FF;
+			glRenderer->bg[1].x = value;
+			break;
+		case GBA_REG_BG1VOFS:
+			value &= 0x01FF;
+			glRenderer->bg[1].y = value;
+			break;
+		case GBA_REG_BG2HOFS:
+			value &= 0x01FF;
+			glRenderer->bg[2].x = value;
+			break;
+		case GBA_REG_BG2VOFS:
+			value &= 0x01FF;
+			glRenderer->bg[2].y = value;
+			break;
+		case GBA_REG_BG3HOFS:
+			value &= 0x01FF;
+			glRenderer->bg[3].x = value;
+			break;
+		case GBA_REG_BG3VOFS:
+			value &= 0x01FF;
+			glRenderer->bg[3].y = value;
+			break;
+		case GBA_REG_BG2PA: glRenderer->bg[2].affine.dx = value; break;
+		case GBA_REG_BG2PB: glRenderer->bg[2].affine.dmx = value; break;
+		case GBA_REG_BG2PC: glRenderer->bg[2].affine.dy = value; break;
+		case GBA_REG_BG2PD: glRenderer->bg[2].affine.dmy = value; break;
+		case GBA_REG_BG2X_LO: GBAVideoGLRendererWriteBGX_LO(&glRenderer->bg[2], value); break;
+		case GBA_REG_BG2X_HI: GBAVideoGLRendererWriteBGX_HI(&glRenderer->bg[2], value); break;
+		case GBA_REG_BG2Y_LO: GBAVideoGLRendererWriteBGY_LO(&glRenderer->bg[2], value); break;
+		case GBA_REG_BG2Y_HI: GBAVideoGLRendererWriteBGY_HI(&glRenderer->bg[2], value); break;
+		case GBA_REG_BG3PA: glRenderer->bg[3].affine.dx = value; break;
+		case GBA_REG_BG3PB: glRenderer->bg[3].affine.dmx = value; break;
+		case GBA_REG_BG3PC: glRenderer->bg[3].affine.dy = value; break;
+		case GBA_REG_BG3PD: glRenderer->bg[3].affine.dmy = value; break;
+		case GBA_REG_BG3X_LO: GBAVideoGLRendererWriteBGX_LO(&glRenderer->bg[3], value); break;
+		case GBA_REG_BG3X_HI: GBAVideoGLRendererWriteBGX_HI(&glRenderer->bg[3], value); break;
+		case GBA_REG_BG3Y_LO: GBAVideoGLRendererWriteBGY_LO(&glRenderer->bg[3], value); break;
+		case GBA_REG_BG3Y_HI: GBAVideoGLRendererWriteBGY_HI(&glRenderer->bg[3], value); break;
+		case GBA_REG_BLDALPHA:
+			value &= 0x1F1F;
+			dirty = true;
+			break;
+		case GBA_REG_BLDY:
+			value &= 0x1F;
+			if (value > 0x10) {
+				value = 0x10;
 			}
-		}
-		break;
-	case GBA_REG_WIN1H:
-		glRenderer->winN[1].h.end = value;
-		glRenderer->winN[1].h.start = value >> 8;
-		if (glRenderer->winN[1].h.start > GBA_VIDEO_HORIZONTAL_PIXELS && glRenderer->winN[1].h.start > glRenderer->winN[1].h.end) {
-			glRenderer->winN[1].h.start = 0;
-		}
-		if (glRenderer->winN[1].h.end > GBA_VIDEO_HORIZONTAL_PIXELS) {
-			glRenderer->winN[1].h.end = GBA_VIDEO_HORIZONTAL_PIXELS;
-			if (glRenderer->winN[1].h.start > GBA_VIDEO_HORIZONTAL_PIXELS) {
-				glRenderer->winN[1].h.start = GBA_VIDEO_HORIZONTAL_PIXELS;
+			dirty = true;
+			break;
+		case GBA_REG_WIN0H:
+			glRenderer->winN[0].h.end = value;
+			glRenderer->winN[0].h.start = value >> 8;
+			if (glRenderer->winN[0].h.start > GBA_VIDEO_HORIZONTAL_PIXELS &&
+			    glRenderer->winN[0].h.start > glRenderer->winN[0].h.end) {
+				glRenderer->winN[0].h.start = 0;
 			}
-		}
-		break;
-	case GBA_REG_WIN0V:
-		glRenderer->winN[0].v.end = value;
-		glRenderer->winN[0].v.start = value >> 8;
-		if (glRenderer->winN[0].v.start > GBA_VIDEO_VERTICAL_PIXELS && glRenderer->winN[0].v.start > glRenderer->winN[0].v.end) {
-			glRenderer->winN[0].v.start = 0;
-		}
-		if (glRenderer->winN[0].v.end > GBA_VIDEO_VERTICAL_PIXELS) {
-			glRenderer->winN[0].v.end = GBA_VIDEO_VERTICAL_PIXELS;
-			if (glRenderer->winN[0].v.start > GBA_VIDEO_VERTICAL_PIXELS) {
-				glRenderer->winN[0].v.start = GBA_VIDEO_VERTICAL_PIXELS;
+			if (glRenderer->winN[0].h.end > GBA_VIDEO_HORIZONTAL_PIXELS) {
+				glRenderer->winN[0].h.end = GBA_VIDEO_HORIZONTAL_PIXELS;
+				if (glRenderer->winN[0].h.start > GBA_VIDEO_HORIZONTAL_PIXELS) {
+					glRenderer->winN[0].h.start = GBA_VIDEO_HORIZONTAL_PIXELS;
+				}
 			}
-		}
-		break;
-	case GBA_REG_WIN1V:
-		glRenderer->winN[1].v.end = value;
-		glRenderer->winN[1].v.start = value >> 8;
-		if (glRenderer->winN[1].v.start > GBA_VIDEO_VERTICAL_PIXELS && glRenderer->winN[1].v.start > glRenderer->winN[1].v.end) {
-			glRenderer->winN[1].v.start = 0;
-		}
-		if (glRenderer->winN[1].v.end > GBA_VIDEO_VERTICAL_PIXELS) {
-			glRenderer->winN[1].v.end = GBA_VIDEO_VERTICAL_PIXELS;
-			if (glRenderer->winN[1].v.start > GBA_VIDEO_VERTICAL_PIXELS) {
-				glRenderer->winN[1].v.start = GBA_VIDEO_VERTICAL_PIXELS;
+			break;
+		case GBA_REG_WIN1H:
+			glRenderer->winN[1].h.end = value;
+			glRenderer->winN[1].h.start = value >> 8;
+			if (glRenderer->winN[1].h.start > GBA_VIDEO_HORIZONTAL_PIXELS &&
+			    glRenderer->winN[1].h.start > glRenderer->winN[1].h.end) {
+				glRenderer->winN[1].h.start = 0;
 			}
-		}
-		break;
-	case GBA_REG_WININ:
-	case GBA_REG_WINOUT:
-		value &= 0x3F3F;
-		dirty = true;
-		break;
-	default:
-		dirty = true;
-		break;
+			if (glRenderer->winN[1].h.end > GBA_VIDEO_HORIZONTAL_PIXELS) {
+				glRenderer->winN[1].h.end = GBA_VIDEO_HORIZONTAL_PIXELS;
+				if (glRenderer->winN[1].h.start > GBA_VIDEO_HORIZONTAL_PIXELS) {
+					glRenderer->winN[1].h.start = GBA_VIDEO_HORIZONTAL_PIXELS;
+				}
+			}
+			break;
+		case GBA_REG_WIN0V:
+			glRenderer->winN[0].v.end = value;
+			glRenderer->winN[0].v.start = value >> 8;
+			if (glRenderer->winN[0].v.start > GBA_VIDEO_VERTICAL_PIXELS &&
+			    glRenderer->winN[0].v.start > glRenderer->winN[0].v.end) {
+				glRenderer->winN[0].v.start = 0;
+			}
+			if (glRenderer->winN[0].v.end > GBA_VIDEO_VERTICAL_PIXELS) {
+				glRenderer->winN[0].v.end = GBA_VIDEO_VERTICAL_PIXELS;
+				if (glRenderer->winN[0].v.start > GBA_VIDEO_VERTICAL_PIXELS) {
+					glRenderer->winN[0].v.start = GBA_VIDEO_VERTICAL_PIXELS;
+				}
+			}
+			break;
+		case GBA_REG_WIN1V:
+			glRenderer->winN[1].v.end = value;
+			glRenderer->winN[1].v.start = value >> 8;
+			if (glRenderer->winN[1].v.start > GBA_VIDEO_VERTICAL_PIXELS &&
+			    glRenderer->winN[1].v.start > glRenderer->winN[1].v.end) {
+				glRenderer->winN[1].v.start = 0;
+			}
+			if (glRenderer->winN[1].v.end > GBA_VIDEO_VERTICAL_PIXELS) {
+				glRenderer->winN[1].v.end = GBA_VIDEO_VERTICAL_PIXELS;
+				if (glRenderer->winN[1].v.start > GBA_VIDEO_VERTICAL_PIXELS) {
+					glRenderer->winN[1].v.start = GBA_VIDEO_VERTICAL_PIXELS;
+				}
+			}
+			break;
+		case GBA_REG_WININ:
+		case GBA_REG_WINOUT:
+			value &= 0x3F3F;
+			dirty = true;
+			break;
+		default: dirty = true; break;
 	}
 	if (glRenderer->shadowRegs[address >> 1] == value) {
 		dirty = false;
@@ -1195,51 +1384,36 @@ uint16_t GBAVideoGLRendererWriteVideoRegister(struct GBAVideoRenderer* renderer,
 
 void _cleanRegister(struct GBAVideoGLRenderer* glRenderer, int address, uint16_t value) {
 	switch (address) {
-	case GBA_REG_DISPCNT:
-		glRenderer->dispcnt = value;
-		GBAVideoGLRendererUpdateDISPCNT(glRenderer);
-		break;
-	case GBA_REG_BG0CNT:
-		GBAVideoGLRendererWriteBGCNT(&glRenderer->bg[0], value);
-		break;
-	case GBA_REG_BG1CNT:
-		GBAVideoGLRendererWriteBGCNT(&glRenderer->bg[1], value);
-		break;
-	case GBA_REG_BG2CNT:
-		GBAVideoGLRendererWriteBGCNT(&glRenderer->bg[2], value);
-		break;
-	case GBA_REG_BG3CNT:
-		GBAVideoGLRendererWriteBGCNT(&glRenderer->bg[3], value);
-		break;
-	case GBA_REG_BLDCNT:
-		GBAVideoGLRendererWriteBLDCNT(glRenderer, value);
-		break;
-	case GBA_REG_BLDALPHA:
-		glRenderer->blda = value & 0x1F;
-		if (glRenderer->blda > 0x10) {
-			glRenderer->blda = 0x10;
-		}
-		glRenderer->bldb = (value >> 8) & 0x1F;
-		if (glRenderer->bldb > 0x10) {
-			glRenderer->bldb = 0x10;
-		}
-		break;
-	case GBA_REG_BLDY:
-		glRenderer->bldy = value;
-		break;
-	case GBA_REG_WININ:
-		glRenderer->winN[0].control = value;
-		glRenderer->winN[1].control = value >> 8;
-		break;
-	case GBA_REG_WINOUT:
-		glRenderer->winout = value;
-		glRenderer->objwin = value >> 8;
-		break;
-	case GBA_REG_MOSAIC:
-		glRenderer->mosaic = value;
-		break;
-	default:
-		break;
+		case GBA_REG_DISPCNT:
+			glRenderer->dispcnt = value;
+			GBAVideoGLRendererUpdateDISPCNT(glRenderer);
+			break;
+		case GBA_REG_BG0CNT: GBAVideoGLRendererWriteBGCNT(&glRenderer->bg[0], value); break;
+		case GBA_REG_BG1CNT: GBAVideoGLRendererWriteBGCNT(&glRenderer->bg[1], value); break;
+		case GBA_REG_BG2CNT: GBAVideoGLRendererWriteBGCNT(&glRenderer->bg[2], value); break;
+		case GBA_REG_BG3CNT: GBAVideoGLRendererWriteBGCNT(&glRenderer->bg[3], value); break;
+		case GBA_REG_BLDCNT: GBAVideoGLRendererWriteBLDCNT(glRenderer, value); break;
+		case GBA_REG_BLDALPHA:
+			glRenderer->blda = value & 0x1F;
+			if (glRenderer->blda > 0x10) {
+				glRenderer->blda = 0x10;
+			}
+			glRenderer->bldb = (value >> 8) & 0x1F;
+			if (glRenderer->bldb > 0x10) {
+				glRenderer->bldb = 0x10;
+			}
+			break;
+		case GBA_REG_BLDY: glRenderer->bldy = value; break;
+		case GBA_REG_WININ:
+			glRenderer->winN[0].control = value;
+			glRenderer->winN[1].control = value >> 8;
+			break;
+		case GBA_REG_WINOUT:
+			glRenderer->winout = value;
+			glRenderer->objwin = value >> 8;
+			break;
+		case GBA_REG_MOSAIC: glRenderer->mosaic = value; break;
+		default: break;
 	}
 }
 
@@ -1313,36 +1487,30 @@ static bool _needsVramUpload(struct GBAVideoGLRenderer* renderer, int y) {
 
 	bool dirty = false;
 	switch (GBARegisterDISPCNTGetMode(renderer->dispcnt)) {
-	case 0:
-		dirty = dirty || _dirtyMode0(renderer, &renderer->bg[0], y);
-		dirty = dirty || _dirtyMode0(renderer, &renderer->bg[1], y);
-		dirty = dirty || _dirtyMode0(renderer, &renderer->bg[2], y);
-		dirty = dirty || _dirtyMode0(renderer, &renderer->bg[3], y);
-		break;
-	case 1:
-		dirty = dirty || _dirtyMode0(renderer, &renderer->bg[0], y);
-		dirty = dirty || _dirtyMode0(renderer, &renderer->bg[1], y);
-		dirty = dirty || _dirtyMode2(renderer, &renderer->bg[2], y);
-		break;
-	case 2:
-		dirty = dirty || _dirtyMode2(renderer, &renderer->bg[2], y);
-		dirty = dirty || _dirtyMode2(renderer, &renderer->bg[3], y);
-		break;
-	case 3:
-		dirty = _dirtyMode3(renderer, &renderer->bg[2], y);
-		break;
-	case 4:
-		dirty = _dirtyMode45(renderer, &renderer->bg[2], y);
-		break;
-	case 5:
-		dirty = _dirtyMode45(renderer, &renderer->bg[2], y);
-		break;
+		case 0:
+			dirty = dirty || _dirtyMode0(renderer, &renderer->bg[0], y);
+			dirty = dirty || _dirtyMode0(renderer, &renderer->bg[1], y);
+			dirty = dirty || _dirtyMode0(renderer, &renderer->bg[2], y);
+			dirty = dirty || _dirtyMode0(renderer, &renderer->bg[3], y);
+			break;
+		case 1:
+			dirty = dirty || _dirtyMode0(renderer, &renderer->bg[0], y);
+			dirty = dirty || _dirtyMode0(renderer, &renderer->bg[1], y);
+			dirty = dirty || _dirtyMode2(renderer, &renderer->bg[2], y);
+			break;
+		case 2:
+			dirty = dirty || _dirtyMode2(renderer, &renderer->bg[2], y);
+			dirty = dirty || _dirtyMode2(renderer, &renderer->bg[3], y);
+			break;
+		case 3: dirty = _dirtyMode3(renderer, &renderer->bg[2], y); break;
+		case 4: dirty = _dirtyMode45(renderer, &renderer->bg[2], y); break;
+		case 5: dirty = _dirtyMode45(renderer, &renderer->bg[2], y); break;
 	}
 	return dirty;
 }
 
 void GBAVideoGLRendererDrawScanline(struct GBAVideoRenderer* renderer, int y) {
-	struct GBAVideoGLRenderer* glRenderer = (struct GBAVideoGLRenderer*) renderer;
+	struct GBAVideoGLRenderer* glRenderer = (struct GBAVideoGLRenderer*)renderer;
 
 	if (GBARegisterDISPCNTGetMode(glRenderer->dispcnt) != 0) {
 		if (glRenderer->firstAffine < 0) {
@@ -1405,7 +1573,8 @@ void GBAVideoGLRendererDrawScanline(struct GBAVideoRenderer* renderer, int y) {
 		glRenderer->nextPalette = 0;
 	}
 	if (glRenderer->paletteDirty) {
-		memcpy(glRenderer->shadowPalette[glRenderer->nextPalette], glRenderer->shadowPalette[oldPalette], sizeof(glRenderer->shadowPalette[0]));
+		memcpy(glRenderer->shadowPalette[glRenderer->nextPalette], glRenderer->shadowPalette[oldPalette],
+		       sizeof(glRenderer->shadowPalette[0]));
 		if (glRenderer->paletteDirtyScanlines > 0) {
 			--glRenderer->paletteDirtyScanlines;
 		}
@@ -1413,7 +1582,8 @@ void GBAVideoGLRendererDrawScanline(struct GBAVideoRenderer* renderer, int y) {
 			glRenderer->paletteDirty = false;
 			glActiveTexture(GL_TEXTURE0);
 			glBindTexture(GL_TEXTURE_2D, glRenderer->paletteTex);
-			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 512, GBA_VIDEO_VERTICAL_PIXELS, 0, GL_RGB, GL_UNSIGNED_SHORT_5_6_5, glRenderer->shadowPalette);
+			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 512, GBA_VIDEO_VERTICAL_PIXELS, 0, GL_RGB, GL_UNSIGNED_SHORT_5_6_5,
+			             glRenderer->shadowPalette);
 		}
 	}
 
@@ -1423,7 +1593,8 @@ void GBAVideoGLRendererDrawScanline(struct GBAVideoRenderer* renderer, int y) {
 		for (i = 0; i < 25; ++i) {
 			if (!(glRenderer->vramDirty & (1 << i))) {
 				if (first >= 0) {
-					glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 8 * first, 256, 8 * (i - first), GL_RED_INTEGER, GL_UNSIGNED_SHORT, &glRenderer->d.vram[2048 * first]);
+					glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 8 * first, 256, 8 * (i - first), GL_RED_INTEGER,
+					                GL_UNSIGNED_SHORT, &glRenderer->d.vram[2048 * first]);
 					first = -1;
 				}
 			} else if (first < 0) {
@@ -1456,16 +1627,17 @@ void GBAVideoGLRendererDrawScanline(struct GBAVideoRenderer* renderer, int y) {
 		glDepthMask(GL_TRUE);
 		glStencilMask(1);
 		glBindFramebuffer(GL_FRAMEBUFFER, glRenderer->fbo[GBA_GL_FBO_OBJ]);
-		glDrawBuffers(1, (GLenum[]) { GL_COLOR_ATTACHMENT0 });
+		glDrawBuffers(1, (GLenum[]){GL_COLOR_ATTACHMENT0});
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 
 		for (i = 0; i < 4; ++i) {
 			glBindFramebuffer(GL_FRAMEBUFFER, glRenderer->bg[i].fbo);
-			glDrawBuffers(1, (GLenum[]) { GL_COLOR_ATTACHMENT0 });
+			glDrawBuffers(1, (GLenum[]){GL_COLOR_ATTACHMENT0});
 			glClear(GL_COLOR_BUFFER_BIT);
 		}
 
-		int spriteCyclesRemaining = GBARegisterDISPCNTIsHblankIntervalFree(glRenderer->dispcnt) ? OBJ_HBLANK_FREE_LENGTH : OBJ_LENGTH;
+		int spriteCyclesRemaining =
+			GBARegisterDISPCNTIsHblankIntervalFree(glRenderer->dispcnt) ? OBJ_HBLANK_FREE_LENGTH : OBJ_LENGTH;
 		for (i = 0; i < GBA_VIDEO_VERTICAL_PIXELS; ++i) {
 			glRenderer->spriteCycles[i] = spriteCyclesRemaining;
 		}
@@ -1489,20 +1661,25 @@ void _drawScanlines(struct GBAVideoGLRenderer* glRenderer, int y) {
 	glViewport(0, 0, 1, GBA_VIDEO_VERTICAL_PIXELS);
 	glScissor(0, glRenderer->firstY, 1, y - glRenderer->firstY + 1);
 	glBindFramebuffer(GL_FRAMEBUFFER, glRenderer->fbo[GBA_GL_FBO_BACKDROP]);
-	glDrawBuffers(1, (GLenum[]) { GL_COLOR_ATTACHMENT0 });
-	glClearBufferiv(GL_COLOR, 0, (GLint[]) { 32, glRenderer->target1Bd | (glRenderer->target2Bd * 2) | (glRenderer->blendEffect * 4), glRenderer->blda, 0 });
+	glDrawBuffers(1, (GLenum[]){GL_COLOR_ATTACHMENT0});
+	glClearBufferiv(GL_COLOR, 0,
+	                (GLint[]){32, glRenderer->target1Bd | (glRenderer->target2Bd * 2) | (glRenderer->blendEffect * 4),
+	                          glRenderer->blda, 0});
 	int i;
 	for (i = 0; i < 4; ++i) {
 		glScissor(i + 1, glRenderer->firstY, 1, y - glRenderer->firstY + 1);
-		glClearBufferiv(GL_COLOR, 0, (GLint[]) { glRenderer->bg[i].priority,
-		                                         glRenderer->bg[i].target1 | (glRenderer->bg[i].target2 << 1) | (glRenderer->blendEffect << 2),
-		                                         glRenderer->blda, 0 });
+		glClearBufferiv(
+			GL_COLOR, 0,
+			(GLint[]){glRenderer->bg[i].priority,
+			          glRenderer->bg[i].target1 | (glRenderer->bg[i].target2 << 1) | (glRenderer->blendEffect << 2),
+			          glRenderer->blda, 0});
 	}
 
 	if (glRenderer->paletteDirty) {
 		glActiveTexture(GL_TEXTURE0);
 		glBindTexture(GL_TEXTURE_2D, glRenderer->paletteTex);
-		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 512, GBA_VIDEO_VERTICAL_PIXELS, 0, GL_RGB, GL_UNSIGNED_SHORT_5_6_5, glRenderer->shadowPalette);
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 512, GBA_VIDEO_VERTICAL_PIXELS, 0, GL_RGB, GL_UNSIGNED_SHORT_5_6_5,
+		             glRenderer->shadowPalette);
 	}
 
 	GBAVideoGLRendererDrawWindow(glRenderer, y);
@@ -1511,7 +1688,8 @@ void _drawScanlines(struct GBAVideoGLRenderer* glRenderer, int y) {
 		glDepthFunc(GL_LESS);
 		for (i = 0; i < glRenderer->oamMax; ++i) {
 			struct GBAVideoRendererSprite* sprite = &glRenderer->sprites[i];
-			if ((y < sprite->y && (sprite->endY - 256 < 0 || glRenderer->firstY >= sprite->endY - 256)) || glRenderer->firstY >= sprite->endY) {
+			if ((y < sprite->y && (sprite->endY - 256 < 0 || glRenderer->firstY >= sprite->endY - 256)) ||
+			    glRenderer->firstY >= sprite->endY) {
 				continue;
 			}
 
@@ -1547,39 +1725,25 @@ void _drawScanlines(struct GBAVideoGLRenderer* glRenderer, int y) {
 	}
 	if (glRenderer->bg[2].enabledAtY <= y) {
 		switch (GBARegisterDISPCNTGetMode(glRenderer->dispcnt)) {
-		case 0:
-			GBAVideoGLRendererDrawBackgroundMode0(glRenderer, &glRenderer->bg[2], y);
-			break;
-		case 1:
-		case 2:
-			GBAVideoGLRendererDrawBackgroundMode2(glRenderer, &glRenderer->bg[2], y);
-			break;
-		case 3:
-			GBAVideoGLRendererDrawBackgroundMode3(glRenderer, &glRenderer->bg[2], y);
-			break;
-		case 4:
-			GBAVideoGLRendererDrawBackgroundMode4(glRenderer, &glRenderer->bg[2], y);
-			break;
-		case 5:
-			GBAVideoGLRendererDrawBackgroundMode5(glRenderer, &glRenderer->bg[2], y);
-			break;
+			case 0: GBAVideoGLRendererDrawBackgroundMode0(glRenderer, &glRenderer->bg[2], y); break;
+			case 1:
+			case 2: GBAVideoGLRendererDrawBackgroundMode2(glRenderer, &glRenderer->bg[2], y); break;
+			case 3: GBAVideoGLRendererDrawBackgroundMode3(glRenderer, &glRenderer->bg[2], y); break;
+			case 4: GBAVideoGLRendererDrawBackgroundMode4(glRenderer, &glRenderer->bg[2], y); break;
+			case 5: GBAVideoGLRendererDrawBackgroundMode5(glRenderer, &glRenderer->bg[2], y); break;
 		}
 	}
 	if (glRenderer->bg[3].enabledAtY <= y) {
 		switch (GBARegisterDISPCNTGetMode(glRenderer->dispcnt)) {
-		case 0:
-			GBAVideoGLRendererDrawBackgroundMode0(glRenderer, &glRenderer->bg[3], y);
-			break;
-		case 2:
-			GBAVideoGLRendererDrawBackgroundMode2(glRenderer, &glRenderer->bg[3], y);
-			break;
+			case 0: GBAVideoGLRendererDrawBackgroundMode0(glRenderer, &glRenderer->bg[3], y); break;
+			case 2: GBAVideoGLRendererDrawBackgroundMode2(glRenderer, &glRenderer->bg[3], y); break;
 		}
 	}
 	glRenderer->firstY = -1;
 }
 
 void GBAVideoGLRendererFinishFrame(struct GBAVideoRenderer* renderer) {
-	struct GBAVideoGLRenderer* glRenderer = (struct GBAVideoGLRenderer*) renderer;
+	struct GBAVideoGLRenderer* glRenderer = (struct GBAVideoGLRenderer*)renderer;
 	_drawScanlines(glRenderer, GBA_VIDEO_VERTICAL_PIXELS - 1);
 	_finalizeLayers(glRenderer);
 	glDisable(GL_SCISSOR_TEST);
@@ -1606,16 +1770,18 @@ void GBAVideoGLRendererFinishFrame(struct GBAVideoRenderer* renderer) {
 }
 
 void GBAVideoGLRendererGetPixels(struct GBAVideoRenderer* renderer, size_t* stride, const void** pixels) {
-	struct GBAVideoGLRenderer* glRenderer = (struct GBAVideoGLRenderer*) renderer;
+	struct GBAVideoGLRenderer* glRenderer = (struct GBAVideoGLRenderer*)renderer;
 	*stride = GBA_VIDEO_HORIZONTAL_PIXELS * glRenderer->scale;
 	if (!glRenderer->temporaryBuffer) {
-		glRenderer->temporaryBuffer = anonymousMemoryMap(GBA_VIDEO_HORIZONTAL_PIXELS * GBA_VIDEO_VERTICAL_PIXELS * glRenderer->scale * glRenderer->scale * BYTES_PER_PIXEL);
+		glRenderer->temporaryBuffer = anonymousMemoryMap(GBA_VIDEO_HORIZONTAL_PIXELS * GBA_VIDEO_VERTICAL_PIXELS *
+		                                                 glRenderer->scale * glRenderer->scale * BYTES_PER_PIXEL);
 	}
 	glFinish();
 	glBindFramebuffer(GL_FRAMEBUFFER, glRenderer->fbo[GBA_GL_FBO_OUTPUT]);
 	glPixelStorei(GL_PACK_ROW_LENGTH, GBA_VIDEO_HORIZONTAL_PIXELS * glRenderer->scale);
 	glPixelStorei(GL_PACK_ALIGNMENT, 1);
-	glReadPixels(0, 0, GBA_VIDEO_HORIZONTAL_PIXELS * glRenderer->scale, GBA_VIDEO_VERTICAL_PIXELS * glRenderer->scale, GL_RGBA, GL_UNSIGNED_BYTE, (void*) glRenderer->temporaryBuffer);
+	glReadPixels(0, 0, GBA_VIDEO_HORIZONTAL_PIXELS * glRenderer->scale, GBA_VIDEO_VERTICAL_PIXELS * glRenderer->scale,
+	             GL_RGBA, GL_UNSIGNED_BYTE, (void*)glRenderer->temporaryBuffer);
 	*pixels = glRenderer->temporaryBuffer;
 }
 
@@ -1738,7 +1904,7 @@ void _finalizeLayers(struct GBAVideoGLRenderer* renderer) {
 		glUniform2i(uniforms[GBA_GL_VS_LOC], GBA_VIDEO_VERTICAL_PIXELS, 0);
 		glUniform2i(uniforms[GBA_GL_VS_MAXPOS], GBA_VIDEO_HORIZONTAL_PIXELS, GBA_VIDEO_VERTICAL_PIXELS);
 		glUniform1i(uniforms[GBA_GL_FINALIZE_SCALE], renderer->scale);
-		glUniform1iv(uniforms[GBA_GL_FINALIZE_LAYERS], 5, (GLint[]) { 3, 4, 5, 6, 1 });
+		glUniform1iv(uniforms[GBA_GL_FINALIZE_LAYERS], 5, (GLint[]){3, 4, 5, 6, 1});
 		glUniform1i(uniforms[GBA_GL_FINALIZE_FLAGS], 2);
 		glUniform1i(uniforms[GBA_GL_FINALIZE_WINDOW], 0);
 		glUniform1i(uniforms[GBA_GL_FINALIZE_PALETTE], 7);
@@ -1751,7 +1917,7 @@ void _finalizeLayers(struct GBAVideoGLRenderer* renderer) {
 void GBAVideoGLRendererDrawSprite(struct GBAVideoGLRenderer* renderer, struct GBAObj* sprite, int y, int spriteY) {
 	int width = GBAVideoObjSizes[GBAObjAttributesAGetShape(sprite->a) * 4 + GBAObjAttributesBGetSize(sprite->b)][0];
 	int height = GBAVideoObjSizes[GBAObjAttributesAGetShape(sprite->a) * 4 + GBAObjAttributesBGetSize(sprite->b)][1];
-	int32_t x = (uint32_t) GBAObjAttributesBGetX(sprite->b) << 23;
+	int32_t x = (uint32_t)GBAObjAttributesBGetX(sprite->b) << 23;
 	x >>= 23;
 	x += renderer->objOffsetX;
 
@@ -1770,7 +1936,9 @@ void GBAVideoGLRendererDrawSprite(struct GBAVideoGLRenderer* renderer, struct GB
 		}
 		charBase &= ~0x1FF;
 	}
-	int stride = GBARegisterDISPCNTIsObjCharacterMapping(renderer->dispcnt) ? (width >> 3) : (0x20 >> GBAObjAttributesAGet256Color(sprite->a));
+	int stride = GBARegisterDISPCNTIsObjCharacterMapping(renderer->dispcnt)
+	                 ? (width >> 3)
+	                 : (0x20 >> GBAObjAttributesAGet256Color(sprite->a));
 
 	int totalWidth = width;
 	int totalHeight = height;
@@ -1792,8 +1960,10 @@ void GBAVideoGLRendererDrawSprite(struct GBAVideoGLRenderer* renderer, struct GB
 	const struct GBAVideoGLShader* shader = &renderer->objShader[GBAObjAttributesAGet256Color(sprite->a)];
 	const GLuint* uniforms = shader->uniforms;
 	glBindFramebuffer(GL_FRAMEBUFFER, renderer->fbo[GBA_GL_FBO_OBJ]);
-	glViewport(x * renderer->scale, spriteY * renderer->scale, totalWidth * renderer->scale, totalHeight * renderer->scale);
-	glScissor(x * renderer->scale, renderer->firstY * renderer->scale, totalWidth * renderer->scale, (y - renderer->firstY + 1) * renderer->scale);
+	glViewport(x * renderer->scale, spriteY * renderer->scale, totalWidth * renderer->scale,
+	           totalHeight * renderer->scale);
+	glScissor(x * renderer->scale, renderer->firstY * renderer->scale, totalWidth * renderer->scale,
+	          (y - renderer->firstY + 1) * renderer->scale);
 	glUseProgram(shader->program);
 	glBindVertexArray(shader->vao);
 	glActiveTexture(GL_TEXTURE0);
@@ -1809,8 +1979,9 @@ void GBAVideoGLRendererDrawSprite(struct GBAVideoGLRenderer* renderer, struct GB
 	glUniform1i(uniforms[GBA_GL_OBJ_STRIDE], stride);
 	glUniform1i(uniforms[GBA_GL_OBJ_LOCALPALETTE], GBAObjAttributesCGetPalette(sprite->c));
 	glUniform4i(uniforms[GBA_GL_OBJ_INFLAGS], GBAObjAttributesCGetPriority(sprite->c),
-	                                          (renderer->target1Obj || GBAObjAttributesAGetMode(sprite->a) == OBJ_MODE_SEMITRANSPARENT) | (renderer->target2Obj * 2) | (renderer->blendEffect * 4),
-	                                          renderer->blda, GBAObjAttributesAGetMode(sprite->a) == OBJ_MODE_SEMITRANSPARENT);
+	            (renderer->target1Obj || GBAObjAttributesAGetMode(sprite->a) == OBJ_MODE_SEMITRANSPARENT) |
+	                (renderer->target2Obj * 2) | (renderer->blendEffect * 4),
+	            renderer->blda, GBAObjAttributesAGetMode(sprite->a) == OBJ_MODE_SEMITRANSPARENT);
 	glUniform1iv(uniforms[GBA_GL_OBJ_CYCLES], GBA_VIDEO_VERTICAL_PIXELS, renderer->spriteCycles);
 	if (GBAObjAttributesAIsTransformed(sprite->a)) {
 		struct GBAOAMMatrix mat;
@@ -1819,7 +1990,8 @@ void GBAVideoGLRendererDrawSprite(struct GBAVideoGLRenderer* renderer, struct GB
 		LOAD_16(mat.c, 0, &renderer->d.oam->mat[GBAObjAttributesBGetMatIndex(sprite->b)].c);
 		LOAD_16(mat.d, 0, &renderer->d.oam->mat[GBAObjAttributesBGetMatIndex(sprite->b)].d);
 
-		glUniformMatrix2fv(uniforms[GBA_GL_OBJ_TRANSFORM], 1, GL_FALSE, (GLfloat[]) { mat.a / 256.f, mat.c / 256.f, mat.b / 256.f, mat.d / 256.f });
+		glUniformMatrix2fv(uniforms[GBA_GL_OBJ_TRANSFORM], 1, GL_FALSE,
+		                   (GLfloat[]){mat.a / 256.f, mat.c / 256.f, mat.b / 256.f, mat.d / 256.f});
 	} else {
 		int flipX = 1;
 		int flipY = 1;
@@ -1829,7 +2001,7 @@ void GBAVideoGLRendererDrawSprite(struct GBAVideoGLRenderer* renderer, struct GB
 		if (GBAObjAttributesBIsVFlip(sprite->b)) {
 			flipY = -1;
 		}
-		glUniformMatrix2fv(uniforms[GBA_GL_OBJ_TRANSFORM], 1, GL_FALSE, (GLfloat[]) { flipX, 0, 0, flipY });
+		glUniformMatrix2fv(uniforms[GBA_GL_OBJ_TRANSFORM], 1, GL_FALSE, (GLfloat[]){flipX, 0, 0, flipY});
 	}
 	glUniform4i(uniforms[GBA_GL_OBJ_DIMS], width, height, totalWidth, totalHeight);
 	if (GBAObjAttributesAGetMode(sprite->a) == OBJ_MODE_OBJWIN) {
@@ -1840,7 +2012,7 @@ void GBAVideoGLRendererDrawSprite(struct GBAVideoGLRenderer* renderer, struct GB
 		glStencilMask(0);
 		int window = renderer->objwin & 0x3F;
 		glUniform3i(uniforms[GBA_GL_OBJ_OBJWIN], window, renderer->bldb, renderer->bldy);
-		glDrawBuffers(3, (GLenum[]) { GL_NONE, GL_NONE, GL_COLOR_ATTACHMENT2 });
+		glDrawBuffers(3, (GLenum[]){GL_NONE, GL_NONE, GL_COLOR_ATTACHMENT2});
 	} else {
 		glEnable(GL_STENCIL_TEST);
 		glEnable(GL_DEPTH_TEST);
@@ -1848,7 +2020,7 @@ void GBAVideoGLRendererDrawSprite(struct GBAVideoGLRenderer* renderer, struct GB
 		glStencilMask(1);
 		glStencilFunc(GL_ALWAYS, 1, 1);
 		glUniform3i(uniforms[GBA_GL_OBJ_OBJWIN], 0, 0, 0);
-		glDrawBuffers(2, (GLenum[]) { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1 });
+		glDrawBuffers(2, (GLenum[]){GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1});
 	}
 	if (GBAObjAttributesAIsMosaic(sprite->a) && GBAObjAttributesAGetMode(sprite->a) != OBJ_MODE_OBJWIN) {
 		int mosaicH = GBAMosaicControlGetObjH(renderer->mosaic) + 1;
@@ -1869,20 +2041,22 @@ void GBAVideoGLRendererDrawSprite(struct GBAVideoGLRenderer* renderer, struct GB
 		uniforms = shader->uniforms;
 		glStencilFunc(GL_EQUAL, 1, 1);
 		glUseProgram(shader->program);
-		glDrawBuffers(2, (GLenum[]) { GL_NONE, GL_COLOR_ATTACHMENT1 });
+		glDrawBuffers(2, (GLenum[]){GL_NONE, GL_COLOR_ATTACHMENT1});
 		glBindVertexArray(shader->vao);
 		glUniform2i(uniforms[GBA_GL_VS_LOC], totalHeight, 0);
 		glUniform2i(uniforms[GBA_GL_VS_MAXPOS], totalWidth, totalHeight);
 		glUniform4i(uniforms[GBA_GL_OBJ_INFLAGS], GBAObjAttributesCGetPriority(sprite->c),
-		                                          (renderer->target1Obj || GBAObjAttributesAGetMode(sprite->a) == OBJ_MODE_SEMITRANSPARENT) | (renderer->target2Obj * 2) | (renderer->blendEffect * 4),
-		                                          renderer->blda, GBAObjAttributesAGetMode(sprite->a) == OBJ_MODE_SEMITRANSPARENT);
+		            (renderer->target1Obj || GBAObjAttributesAGetMode(sprite->a) == OBJ_MODE_SEMITRANSPARENT) |
+		                (renderer->target2Obj * 2) | (renderer->blendEffect * 4),
+		            renderer->blda, GBAObjAttributesAGetMode(sprite->a) == OBJ_MODE_SEMITRANSPARENT);
 		glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
 	}
 
-	glDrawBuffers(1, (GLenum[]) { GL_COLOR_ATTACHMENT0 });
+	glDrawBuffers(1, (GLenum[]){GL_COLOR_ATTACHMENT0});
 }
 
-void _prepareBackground(struct GBAVideoGLRenderer* renderer, struct GBAVideoGLBackground* background, const GLuint* uniforms) {
+void _prepareBackground(struct GBAVideoGLRenderer* renderer, struct GBAVideoGLBackground* background,
+                        const GLuint* uniforms) {
 	glBindFramebuffer(GL_FRAMEBUFFER, background->fbo);
 	glViewport(0, 0, GBA_VIDEO_HORIZONTAL_PIXELS * renderer->scale, GBA_VIDEO_VERTICAL_PIXELS * renderer->scale);
 	glActiveTexture(GL_TEXTURE0);
@@ -1893,14 +2067,16 @@ void _prepareBackground(struct GBAVideoGLRenderer* renderer, struct GBAVideoGLBa
 	glUniform1i(uniforms[GBA_GL_BG_VRAM], 0);
 	glUniform1i(uniforms[GBA_GL_OBJ_PALETTE], 1);
 	if (background->mosaic) {
-		glUniform2i(uniforms[GBA_GL_BG_MOSAIC], GBAMosaicControlGetBgH(renderer->mosaic) + 1, GBAMosaicControlGetBgV(renderer->mosaic) + 1);
+		glUniform2i(uniforms[GBA_GL_BG_MOSAIC], GBAMosaicControlGetBgH(renderer->mosaic) + 1,
+		            GBAMosaicControlGetBgV(renderer->mosaic) + 1);
 	} else {
 		glUniform2i(uniforms[GBA_GL_BG_MOSAIC], 0, 0);
 	}
-	glDrawBuffers(1, (GLenum[]) { GL_COLOR_ATTACHMENT0 });
+	glDrawBuffers(1, (GLenum[]){GL_COLOR_ATTACHMENT0});
 }
 
-void GBAVideoGLRendererDrawBackgroundMode0(struct GBAVideoGLRenderer* renderer, struct GBAVideoGLBackground* background, int y) {
+void GBAVideoGLRendererDrawBackgroundMode0(struct GBAVideoGLRenderer* renderer, struct GBAVideoGLBackground* background,
+                                           int y) {
 	const struct GBAVideoGLShader* shader = &renderer->bgShader[background->multipalette ? 1 : 0];
 	const GLuint* uniforms = shader->uniforms;
 	int firstY = renderer->firstY;
@@ -1915,19 +2091,22 @@ void GBAVideoGLRendererDrawBackgroundMode0(struct GBAVideoGLRenderer* renderer, 
 	glUniform1i(uniforms[GBA_GL_BG_SIZE], background->size);
 	glUniform1iv(uniforms[GBA_GL_BG_OFFSET], GBA_VIDEO_VERTICAL_PIXELS, background->scanlineOffset);
 
-	glScissor(0, firstY * renderer->scale, GBA_VIDEO_HORIZONTAL_PIXELS * renderer->scale, (y - firstY + 1) * renderer->scale);
+	glScissor(0, firstY * renderer->scale, GBA_VIDEO_HORIZONTAL_PIXELS * renderer->scale,
+	          (y - firstY + 1) * renderer->scale);
 	glUniform2i(uniforms[GBA_GL_VS_LOC], y - firstY + 1, firstY);
 	glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
 
-	glDrawBuffers(1, (GLenum[]) { GL_COLOR_ATTACHMENT0 });
+	glDrawBuffers(1, (GLenum[]){GL_COLOR_ATTACHMENT0});
 }
 
-void _prepareTransform(struct GBAVideoGLRenderer* renderer, struct GBAVideoGLBackground* background, const GLuint* uniforms, int y) {
+void _prepareTransform(struct GBAVideoGLRenderer* renderer, struct GBAVideoGLBackground* background,
+                       const GLuint* uniforms, int y) {
 	int firstY = renderer->firstY;
 	if (firstY < background->enabledAtY) {
 		firstY = background->enabledAtY;
 	}
-	glScissor(0, firstY * renderer->scale, GBA_VIDEO_HORIZONTAL_PIXELS * renderer->scale, renderer->scale * (y - firstY + 1));
+	glScissor(0, firstY * renderer->scale, GBA_VIDEO_HORIZONTAL_PIXELS * renderer->scale,
+	          renderer->scale * (y - firstY + 1));
 	glUniform2i(uniforms[GBA_GL_VS_LOC], y - firstY + 1, firstY);
 	glUniform2i(uniforms[GBA_GL_BG_RANGE], renderer->firstAffine, y);
 
@@ -1935,7 +2114,8 @@ void _prepareTransform(struct GBAVideoGLRenderer* renderer, struct GBAVideoGLBac
 	_prepareBackground(renderer, background, uniforms);
 }
 
-void GBAVideoGLRendererDrawBackgroundMode2(struct GBAVideoGLRenderer* renderer, struct GBAVideoGLBackground* background, int y) {
+void GBAVideoGLRendererDrawBackgroundMode2(struct GBAVideoGLRenderer* renderer, struct GBAVideoGLBackground* background,
+                                           int y) {
 	const struct GBAVideoGLShader* shader = &renderer->bgShader[background->overflow ? 2 : 3];
 	const GLuint* uniforms = shader->uniforms;
 	int firstY = renderer->firstY;
@@ -1950,11 +2130,12 @@ void GBAVideoGLRendererDrawBackgroundMode2(struct GBAVideoGLRenderer* renderer, 
 	glUniform1i(uniforms[GBA_GL_BG_CHARBASE], background->charBase);
 	glUniform1i(uniforms[GBA_GL_BG_SIZE], background->size);
 	glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
-	glDrawBuffers(1, (GLenum[]) { GL_COLOR_ATTACHMENT0 });
+	glDrawBuffers(1, (GLenum[]){GL_COLOR_ATTACHMENT0});
 	background->oldCharBase = background->charBase;
 }
 
-void GBAVideoGLRendererDrawBackgroundMode3(struct GBAVideoGLRenderer* renderer, struct GBAVideoGLBackground* background, int y) {
+void GBAVideoGLRendererDrawBackgroundMode3(struct GBAVideoGLRenderer* renderer, struct GBAVideoGLBackground* background,
+                                           int y) {
 	const struct GBAVideoGLShader* shader = &renderer->bgShader[5];
 	const GLuint* uniforms = shader->uniforms;
 	glBindFramebuffer(GL_FRAMEBUFFER, background->fbo);
@@ -1965,10 +2146,11 @@ void GBAVideoGLRendererDrawBackgroundMode3(struct GBAVideoGLRenderer* renderer, 
 	glUniform1i(uniforms[GBA_GL_BG_CHARBASE], 0);
 	glUniform2i(uniforms[GBA_GL_BG_SIZE], GBA_VIDEO_HORIZONTAL_PIXELS, GBA_VIDEO_VERTICAL_PIXELS);
 	glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
-	glDrawBuffers(1, (GLenum[]) { GL_COLOR_ATTACHMENT0 });
+	glDrawBuffers(1, (GLenum[]){GL_COLOR_ATTACHMENT0});
 }
 
-void GBAVideoGLRendererDrawBackgroundMode4(struct GBAVideoGLRenderer* renderer, struct GBAVideoGLBackground* background, int y) {
+void GBAVideoGLRendererDrawBackgroundMode4(struct GBAVideoGLRenderer* renderer, struct GBAVideoGLBackground* background,
+                                           int y) {
 	const struct GBAVideoGLShader* shader = &renderer->bgShader[4];
 	const GLuint* uniforms = shader->uniforms;
 	glBindFramebuffer(GL_FRAMEBUFFER, background->fbo);
@@ -1979,10 +2161,11 @@ void GBAVideoGLRendererDrawBackgroundMode4(struct GBAVideoGLRenderer* renderer, 
 	glUniform1i(uniforms[GBA_GL_BG_CHARBASE], GBARegisterDISPCNTIsFrameSelect(renderer->dispcnt) ? 0xA000 : 0);
 	glUniform2i(uniforms[GBA_GL_BG_SIZE], GBA_VIDEO_HORIZONTAL_PIXELS, GBA_VIDEO_VERTICAL_PIXELS);
 	glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
-	glDrawBuffers(1, (GLenum[]) { GL_COLOR_ATTACHMENT0 });
+	glDrawBuffers(1, (GLenum[]){GL_COLOR_ATTACHMENT0});
 }
 
-void GBAVideoGLRendererDrawBackgroundMode5(struct GBAVideoGLRenderer* renderer, struct GBAVideoGLBackground* background, int y) {
+void GBAVideoGLRendererDrawBackgroundMode5(struct GBAVideoGLRenderer* renderer, struct GBAVideoGLBackground* background,
+                                           int y) {
 	const struct GBAVideoGLShader* shader = &renderer->bgShader[5];
 	const GLuint* uniforms = shader->uniforms;
 	glBindFramebuffer(GL_FRAMEBUFFER, background->fbo);
@@ -1993,7 +2176,7 @@ void GBAVideoGLRendererDrawBackgroundMode5(struct GBAVideoGLRenderer* renderer, 
 	glUniform1i(uniforms[GBA_GL_BG_CHARBASE], GBARegisterDISPCNTIsFrameSelect(renderer->dispcnt) ? 0x5000 : 0);
 	glUniform2i(uniforms[GBA_GL_BG_SIZE], 160, 128);
 	glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
-	glDrawBuffers(1, (GLenum[]) { GL_COLOR_ATTACHMENT0 });
+	glDrawBuffers(1, (GLenum[]){GL_COLOR_ATTACHMENT0});
 }
 
 static void _detectCircle(struct GBAVideoGLRenderer* renderer, int y, int window) {
@@ -2125,32 +2308,35 @@ void GBAVideoGLRendererDrawWindow(struct GBAVideoGLRenderer* renderer, int y) {
 	const GLuint* uniforms = shader->uniforms;
 	glBindFramebuffer(GL_FRAMEBUFFER, renderer->fbo[GBA_GL_FBO_WINDOW]);
 	glViewport(0, 0, GBA_VIDEO_HORIZONTAL_PIXELS * renderer->scale, GBA_VIDEO_VERTICAL_PIXELS * renderer->scale);
-	glScissor(0, renderer->firstY * renderer->scale, GBA_VIDEO_HORIZONTAL_PIXELS * renderer->scale, renderer->scale * (y - renderer->firstY + 1));
-	glDrawBuffers(1, (GLenum[]) { GL_COLOR_ATTACHMENT0 });
+	glScissor(0, renderer->firstY * renderer->scale, GBA_VIDEO_HORIZONTAL_PIXELS * renderer->scale,
+	          renderer->scale * (y - renderer->firstY + 1));
+	glDrawBuffers(1, (GLenum[]){GL_COLOR_ATTACHMENT0});
 	switch (renderer->dispcnt & 0xE000) {
-	case 0x0000:
-		// No windows are enabled
-		glClearBufferiv(GL_COLOR, 0, (GLint[]) { ((renderer->dispcnt >> 8) & 0x1F) | 0x20, renderer->bldb, renderer->bldy, 0 });
-		break;
-	case 0x8000:
-		// Only OBJWIN is enabled
-		glClearBufferiv(GL_COLOR, 0, (GLint[]) { renderer->winout, renderer->bldb, renderer->bldy, 0 });
-		break;
-	default:
-		glUseProgram(shader->program);
-		glBindVertexArray(shader->vao);
-		glUniform2i(uniforms[GBA_GL_VS_LOC], y - renderer->firstY + 1, renderer->firstY);
-		glUniform2i(uniforms[GBA_GL_VS_MAXPOS], GBA_VIDEO_HORIZONTAL_PIXELS, GBA_VIDEO_VERTICAL_PIXELS);
-		glUniform1i(uniforms[GBA_GL_WIN_DISPCNT], renderer->dispcnt >> 8);
-		glUniform2i(uniforms[GBA_GL_WIN_BLEND], renderer->bldb, renderer->bldy);
-		glUniform3i(uniforms[GBA_GL_WIN_FLAGS], renderer->winN[0].control, renderer->winN[1].control, renderer->winout);
-		glUniform4iv(uniforms[GBA_GL_WIN_WIN0], GBA_VIDEO_VERTICAL_PIXELS, renderer->winNHistory[0]);
-		glUniform4iv(uniforms[GBA_GL_WIN_WIN1], GBA_VIDEO_VERTICAL_PIXELS, renderer->winNHistory[1]);
-		glUniform1i(uniforms[GBA_GL_WIN_DISABLE_INTERP], renderer->scale < 2);
-		_detectCircle(renderer, y, 0);
-		_detectCircle(renderer, y, 1);
-		glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
-		break;
+		case 0x0000:
+			// No windows are enabled
+			glClearBufferiv(GL_COLOR, 0,
+			                (GLint[]){((renderer->dispcnt >> 8) & 0x1F) | 0x20, renderer->bldb, renderer->bldy, 0});
+			break;
+		case 0x8000:
+			// Only OBJWIN is enabled
+			glClearBufferiv(GL_COLOR, 0, (GLint[]){renderer->winout, renderer->bldb, renderer->bldy, 0});
+			break;
+		default:
+			glUseProgram(shader->program);
+			glBindVertexArray(shader->vao);
+			glUniform2i(uniforms[GBA_GL_VS_LOC], y - renderer->firstY + 1, renderer->firstY);
+			glUniform2i(uniforms[GBA_GL_VS_MAXPOS], GBA_VIDEO_HORIZONTAL_PIXELS, GBA_VIDEO_VERTICAL_PIXELS);
+			glUniform1i(uniforms[GBA_GL_WIN_DISPCNT], renderer->dispcnt >> 8);
+			glUniform2i(uniforms[GBA_GL_WIN_BLEND], renderer->bldb, renderer->bldy);
+			glUniform3i(uniforms[GBA_GL_WIN_FLAGS], renderer->winN[0].control, renderer->winN[1].control,
+			            renderer->winout);
+			glUniform4iv(uniforms[GBA_GL_WIN_WIN0], GBA_VIDEO_VERTICAL_PIXELS, renderer->winNHistory[0]);
+			glUniform4iv(uniforms[GBA_GL_WIN_WIN1], GBA_VIDEO_VERTICAL_PIXELS, renderer->winNHistory[1]);
+			glUniform1i(uniforms[GBA_GL_WIN_DISABLE_INTERP], renderer->scale < 2);
+			_detectCircle(renderer, y, 0);
+			_detectCircle(renderer, y, 1);
+			glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
+			break;
 	}
 }
 
@@ -2159,7 +2345,8 @@ void GBAVideoGLRendererSetScale(struct GBAVideoGLRenderer* renderer, int scale) 
 		return;
 	}
 	if (renderer->temporaryBuffer) {
-		mappedMemoryFree(renderer->temporaryBuffer, GBA_VIDEO_HORIZONTAL_PIXELS * GBA_VIDEO_VERTICAL_PIXELS * renderer->scale * renderer->scale * BYTES_PER_PIXEL);
+		mappedMemoryFree(renderer->temporaryBuffer, GBA_VIDEO_HORIZONTAL_PIXELS * GBA_VIDEO_VERTICAL_PIXELS *
+		                                                renderer->scale * renderer->scale * BYTES_PER_PIXEL);
 		renderer->temporaryBuffer = NULL;
 	}
 	renderer->scale = scale;

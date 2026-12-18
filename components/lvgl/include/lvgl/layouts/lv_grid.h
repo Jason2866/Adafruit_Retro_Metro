@@ -26,12 +26,12 @@ extern "C" {
  * @param x how much space to take proportionally to other FR tracks
  * @return a special track size
  */
-#define LV_GRID_FR(x)          (LV_COORD_MAX - 100 + x)
+#define LV_GRID_FR(x) (LV_COORD_MAX - 100 + x)
 
-#define LV_GRID_CONTENT        (LV_COORD_MAX - 101)
+#define LV_GRID_CONTENT (LV_COORD_MAX - 101)
 LV_EXPORT_CONST_INT(LV_GRID_CONTENT);
 
-#define LV_GRID_TEMPLATE_LAST  (LV_COORD_MAX)
+#define LV_GRID_TEMPLATE_LAST (LV_COORD_MAX)
 LV_EXPORT_CONST_INT(LV_GRID_TEMPLATE_LAST);
 
 /**********************
@@ -41,13 +41,13 @@ LV_EXPORT_CONST_INT(LV_GRID_TEMPLATE_LAST);
 /*Can't include lv_obj.h because it includes this header file*/
 
 typedef enum {
-    LV_GRID_ALIGN_START,
-    LV_GRID_ALIGN_CENTER,
-    LV_GRID_ALIGN_END,
-    LV_GRID_ALIGN_STRETCH,
-    LV_GRID_ALIGN_SPACE_EVENLY,
-    LV_GRID_ALIGN_SPACE_AROUND,
-    LV_GRID_ALIGN_SPACE_BETWEEN,
+	LV_GRID_ALIGN_START,
+	LV_GRID_ALIGN_CENTER,
+	LV_GRID_ALIGN_END,
+	LV_GRID_ALIGN_STRETCH,
+	LV_GRID_ALIGN_SPACE_EVENLY,
+	LV_GRID_ALIGN_SPACE_AROUND,
+	LV_GRID_ALIGN_SPACE_BETWEEN,
 } lv_grid_align_t;
 
 /**********************
@@ -95,7 +95,7 @@ void lv_grid_init(void);
  * @note If both this Widget and its parent have a NULL descriptor on the same
  *       axis, no layout is performed and a warning is logged.
  */
-void lv_obj_set_grid_dsc_array(lv_obj_t * obj, const int32_t col_dsc[], const int32_t row_dsc[]);
+void lv_obj_set_grid_dsc_array(lv_obj_t* obj, const int32_t col_dsc[], const int32_t row_dsc[]);
 
 /**
  * Set how the Grid's tracks are distributed inside the container's content area.
@@ -134,7 +134,7 @@ void lv_obj_set_grid_dsc_array(lv_obj_t * obj, const int32_t col_dsc[], const in
  * @note With `LV_BASE_DIR_RTL` on the container the column tracks are laid out
  *       right-to-left, so `START` means right-most.
  */
-void lv_obj_set_grid_align(lv_obj_t * obj, lv_grid_align_t column_align, lv_grid_align_t row_align);
+void lv_obj_set_grid_align(lv_obj_t* obj, lv_grid_align_t column_align, lv_grid_align_t row_align);
 
 /**
  * Set the cell of an object. The object's parent needs to have grid layout, else nothing will happen
@@ -146,7 +146,7 @@ void lv_obj_set_grid_align(lv_obj_t * obj, lv_grid_align_t column_align, lv_grid
  * @param row_pos row ID
  * @param row_span number of rows to take (>= 1)
  */
-void lv_obj_set_grid_cell(lv_obj_t * obj, lv_grid_align_t column_align, int32_t col_pos, int32_t col_span,
+void lv_obj_set_grid_cell(lv_obj_t* obj, lv_grid_align_t column_align, int32_t col_pos, int32_t col_span,
                           lv_grid_align_t row_align, int32_t row_pos, int32_t row_span);
 
 /**

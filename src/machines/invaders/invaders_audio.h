@@ -17,7 +17,7 @@
 extern "C" {
 #endif
 
-#define INVADERS_NUM_SAMPLES      10
+#define INVADERS_NUM_SAMPLES 10
 #define INVADERS_AUDIO_SAMPLE_RATE 22050 // Hz, output rate fed to hal_audio_init()
 
 // Loads /samples/0.wav.."9.wav" (MAME sample numbering, remapped to game

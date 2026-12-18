@@ -24,29 +24,24 @@
 #include "../nes/nes.h"
 
 
-static void map_write(uint32 address, uint8 value)
-{
-    mmc_bankrom(16, 0x8000, value);
+static void map_write(uint32 address, uint8 value) {
+	mmc_bankrom(16, 0x8000, value);
 }
 
-static void map_init(rom_t *cart)
-{
-    mmc_bankrom(16, 0x8000, 0);
-    mmc_bankrom(16, 0xC000, MMC_LASTBANK);
+static void map_init(rom_t* cart) {
+	mmc_bankrom(16, 0x8000, 0);
+	mmc_bankrom(16, 0xC000, MMC_LASTBANK);
 }
 
 
-mapintf_t map2_intf =
-{
-    .number     = 2,
-    .name       = "UNROM",
-    .init       = map_init,
-    .vblank     = NULL,
-    .hblank     = NULL,
-    .get_state  = NULL,
-    .set_state  = NULL,
-    .mem_read   = {},
-    .mem_write  = {
-        { 0x8000, 0xFFFF, map_write }
-    },
+mapintf_t map2_intf = {
+	.number = 2,
+	.name = "UNROM",
+	.init = map_init,
+	.vblank = NULL,
+	.hblank = NULL,
+	.get_state = NULL,
+	.set_state = NULL,
+	.mem_read = {},
+	.mem_write = {{0x8000, 0xFFFF, map_write}},
 };

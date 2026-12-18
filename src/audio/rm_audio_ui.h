@@ -24,17 +24,13 @@ extern "C" {
 #endif
 
 typedef enum {
-  RM_UI_SOUND_MOVE,    // the selection moved, a setting changed
-  RM_UI_SOUND_SELECT,  // into a system, folder or menu; a choice made
-  RM_UI_SOUND_BACK,    // back out, a menu closed
-  RM_UI_SOUND_LAUNCH,  // a game is starting
+	RM_UI_SOUND_MOVE,    // the selection moved, a setting changed
+	RM_UI_SOUND_SELECT,  // into a system, folder or menu; a choice made
+	RM_UI_SOUND_BACK,    // back out, a menu closed
+	RM_UI_SOUND_LAUNCH,  // a game is starting
 } rm_ui_sound_t;
 
-typedef enum {
-  RM_UI_SOUNDS_RETRO,
-  RM_UI_SOUNDS_CHIP,
-  RM_UI_SOUND_SETS
-} rm_ui_sound_set_t;
+typedef enum { RM_UI_SOUNDS_RETRO, RM_UI_SOUNDS_CHIP, RM_UI_SOUND_SETS } rm_ui_sound_set_t;
 
 // The output's sample rate (default 32000, RM_GAME_SAMPLE_RATE).
 void rm_audio_ui_set_rate(uint32_t rate);
@@ -45,7 +41,7 @@ void rm_audio_ui_play(rm_ui_sound_set_t set, rm_ui_sound_t sound, uint32_t volum
 
 // Consumer side: adds the playing sound into `out`. Called by
 // rm_audio_ring_pull().
-void rm_audio_ui_mix(int16_t *out, uint32_t n);
+void rm_audio_ui_mix(int16_t* out, uint32_t n);
 
 #ifdef __cplusplus
 }

@@ -31,14 +31,14 @@ extern "C" {
 #endif
 
 // Lists the sets in <card>/bezels (each a folder). Returns how many.
-size_t rm_bezel_scan(const char *card);
+size_t rm_bezel_scan(const char* card);
 // The "game.bezel" setting's choices: "Off", then the sets, NULL-terminated.
 // Valid until the next scan.
-const char *const *rm_bezel_choices(void);
+const char* const* rm_bezel_choices(void);
 
 typedef struct {
-  char png[512];               // the picture
-  uint16_t x, y, w, h;         // its window, in RM_SCREEN_W x RM_SCREEN_H screen pixels
+	char png[512];               // the picture
+	uint16_t x, y, w, h;         // its window, in RM_SCREEN_W x RM_SCREEN_H screen pixels
 } rm_bezel_t;
 
 // The bezel for a game: `set` (a choice other than "Off"), the Retro_Metro
@@ -47,12 +47,12 @@ typedef struct {
 // 0..3). Most specific first: the game's, the system's, the set's default.
 // A file that can't be opened (a broken link from a copied set) counts as
 // missing. False: no bezel.
-bool rm_bezel_find(const char *card, const char *set, const char *system_id, const char *rom_file, int arcade_rotation,
-                   rm_bezel_t *out);
+bool rm_bezel_find(const char* card, const char* set, const char* system_id, const char* rom_file, int arcade_rotation,
+                   rm_bezel_t* out);
 
 // rm_bezel_find() with the settings: the "game.bezel" set (one for every
 // system) and, for arcade, "game.arcade_rotation".
-bool rm_bezel_for_game(const char *card, const char *system_id, const char *rom_file, rm_bezel_t *out);
+bool rm_bezel_for_game(const char* card, const char* system_id, const char* rom_file, rm_bezel_t* out);
 
 #ifdef __cplusplus
 }

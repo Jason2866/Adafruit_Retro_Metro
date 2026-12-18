@@ -39,7 +39,7 @@ extern "C" {
  * @param layer_idx     The LTDC layer number to bind the display to. Typically 0 or 1.
  * @return              The display.
  */
-lv_display_t * lv_st_ltdc_create_direct(void * fb_adr_1, void * fb_adr_2, uint32_t layer_idx);
+lv_display_t* lv_st_ltdc_create_direct(void* fb_adr_1, void* fb_adr_2, uint32_t layer_idx);
 
 /**
  * Create a partial render mode display bound to a LTDC layer. The layer's framebuffer is flushed to internally.
@@ -51,8 +51,7 @@ lv_display_t * lv_st_ltdc_create_direct(void * fb_adr_1, void * fb_adr_2, uint32
  * @param layer_idx     The LTDC layer number to bind the display to. Typically 0 or 1.
  * @return              The display.
  */
-lv_display_t * lv_st_ltdc_create_partial(void * render_buf_1, void * render_buf_2, uint32_t buf_size,
-                                         uint32_t layer_idx);
+lv_display_t* lv_st_ltdc_create_partial(void* render_buf_1, void* render_buf_2, uint32_t buf_size, uint32_t layer_idx);
 
 /**********************
  *      MACROS

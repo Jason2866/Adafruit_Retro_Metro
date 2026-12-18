@@ -39,29 +39,28 @@ typedef const mapper_t mapintf_t;
 #define CHR_ROM ((void*)5)
 #define CHR_ANY ((void*)6)
 
-struct mapper_s
-{
-   int number;                         /* mapper number */
-   const char *name;                   /* mapper name */
-   void (*init)(rom_t *cart);          /* init routine */
-   void (*vblank)(nes_t *nes);         /* vblank callback */
-   void (*hblank)(nes_t *nes);         /* hblank callback */
-   void (*get_state)(uint8 *state);    /* get state (uint8 *(state[512])) */
-   void (*set_state)(uint8 *state);    /* set state (uint8 *(state[512])) */
-   mem_read_handler_t mem_read[4];     /* memory read structure */
-   mem_write_handler_t mem_write[4];   /* memory write structure */
+struct mapper_s {
+	int number;                         /* mapper number */
+	const char* name;                   /* mapper name */
+	void (*init)(rom_t* cart);          /* init routine */
+	void (*vblank)(nes_t* nes);         /* vblank callback */
+	void (*hblank)(nes_t* nes);         /* hblank callback */
+	void (*get_state)(uint8* state);    /* get state (uint8 *(state[512])) */
+	void (*set_state)(uint8* state);    /* set state (uint8 *(state[512])) */
+	mem_read_handler_t mem_read[4];     /* memory read structure */
+	mem_write_handler_t mem_write[4];   /* memory write structure */
    // apuext_t *sound_ext;                /* external sound device */
    // ppu_latchfunc_t ppu_latch;
    // ppu_vreadfunc_t ppu_vread;
 };
 
-#define MMC_LASTBANK      -1
+#define MMC_LASTBANK -1
 
 #define mmc_bankvrom(a, b, c) mmc_bankchr(a, b, c, CHR_ANY)
 #define mmc_bankrom(a, b, c) mmc_bankprg(a, b, c, PRG_ROM)
 
-mapper_t *mmc_init(rom_t *cart);
+mapper_t* mmc_init(rom_t* cart);
 void mmc_shutdown(void);
 void mmc_reset(void);
-void mmc_bankprg(unsigned size, unsigned address, int bank, uint8 *base);
-void mmc_bankchr(unsigned size, unsigned address, int bank, uint8 *base);
+void mmc_bankprg(unsigned size, unsigned address, int bank, uint8* base);
+void mmc_bankchr(unsigned size, unsigned address, int bank, uint8* base);

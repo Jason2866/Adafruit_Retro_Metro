@@ -26,39 +26,32 @@
 static bool switchable_screen = false;
 
 
-static void map_write(uint32 address, uint8 value)
-{
-    if (switchable_screen)
-    {
-        ppu_setmirroring(PPU_MIRROR_SCR0 + (value >> 7));
-    }
+static void map_write(uint32 address, uint8 value) {
+	if (switchable_screen) {
+		ppu_setmirroring(PPU_MIRROR_SCR0 + (value >> 7));
+	}
 
-    mmc_bankrom(16, 0x8000, value & 0x1F);
-    mmc_bankvrom(8, 0x0000, (value >> 5) & 0x03);
+	mmc_bankrom(16, 0x8000, value & 0x1F);
+	mmc_bankvrom(8, 0x0000, (value >> 5) & 0x03);
 }
 
-static void map_init(rom_t *cart)
-{
-    if (cart->mirroring == PPU_MIRROR_FOUR)
-    {
-        ppu_setmirroring(PPU_MIRROR_SCR0);
-        switchable_screen = true;
-    }
+static void map_init(rom_t* cart) {
+	if (cart->mirroring == PPU_MIRROR_FOUR) {
+		ppu_setmirroring(PPU_MIRROR_SCR0);
+		switchable_screen = true;
+	}
 
-    mmc_bankrom(16, 0x8000, 0);
-    mmc_bankrom(16, 0xC000, MMC_LASTBANK);
+	mmc_bankrom(16, 0x8000, 0);
+	mmc_bankrom(16, 0xC000, MMC_LASTBANK);
 }
 
-mapintf_t map30_intf =
-{
-    .number     = 30,
-    .name       = "UNROM-512",
-    .init       = map_init,
-    .vblank     = NULL,
-    .hblank     = NULL,
-    .get_state  = NULL,
-    .set_state  = NULL,
-    .mem_write  = {
-        { 0x8000, 0xFFFF, map_write }
-    },
+mapintf_t map30_intf = {
+	.number = 30,
+	.name = "UNROM-512",
+	.init = map_init,
+	.vblank = NULL,
+	.hblank = NULL,
+	.get_state = NULL,
+	.set_state = NULL,
+	.mem_write = {{0x8000, 0xFFFF, map_write}},
 };

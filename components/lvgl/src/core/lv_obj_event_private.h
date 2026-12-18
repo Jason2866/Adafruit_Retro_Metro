@@ -32,8 +32,8 @@ extern "C" {
  *   - If already set to `true` you agree that `point` can click the object leave it as `true`
  */
 struct _lv_hit_test_info_t {
-    const lv_point_t * point;   /**< A point relative to screen to check if it can click the object or not*/
-    bool res;                   /**< true: `point` can click the object; false: it cannot*/
+	const lv_point_t* point;   /**< A point relative to screen to check if it can click the object or not*/
+	bool res;                   /**< true: `point` can click the object; false: it cannot*/
 };
 
 /**
@@ -42,8 +42,8 @@ struct _lv_hit_test_info_t {
  * and `lv_event_set_cover_res(e, res)` to set the result.
  */
 struct _lv_cover_check_info_t {
-    lv_cover_res_t res;
-    const lv_area_t * area;
+	lv_cover_res_t res;
+	const lv_area_t* area;
 };
 
 

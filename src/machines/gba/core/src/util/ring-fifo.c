@@ -28,9 +28,9 @@ size_t RingFIFOSize(const struct RingFIFO* buffer) {
 	ATOMIC_LOAD_PTR(read, buffer->readPtr);
 	ATOMIC_LOAD_PTR(write, buffer->writePtr);
 	if (read <= write) {
-		return (uintptr_t) write - (uintptr_t) read;
+		return (uintptr_t)write - (uintptr_t)read;
 	} else {
-		return buffer->capacity - (uintptr_t) read + (uintptr_t) write;
+		return buffer->capacity - (uintptr_t)read + (uintptr_t)write;
 	}
 }
 
@@ -45,7 +45,7 @@ size_t RingFIFOWrite(struct RingFIFO* buffer, const void* value, size_t length) 
 	ATOMIC_LOAD_PTR(end, buffer->readPtr);
 
 	// Wrap around if we can't fit enough in here
-	if ((uintptr_t) data - (uintptr_t) buffer->data + length >= buffer->capacity) {
+	if ((uintptr_t)data - (uintptr_t)buffer->data + length >= buffer->capacity) {
 		if (end == buffer->data || end > data) {
 			// Oops! If we wrap now, it'll appear empty
 			return 0;
@@ -55,10 +55,10 @@ size_t RingFIFOWrite(struct RingFIFO* buffer, const void* value, size_t length) 
 
 	size_t remaining;
 	if (data >= end) {
-		uintptr_t bufferEnd = (uintptr_t) buffer->data + buffer->capacity;
-		remaining = bufferEnd - (uintptr_t) data;
+		uintptr_t bufferEnd = (uintptr_t)buffer->data + buffer->capacity;
+		remaining = bufferEnd - (uintptr_t)data;
 	} else {
-		remaining = (uintptr_t) end - (uintptr_t) data;
+		remaining = (uintptr_t)end - (uintptr_t)data;
 	}
 	// Note that we can't hit the end pointer
 	if (remaining <= length) {
@@ -67,7 +67,7 @@ size_t RingFIFOWrite(struct RingFIFO* buffer, const void* value, size_t length) 
 	if (value) {
 		memcpy(data, value, length);
 	}
-	ATOMIC_STORE_PTR(buffer->writePtr, (void*) ((intptr_t) data + length));
+	ATOMIC_STORE_PTR(buffer->writePtr, (void*)((intptr_t)data + length));
 	return length;
 }
 
@@ -77,7 +77,7 @@ size_t RingFIFORead(struct RingFIFO* buffer, void* output, size_t length) {
 	ATOMIC_LOAD_PTR(end, buffer->writePtr);
 
 	// Wrap around if we can't fit enough in here
-	if ((uintptr_t) data - (uintptr_t) buffer->data + length >= buffer->capacity) {
+	if ((uintptr_t)data - (uintptr_t)buffer->data + length >= buffer->capacity) {
 		if (end >= data) {
 			// Oops! If we wrap now, it'll appear full
 			return 0;
@@ -87,10 +87,10 @@ size_t RingFIFORead(struct RingFIFO* buffer, void* output, size_t length) {
 
 	size_t remaining;
 	if (data > end) {
-		uintptr_t bufferEnd = (uintptr_t) buffer->data + buffer->capacity;
-		remaining = bufferEnd - (uintptr_t) data;
+		uintptr_t bufferEnd = (uintptr_t)buffer->data + buffer->capacity;
+		remaining = bufferEnd - (uintptr_t)data;
 	} else {
-		remaining = (uintptr_t) end - (uintptr_t) data;
+		remaining = (uintptr_t)end - (uintptr_t)data;
 	}
 	// If the pointers touch, it's empty
 	if (remaining < length) {
@@ -99,6 +99,6 @@ size_t RingFIFORead(struct RingFIFO* buffer, void* output, size_t length) {
 	if (output) {
 		memcpy(output, data, length);
 	}
-	ATOMIC_STORE_PTR(buffer->readPtr, (void*) ((uintptr_t) data + length));
+	ATOMIC_STORE_PTR(buffer->readPtr, (void*)((uintptr_t)data + length));
 	return length;
 }

@@ -69,7 +69,7 @@ struct VDir* VDirOpen(const char* path) {
 }
 
 bool _vdClose(struct VDir* vd) {
-	struct VDirDE* vdde = (struct VDirDE*) vd;
+	struct VDirDE* vdde = (struct VDirDE*)vd;
 	if (closedir(vdde->de) < 0) {
 		return false;
 	}
@@ -79,12 +79,12 @@ bool _vdClose(struct VDir* vd) {
 }
 
 void _vdRewind(struct VDir* vd) {
-	struct VDirDE* vdde = (struct VDirDE*) vd;
+	struct VDirDE* vdde = (struct VDirDE*)vd;
 	rewinddir(vdde->de);
 }
 
 struct VDirEntry* _vdListNext(struct VDir* vd) {
-	struct VDirDE* vdde = (struct VDirDE*) vd;
+	struct VDirDE* vdde = (struct VDirDE*)vd;
 	vdde->vde.ent = readdir(vdde->de);
 	if (vdde->vde.ent) {
 		return &vdde->vde.d;
@@ -94,7 +94,7 @@ struct VDirEntry* _vdListNext(struct VDir* vd) {
 }
 
 struct VFile* _vdOpenFile(struct VDir* vd, const char* path, int mode) {
-	struct VDirDE* vdde = (struct VDirDE*) vd;
+	struct VDirDE* vdde = (struct VDirDE*)vd;
 	if (!path) {
 		return 0;
 	}
@@ -108,7 +108,7 @@ struct VFile* _vdOpenFile(struct VDir* vd, const char* path, int mode) {
 }
 
 struct VDir* _vdOpenDir(struct VDir* vd, const char* path) {
-	struct VDirDE* vdde = (struct VDirDE*) vd;
+	struct VDirDE* vdde = (struct VDirDE*)vd;
 	if (!path) {
 		return 0;
 	}
@@ -125,7 +125,7 @@ struct VDir* _vdOpenDir(struct VDir* vd, const char* path) {
 }
 
 bool _vdDeleteFile(struct VDir* vd, const char* path) {
-	struct VDirDE* vdde = (struct VDirDE*) vd;
+	struct VDirDE* vdde = (struct VDirDE*)vd;
 	if (!path) {
 		return false;
 	}
@@ -139,7 +139,7 @@ bool _vdDeleteFile(struct VDir* vd, const char* path) {
 }
 
 const char* _vdeName(struct VDirEntry* vde) {
-	struct VDirEntryDE* vdede = (struct VDirEntryDE*) vde;
+	struct VDirEntryDE* vdede = (struct VDirEntryDE*)vde;
 	if (vdede->ent) {
 		return vdede->ent->d_name;
 	}
@@ -147,7 +147,7 @@ const char* _vdeName(struct VDirEntry* vde) {
 }
 
 static enum VFSType _vdeType(struct VDirEntry* vde) {
-	struct VDirEntryDE* vdede = (struct VDirEntryDE*) vde;
+	struct VDirEntryDE* vdede = (struct VDirEntryDE*)vde;
 #if !defined(WIN32) && !defined(__HAIKU__)
 	if (vdede->ent->d_type == DT_DIR) {
 		return VFS_DIRECTORY;

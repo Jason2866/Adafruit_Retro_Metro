@@ -24,32 +24,27 @@
 #include "../nes/nes.h"
 
 
-static void map_write(uint32 address, uint8 value)
-{
-    int prg_bank = ((value & 0x80) >> 5) | (value & 0x03);
-    int chr_bank = (value >> 4) & 0x07;
+static void map_write(uint32 address, uint8 value) {
+	int prg_bank = ((value & 0x80) >> 5) | (value & 0x03);
+	int chr_bank = (value >> 4) & 0x07;
 
-    mmc_bankrom(32, 0x8000, prg_bank);
-    mmc_bankvrom(8, 0x0000, chr_bank);
+	mmc_bankrom(32, 0x8000, prg_bank);
+	mmc_bankvrom(8, 0x0000, chr_bank);
 }
 
-static void map_init(rom_t *cart)
-{
-   mmc_bankrom(32, 0x8000, MMC_LASTBANK);
+static void map_init(rom_t* cart) {
+	mmc_bankrom(32, 0x8000, MMC_LASTBANK);
 }
 
 
-mapintf_t map231_intf =
-{
-    .number     = 231,
-    .name       = "NINA-07",
-    .init       = map_init,
-    .vblank     = NULL,
-    .hblank     = NULL,
-    .get_state  = NULL,
-    .set_state  = NULL,
-    .mem_read   = {},
-    .mem_write  = {
-        { 0x8000, 0xFFFF, map_write }
-    },
+mapintf_t map231_intf = {
+	.number = 231,
+	.name = "NINA-07",
+	.init = map_init,
+	.vblank = NULL,
+	.hblank = NULL,
+	.get_state = NULL,
+	.set_state = NULL,
+	.mem_read = {},
+	.mem_write = {{0x8000, 0xFFFF, map_write}},
 };

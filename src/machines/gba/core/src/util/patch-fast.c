@@ -69,7 +69,7 @@ bool diffPatchFast(struct PatchFast* patch, const void* restrict in, const void*
 				extent = PatchFastExtentsAppend(&patch->extents);
 				extent->offset = off;
 			}
-			((uint8_t*) extent->extent)[extentOff] = a;
+			((uint8_t*)extent->extent)[extentOff] = a;
 			++extentOff;
 		} else if (extent) {
 			extent->length = extentOff;
@@ -90,7 +90,7 @@ size_t _fastOutputSize(struct Patch* patch, size_t inSize) {
 }
 
 bool _fastApplyPatch(struct Patch* p, const void* in, size_t inSize, void* out, size_t outSize) {
-	struct PatchFast* patch = (struct PatchFast*) p;
+	struct PatchFast* patch = (struct PatchFast*)p;
 	if (inSize != outSize) {
 		return false;
 	}
@@ -104,8 +104,8 @@ bool _fastApplyPatch(struct Patch* p, const void* in, size_t inSize, void* out, 
 			return false;
 		}
 		memcpy(optr, iptr, extent->offset - lastWritten);
-		optr = (uint32_t*) out + extent->offset / 4;
-		iptr = (uint32_t*) in + extent->offset / 4;
+		optr = (uint32_t*)out + extent->offset / 4;
+		iptr = (uint32_t*)in + extent->offset / 4;
 		uint32_t* eptr = extent->extent;
 		size_t off;
 		for (off = 0; off < (extent->length & ~15); off += 16) {
@@ -118,7 +118,7 @@ bool _fastApplyPatch(struct Patch* p, const void* in, size_t inSize, void* out, 
 			eptr += 4;
 		}
 		for (; off < extent->length; ++off) {
-			*(uint8_t*) optr = *(uint8_t*) iptr ^ *(uint8_t*) eptr;
+			*(uint8_t*)optr = *(uint8_t*)iptr ^ *(uint8_t*)eptr;
 			++optr;
 			++iptr;
 			++eptr;

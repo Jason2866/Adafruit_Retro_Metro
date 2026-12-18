@@ -27,9 +27,9 @@ __license__ = "GPLv3"
 
 typedef struct SaveState SaveState;
 
-bool initLoadGwenesisState(unsigned char *srcBuffer);
-int saveGwenesisState(unsigned char *destBuffer, int save_size);
-int loadGwenesisState(unsigned char *srcBuffer);
+bool initLoadGwenesisState(unsigned char* srcBuffer);
+int saveGwenesisState(unsigned char* destBuffer, int save_size);
+int loadGwenesisState(unsigned char* srcBuffer);
 
 SaveState* saveGwenesisStateOpenForRead(const char* fileName);
 SaveState* saveGwenesisStateOpenForWrite(const char* fileName);

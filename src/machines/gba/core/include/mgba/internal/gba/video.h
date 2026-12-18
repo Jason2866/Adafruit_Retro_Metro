@@ -46,18 +46,9 @@ enum GBAVideoObjMode {
 	OBJ_MODE_STEREO = 3,
 };
 
-enum GBAVideoObjShape {
-	OBJ_SHAPE_SQUARE = 0,
-	OBJ_SHAPE_HORIZONTAL = 1,
-	OBJ_SHAPE_VERTICAL = 2
-};
+enum GBAVideoObjShape { OBJ_SHAPE_SQUARE = 0, OBJ_SHAPE_HORIZONTAL = 1, OBJ_SHAPE_VERTICAL = 2 };
 
-enum GBAVideoBlendEffect {
-	BLEND_NONE = 0,
-	BLEND_ALPHA = 1,
-	BLEND_BRIGHTEN = 2,
-	BLEND_DARKEN = 3
-};
+enum GBAVideoBlendEffect { BLEND_NONE = 0, BLEND_ALPHA = 1, BLEND_BRIGHTEN = 2, BLEND_DARKEN = 3 };
 
 DECL_BITFIELD(GBAObjAttributesA, uint16_t);
 DECL_BITS(GBAObjAttributesA, Y, 0, 8);

@@ -22,9 +22,9 @@ extern "C" {
  *      DEFINES
  *********************/
 
-#define LV_UNDEF_ARABIC_PERSIAN_CHARS     (UINT32_MAX)
-#define LV_AP_ALPHABET_BASE_CODE          0x0622
-#define LV_AP_END_CHARS_LIST              {0,0,0,0,0,{0,0}}
+#define LV_UNDEF_ARABIC_PERSIAN_CHARS (UINT32_MAX)
+#define LV_AP_ALPHABET_BASE_CODE 0x0622
+#define LV_AP_END_CHARS_LIST {0, 0, 0, 0, 0, {0, 0}}
 /**********************
  *      TYPEDEFS
  **********************/
@@ -43,7 +43,7 @@ extern "C" {
  * @return     Number of bytes in the processed output, excluding '\0'.
  *             Allocate (lv_text_ap_strlen(txt) + 1) bytes for the output buffer.
  */
-size_t lv_text_ap_strlen(const char * txt);
+size_t lv_text_ap_strlen(const char* txt);
 
 /**
  * Process a UTF-8 string and replace Arabic/Persian characters with their
@@ -61,7 +61,7 @@ size_t lv_text_ap_strlen(const char * txt);
  *
  * @note Non-Arabic/Persian characters are copied to the output unchanged.
  */
-void lv_text_ap_proc(const char * txt, char * txt_out);
+void lv_text_ap_proc(const char* txt, char* txt_out);
 
 /**********************
  *      MACROS

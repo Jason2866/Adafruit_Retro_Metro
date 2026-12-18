@@ -18,17 +18,13 @@
 #include "Cart3EX.hxx"
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-Cartridge3EX::Cartridge3EX(const uint8_t* image, uint32_t size,
-                           const Settings& settings)
-  : Cartridge3E(image, size, settings)
-{
-  // $FFFA holds (RAM bank count - 1). RAM banks are 1K each (half a 2K ROM
-  // bank), so total RAM size follows from the bank count.
-  myRamBankCount = (uint16_t)(image[size - 6] + 1);
-  myRamSize = (uint32_t)(1 << (BANK_SHIFT_3E - 1)) * myRamBankCount;
+Cartridge3EX::Cartridge3EX(const uint8_t* image, uint32_t size, const Settings& settings)
+	: Cartridge3E(image, size, settings) {
+	// $FFFA holds (RAM bank count - 1). RAM banks are 1K each (half a 2K ROM
+	// bank), so total RAM size follows from the bank count.
+	myRamBankCount = (uint16_t)(image[size - 6] + 1);
+	myRamSize = (uint32_t)(1 << (BANK_SHIFT_3E - 1)) * myRamBankCount;
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-Cartridge3EX::~Cartridge3EX()
-{
-}
+Cartridge3EX::~Cartridge3EX() {}

@@ -34,7 +34,7 @@ LV_ATTRIBUTE_EXTERN_DATA extern const lv_obj_class_t lv_tileview_tile_class;
  *                    is created as a screen on the default display.
  * @return            pointer to the created tileview
  */
-lv_obj_t * lv_tileview_create(lv_obj_t * parent);
+lv_obj_t* lv_tileview_create(lv_obj_t* parent);
 
 /**
  * Add a tile to the tileview
@@ -44,7 +44,7 @@ lv_obj_t * lv_tileview_create(lv_obj_t * parent);
  * @param dir         direction to move to the next tile
  * @return            pointer to the added tile object
  */
-lv_obj_t * lv_tileview_add_tile(lv_obj_t * tv, uint8_t col_id, uint8_t row_id, lv_dir_t dir);
+lv_obj_t* lv_tileview_add_tile(lv_obj_t* tv, uint8_t col_id, uint8_t row_id, lv_dir_t dir);
 
 /**
  * Set the active tile in the tileview.
@@ -52,7 +52,7 @@ lv_obj_t * lv_tileview_add_tile(lv_obj_t * tv, uint8_t col_id, uint8_t row_id, l
  * @param tile_obj    pointer to the tile object to be set as active
  * @param anim_en     animation enable flag (LV_ANIM_ON or LV_ANIM_OFF)
  */
-void lv_tileview_set_tile(lv_obj_t * obj, lv_obj_t * tile_obj, lv_anim_enable_t anim_en);
+void lv_tileview_set_tile(lv_obj_t* obj, lv_obj_t* tile_obj, lv_anim_enable_t anim_en);
 
 /**
  * Set the active tile by index in the tileview
@@ -61,14 +61,14 @@ void lv_tileview_set_tile(lv_obj_t * obj, lv_obj_t * tile_obj, lv_anim_enable_t 
  * @param row_id      row id of the tile to be set as active
  * @param anim_en     animation enable flag (LV_ANIM_ON or LV_ANIM_OFF)
  */
-void lv_tileview_set_tile_by_index(lv_obj_t * tv, uint32_t col_id, uint32_t row_id, lv_anim_enable_t anim_en);
+void lv_tileview_set_tile_by_index(lv_obj_t* tv, uint32_t col_id, uint32_t row_id, lv_anim_enable_t anim_en);
 
 /**
  * Get the currently active tile in the tileview
  * @param obj         pointer to the tileview object
  * @return            pointer to the currently active tile object
  */
-lv_obj_t * lv_tileview_get_tile_active(lv_obj_t * obj);
+lv_obj_t* lv_tileview_get_tile_active(lv_obj_t* obj);
 
 /*=====================
  * Other functions

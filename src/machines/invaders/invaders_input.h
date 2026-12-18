@@ -25,10 +25,8 @@ extern "C" {
 // for each control -- true means "active/pressed". rotate_button and
 // mirror_button are edge-detected internally (a press cycles rotation or
 // toggles the mirror once, not once per frame the button is held).
-void invaders_input_update(arcade_system *system,
-                            bool coin, bool start1, bool start2,
-                            bool left, bool right, bool shoot,
-                            bool rotate_button, bool mirror_button);
+void invaders_input_update(arcade_system* system, bool coin, bool start1, bool start2, bool left, bool right,
+                           bool shoot, bool rotate_button, bool mirror_button);
 
 #ifdef __cplusplus
 }

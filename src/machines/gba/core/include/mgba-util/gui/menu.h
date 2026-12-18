@@ -16,12 +16,30 @@ CXX_GUARD_START
 
 mLOG_DECLARE_CATEGORY(GUI_MENU);
 
-#define GUI_V_V (struct GUIVariant) { .type = GUI_VARIANT_VOID }
-#define GUI_V_U(U) (struct GUIVariant) { .type = GUI_VARIANT_UNSIGNED, .v.u = (U) }
-#define GUI_V_I(I) (struct GUIVariant) { .type = GUI_VARIANT_INT, .v.i = (I) }
-#define GUI_V_F(F) (struct GUIVariant) { .type = GUI_VARIANT_FLOAT, .v.f = (F) }
-#define GUI_V_S(S) (struct GUIVariant) { .type = GUI_VARIANT_STRING, .v.s = (S) }
-#define GUI_V_P(P) (struct GUIVariant) { .type = GUI_VARIANT_POINTER, .v.p = (P) }
+#define GUI_V_V                  \
+	(struct GUIVariant) {        \
+		.type = GUI_VARIANT_VOID \
+	}
+#define GUI_V_U(U)                               \
+	(struct GUIVariant) {                        \
+		.type = GUI_VARIANT_UNSIGNED, .v.u = (U) \
+	}
+#define GUI_V_I(I)                          \
+	(struct GUIVariant) {                   \
+		.type = GUI_VARIANT_INT, .v.i = (I) \
+	}
+#define GUI_V_F(F)                            \
+	(struct GUIVariant) {                     \
+		.type = GUI_VARIANT_FLOAT, .v.f = (F) \
+	}
+#define GUI_V_S(S)                             \
+	(struct GUIVariant) {                      \
+		.type = GUI_VARIANT_STRING, .v.s = (S) \
+	}
+#define GUI_V_P(P)                              \
+	(struct GUIVariant) {                       \
+		.type = GUI_VARIANT_POINTER, .v.p = (P) \
+	}
 
 #define GUIVariantIs(V, T) ((V).type == GUI_VARIANT_##T)
 #define GUIVariantIsVoid(V) GUIVariantIs(V, VOID)
@@ -103,10 +121,7 @@ enum GUIMenuExitReason {
 	GUI_MENU_ENTER,
 };
 
-enum GUIMessageBoxButtons {
-	GUI_MESSAGE_BOX_OK = 1,
-	GUI_MESSAGE_BOX_CANCEL = 2
-};
+enum GUIMessageBoxButtons { GUI_MESSAGE_BOX_OK = 1, GUI_MESSAGE_BOX_CANCEL = 2 };
 
 struct GUIParams;
 void GUIMenuStateInit(struct GUIMenuState*);

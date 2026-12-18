@@ -73,7 +73,8 @@ struct mVideoProxyBackend {
 void mVideoProxyBackendInit(struct mVideoProxyBackend* proxy, struct VideoBackend* backend);
 void mVideoProxyBackendDeinit(struct mVideoProxyBackend* proxy);
 
-void mVideoProxyBackendSubmit(struct mVideoProxyBackend* proxy, const struct mVideoBackendCommand* cmd, union mVideoBackendCommandData* out);
+void mVideoProxyBackendSubmit(struct mVideoProxyBackend* proxy, const struct mVideoBackendCommand* cmd,
+                              union mVideoBackendCommandData* out);
 bool mVideoProxyBackendRun(struct mVideoProxyBackend* proxy, bool block);
 
 bool mVideoProxyBackendCommandIsBlocking(enum mVideoBackendCommandType);

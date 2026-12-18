@@ -36,10 +36,10 @@ extern "C" {
 #include "nema_sys_defs.h"
 
 typedef struct _color_var_t {
-    float r; /**< Red */
-    float g; /**< Green */
-    float b; /**< Blue */
-    float a; /**< Alpha */
+	float r; /**< Red */
+	float g; /**< Green */
+	float b; /**< Blue */
+	float a; /**< Alpha */
 } color_var_t;
 
 /** \brief Interpolate color gradient for rectangle
@@ -53,7 +53,8 @@ typedef struct _color_var_t {
  * \param col1 color for the third vertex
  *
  */
-void nema_interpolate_rect_colors(int x0, int y0, int w, int h, color_var_t* col0, color_var_t* col1, color_var_t* col2);
+void nema_interpolate_rect_colors(int x0, int y0, int w, int h, color_var_t* col0, color_var_t* col1,
+                                  color_var_t* col2);
 
 
 /** \brief Interpolate color gradient for triangle
@@ -73,7 +74,8 @@ void nema_interpolate_rect_colors(int x0, int y0, int w, int h, color_var_t* col
  * \param col1 color for the third vertex
  *
  */
-void nema_interpolate_tri_colors(float x0, float y0, float x1, float y1, float x2, float y2, color_var_t* col0, color_var_t* col1, color_var_t* col2);
+void nema_interpolate_tri_colors(float x0, float y0, float x1, float y1, float x2, float y2, color_var_t* col0,
+                                 color_var_t* col1, color_var_t* col2);
 
 /** \brief Interpolate depth buffer values for triangle
  *
@@ -88,7 +90,8 @@ void nema_interpolate_tri_colors(float x0, float y0, float x1, float y1, float x
  * \param z2 z coordinate at the third vertex of the triangle
  *
  */
-void nema_interpolate_tri_depth(float x0, float y0, float z0, float x1, float y1, float z1, float x2, float y2, float z2);
+void nema_interpolate_tri_depth(float x0, float y0, float z0, float x1, float y1, float z1, float x2, float y2,
+                                float z2);
 
 /** \brief Interpolate texture values for triangle
  *
@@ -111,10 +114,9 @@ void nema_interpolate_tri_depth(float x0, float y0, float z0, float x1, float y1
  * \param tex_height texture height
  *
  */
-void nema_interpolate_tx_ty(float x0, float y0, float w0, float tx0, float ty0,
-                            float x1, float y1, float w1, float tx1, float ty1,
-                            float x2, float y2, float w2, float tx2, float ty2,
-                            int tex_width, int tex_height );
+void nema_interpolate_tx_ty(float x0, float y0, float w0, float tx0, float ty0, float x1, float y1, float w1, float tx1,
+                            float ty1, float x2, float y2, float w2, float tx2, float ty2, int tex_width,
+                            int tex_height);
 #ifdef __cplusplus
 }
 #endif

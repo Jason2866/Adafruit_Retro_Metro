@@ -69,7 +69,7 @@ struct VFile* VFileFromConstMemory(const void* mem, size_t size) {
 		return 0;
 	}
 
-	vfm->mem = (void*) mem;
+	vfm->mem = (void*)mem;
 	vfm->size = size;
 	vfm->bufferSize = size;
 	vfm->offset = 0;
@@ -137,14 +137,14 @@ void _vfmExpand(struct VFileMem* vfm, size_t newSize) {
 }
 
 bool _vfmClose(struct VFile* vf) {
-	struct VFileMem* vfm = (struct VFileMem*) vf;
+	struct VFileMem* vfm = (struct VFileMem*)vf;
 	vfm->mem = 0;
 	free(vfm);
 	return true;
 }
 
 bool _vfmCloseFree(struct VFile* vf) {
-	struct VFileMem* vfm = (struct VFileMem*) vf;
+	struct VFileMem* vfm = (struct VFileMem*)vf;
 	mappedMemoryFree(vfm->mem, vfm->bufferSize);
 	vfm->mem = 0;
 	free(vfm);
@@ -152,30 +152,29 @@ bool _vfmCloseFree(struct VFile* vf) {
 }
 
 off_t _vfmSeek(struct VFile* vf, off_t offset, int whence) {
-	struct VFileMem* vfm = (struct VFileMem*) vf;
+	struct VFileMem* vfm = (struct VFileMem*)vf;
 
 	size_t position;
 	switch (whence) {
-	case SEEK_SET:
-		if (offset < 0) {
-			return -1;
-		}
-		position = offset;
-		break;
-	case SEEK_CUR:
-		if (offset < 0 && ((vfm->offset < (size_t) -offset) || (offset == INT_MIN))) {
-			return -1;
-		}
-		position = vfm->offset + offset;
-		break;
-	case SEEK_END:
-		if (offset < 0 && ((vfm->size < (size_t) -offset) || (offset == INT_MIN))) {
-			return -1;
-		}
-		position = vfm->size + offset;
-		break;
-	default:
-		return -1;
+		case SEEK_SET:
+			if (offset < 0) {
+				return -1;
+			}
+			position = offset;
+			break;
+		case SEEK_CUR:
+			if (offset < 0 && ((vfm->offset < (size_t)-offset) || (offset == INT_MIN))) {
+				return -1;
+			}
+			position = vfm->offset + offset;
+			break;
+		case SEEK_END:
+			if (offset < 0 && ((vfm->size < (size_t)-offset) || (offset == INT_MIN))) {
+				return -1;
+			}
+			position = vfm->size + offset;
+			break;
+		default: return -1;
 	}
 
 	if (position > vfm->size) {
@@ -187,30 +186,29 @@ off_t _vfmSeek(struct VFile* vf, off_t offset, int whence) {
 }
 
 off_t _vfmSeekExpanding(struct VFile* vf, off_t offset, int whence) {
-	struct VFileMem* vfm = (struct VFileMem*) vf;
+	struct VFileMem* vfm = (struct VFileMem*)vf;
 
 	size_t position;
 	switch (whence) {
-	case SEEK_SET:
-		if (offset < 0) {
-			return -1;
-		}
-		position = offset;
-		break;
-	case SEEK_CUR:
-		if (offset < 0 && ((vfm->offset < (size_t) -offset) || (offset == INT_MIN))) {
-			return -1;
-		}
-		position = vfm->offset + offset;
-		break;
-	case SEEK_END:
-		if (offset < 0 && ((vfm->size < (size_t) -offset) || (offset == INT_MIN))) {
-			return -1;
-		}
-		position = vfm->size + offset;
-		break;
-	default:
-		return -1;
+		case SEEK_SET:
+			if (offset < 0) {
+				return -1;
+			}
+			position = offset;
+			break;
+		case SEEK_CUR:
+			if (offset < 0 && ((vfm->offset < (size_t)-offset) || (offset == INT_MIN))) {
+				return -1;
+			}
+			position = vfm->offset + offset;
+			break;
+		case SEEK_END:
+			if (offset < 0 && ((vfm->size < (size_t)-offset) || (offset == INT_MIN))) {
+				return -1;
+			}
+			position = vfm->size + offset;
+			break;
+		default: return -1;
 	}
 
 	if (position > vfm->size) {
@@ -222,20 +220,20 @@ off_t _vfmSeekExpanding(struct VFile* vf, off_t offset, int whence) {
 }
 
 ssize_t _vfmRead(struct VFile* vf, void* buffer, size_t size) {
-	struct VFileMem* vfm = (struct VFileMem*) vf;
+	struct VFileMem* vfm = (struct VFileMem*)vf;
 
 	if (size + vfm->offset >= vfm->size) {
 		size = vfm->size - vfm->offset;
 	}
 	if (size) {
-		memcpy(buffer, (void*) ((uintptr_t) vfm->mem + vfm->offset), size);
+		memcpy(buffer, (void*)((uintptr_t)vfm->mem + vfm->offset), size);
 		vfm->offset += size;
 	}
 	return size;
 }
 
 ssize_t _vfmWrite(struct VFile* vf, const void* buffer, size_t size) {
-	struct VFileMem* vfm = (struct VFileMem*) vf;
+	struct VFileMem* vfm = (struct VFileMem*)vf;
 
 	if (size + vfm->offset > vfm->size) {
 		vfm->size = size + vfm->offset;
@@ -245,19 +243,19 @@ ssize_t _vfmWrite(struct VFile* vf, const void* buffer, size_t size) {
 		}
 	}
 
-	memcpy((void*) ((uintptr_t) vfm->mem + vfm->offset), buffer, size);
+	memcpy((void*)((uintptr_t)vfm->mem + vfm->offset), buffer, size);
 	vfm->offset += size;
 	return size;
 }
 
 ssize_t _vfmWriteExpanding(struct VFile* vf, const void* buffer, size_t size) {
-	struct VFileMem* vfm = (struct VFileMem*) vf;
+	struct VFileMem* vfm = (struct VFileMem*)vf;
 
 	if (size + vfm->offset > vfm->size) {
 		_vfmExpand(vfm, vfm->offset + size);
 	}
 
-	memcpy((void*) ((uintptr_t) vfm->mem + vfm->offset), buffer, size);
+	memcpy((void*)((uintptr_t)vfm->mem + vfm->offset), buffer, size);
 	vfm->offset += size;
 	return size;
 }
@@ -271,7 +269,7 @@ ssize_t _vfmWriteNoop(struct VFile* vf, const void* buffer, size_t size) {
 }
 
 void* _vfmMap(struct VFile* vf, size_t size, int flags) {
-	struct VFileMem* vfm = (struct VFileMem*) vf;
+	struct VFileMem* vfm = (struct VFileMem*)vf;
 
 	UNUSED(flags);
 	if (size > vfm->size) {
@@ -288,7 +286,7 @@ void _vfmUnmap(struct VFile* vf, void* memory, size_t size) {
 }
 
 void _vfmTruncate(struct VFile* vf, size_t size) {
-	struct VFileMem* vfm = (struct VFileMem*) vf;
+	struct VFileMem* vfm = (struct VFileMem*)vf;
 	_vfmExpand(vfm, size);
 	if (vfm->offset > vfm->size) {
 		vfm->offset = vfm->size;
@@ -296,14 +294,14 @@ void _vfmTruncate(struct VFile* vf, size_t size) {
 }
 
 void _vfmTruncateNoExpand(struct VFile* vf, size_t size) {
-	struct VFileMem* vfm = (struct VFileMem*) vf;
+	struct VFileMem* vfm = (struct VFileMem*)vf;
 
 	if (size > vfm->bufferSize) {
 		size = vfm->bufferSize;
 	}
 
 	if (size > vfm->size) {
-		memset((void*) ((uintptr_t) vfm->mem + vfm->size), 0, size - vfm->size);
+		memset((void*)((uintptr_t)vfm->mem + vfm->size), 0, size - vfm->size);
 	}
 
 	vfm->size = size;
@@ -319,7 +317,7 @@ void _vfmTruncateNoop(struct VFile* vf, size_t size) {
 }
 
 ssize_t _vfmSize(struct VFile* vf) {
-	struct VFileMem* vfm = (struct VFileMem*) vf;
+	struct VFileMem* vfm = (struct VFileMem*)vf;
 	return vfm->size;
 }
 

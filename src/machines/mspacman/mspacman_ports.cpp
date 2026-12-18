@@ -90,18 +90,18 @@
 // PESSIMISATION here: this library is flash-resident, so a table read on
 // every memory access is an XIP fetch in the hottest loop in the program,
 // exactly the trap DEVNOTES.md problems #17 and #25 are about).
-static inline bool bank_trigger(uint16_t addr, uint8_t *out_bank) {
-    switch (addr & 0xFFF8u) {
-    case 0x3FF8u: *out_bank = MSPACMAN_BANK_DECRYPTED; return true; // the only enable range
-    case 0x3FF0u:
-    case 0x0038u:
-    case 0x03B0u:
-    case 0x1600u:
-    case 0x2120u:
-    case 0x8000u:
-    case 0x97F0u: *out_bank = MSPACMAN_BANK_PLAIN;     return true;
-    default:      return false;
-    }
+static inline bool bank_trigger(uint16_t addr, uint8_t* out_bank) {
+	switch (addr & 0xFFF8u) {
+		case 0x3FF8u: *out_bank = MSPACMAN_BANK_DECRYPTED; return true; // the only enable range
+		case 0x3FF0u:
+		case 0x0038u:
+		case 0x03B0u:
+		case 0x1600u:
+		case 0x2120u:
+		case 0x8000u:
+		case 0x97F0u: *out_bank = MSPACMAN_BANK_PLAIN; return true;
+		default: return false;
+	}
 }
 
 // Strips the mirror bits the RAM/IO block does not decode (see note 2 in the
@@ -113,94 +113,115 @@ static inline bool bank_trigger(uint16_t addr, uint8_t *out_bank) {
 // True when `addr` falls in the RAM/IO block rather than ROM. Bit 14 alone
 // decides it: set means 0x4000-0x7FFF or 0xC000-0xFFFF (RAM/IO), clear means
 // 0x0000-0x3FFF or 0x8000-0xBFFF (banked ROM).
-static inline bool is_ram_io(uint16_t addr) { return (addr & 0x4000u) != 0; }
-
-static uint8_t mspacman_read_byte(void *userdata, uint16_t addr) {
-    mspacman_system *sys = (mspacman_system *)userdata;
-
-    if (!is_ram_io(addr)) {
-        // ROM. Bank triggers are overlaid on top of it and are therefore
-        // checked first, exactly as MAME installs them last (later installs
-        // win over the .bankr() covering the whole space).
-        uint8_t new_bank;
-        if (bank_trigger(addr, &new_bank)) {
-            sys->bank = new_bank;
-            return sys->rom[new_bank][addr]; // the bank switched TO -- see header
-        }
-        return sys->rom[sys->bank][addr];
-    }
-
-    uint16_t a = addr & MIRROR_MASK;
-    if (a < 0x4400) return sys->video_ram[a - 0x4000];
-    if (a < 0x4800) return sys->color_ram[a - 0x4400];
-    if (a < 0x4C00) return 0xBF; // unmapped -- see header comment
-    if (a < 0x4FF0) return sys->work_ram[a - 0x4C00];
-    if (a < 0x5000) return sys->sprite_num[a - 0x4FF0];
-    if (a < 0x5040) return sys->in0;
-    if (a < 0x5080) return sys->in1;
-    if (a < 0x50C0) return sys->dsw1;
-    if (a < 0x5100) return 0xFF; // DSW2 -- doesn't exist on this hardware
-    return 0xFF; // nothing else is mapped on real hardware
+static inline bool is_ram_io(uint16_t addr) {
+	return (addr & 0x4000u) != 0;
 }
 
-static void mspacman_write_byte(void *userdata, uint16_t addr, uint8_t data) {
-    mspacman_system *sys = (mspacman_system *)userdata;
+static uint8_t mspacman_read_byte(void* userdata, uint16_t addr) {
+	mspacman_system* sys = (mspacman_system*)userdata;
 
-    if (!is_ram_io(addr)) {
-        // ROM -- not writable, but writes still flip the bank: MAME maps
-        // each trigger range .rw(), with mspacman_enable_decode_w()/
-        // mspacman_disable_decode_w() ignoring the data byte entirely and
-        // only calling set_entry().
-        uint8_t new_bank;
-        if (bank_trigger(addr, &new_bank)) sys->bank = new_bank;
-        return;
-    }
+	if (!is_ram_io(addr)) {
+		// ROM. Bank triggers are overlaid on top of it and are therefore
+		// checked first, exactly as MAME installs them last (later installs
+		// win over the .bankr() covering the whole space).
+		uint8_t new_bank;
+		if (bank_trigger(addr, &new_bank)) {
+			sys->bank = new_bank;
+			return sys->rom[new_bank][addr]; // the bank switched TO -- see header
+		}
+		return sys->rom[sys->bank][addr];
+	}
 
-    uint16_t a = addr & MIRROR_MASK;
-    if (a < 0x4400) { sys->video_ram[a - 0x4000] = data; return; }
-    if (a < 0x4800) { sys->color_ram[a - 0x4400] = data; return; }
-    if (a < 0x4C00) return; // unmapped, nopw
-    if (a < 0x4FF0) { sys->work_ram[a - 0x4C00] = data; return; }
-    if (a < 0x5000) { sys->sprite_num[a - 0x4FF0] = data; return; }
-
-    if (a <= 0x5007) {
-        // 74LS259 mainlatch: bit 0 of `data` sets/clears output line
-        // (a - 0x5000). Bit 6 is wired on THIS board and not on plain
-        // Pac-Man's -- see mspacman_machine.h's coin_lockout comment.
-        bool bit = (data & 0x01) != 0;
-        switch (a - 0x5000) {
-        case 0: sys->interrupt_enable = bit; break;
-        case 1: sys->sound_enable     = bit; break;
-        case 3: sys->flip_screen      = bit; break;
-        case 6: sys->coin_lockout     = bit; break;
-        case 7: sys->coin_counter     = bit; break;
-        default: break;
-        }
-        return;
-    }
-    // 0x5008-0x503F: unmapped (nopw region between the mainlatch and the
-    // sound registers) -- must NOT fall into the 0x5040-0x505F check
-    // below, or `a - 0x5040` underflows into a wild array write.
-    if (a < 0x5040) return;
-    if (a <= 0x505F) { sys->sound_regs[a - 0x5040] = data & 0x0F; return; }
-    if (a <= 0x506F) { sys->sprite_pos[a - 0x5060] = data; return; }
-    // 0x5070-0x50FF (nopw region, DSW1/watchdog write-side): no-op.
+	uint16_t a = addr & MIRROR_MASK;
+	if (a < 0x4400) return sys->video_ram[a - 0x4000];
+	if (a < 0x4800) return sys->color_ram[a - 0x4400];
+	if (a < 0x4C00) return 0xBF; // unmapped -- see header comment
+	if (a < 0x4FF0) return sys->work_ram[a - 0x4C00];
+	if (a < 0x5000) return sys->sprite_num[a - 0x4FF0];
+	if (a < 0x5040) return sys->in0;
+	if (a < 0x5080) return sys->in1;
+	if (a < 0x50C0) return sys->dsw1;
+	if (a < 0x5100) return 0xFF; // DSW2 -- doesn't exist on this hardware
+	return 0xFF; // nothing else is mapped on real hardware
 }
 
-static uint8_t mspacman_port_in(z80 *cpu, uint8_t port) {
-    (void)cpu; (void)port;
-    return 0xFF; // not used by the "mspacman" ROM set -- see header comment
+static void mspacman_write_byte(void* userdata, uint16_t addr, uint8_t data) {
+	mspacman_system* sys = (mspacman_system*)userdata;
+
+	if (!is_ram_io(addr)) {
+		// ROM -- not writable, but writes still flip the bank: MAME maps
+		// each trigger range .rw(), with mspacman_enable_decode_w()/
+		// mspacman_disable_decode_w() ignoring the data byte entirely and
+		// only calling set_entry().
+		uint8_t new_bank;
+		if (bank_trigger(addr, &new_bank)) sys->bank = new_bank;
+		return;
+	}
+
+	uint16_t a = addr & MIRROR_MASK;
+	if (a < 0x4400) {
+		sys->video_ram[a - 0x4000] = data;
+		return;
+	}
+	if (a < 0x4800) {
+		sys->color_ram[a - 0x4400] = data;
+		return;
+	}
+	if (a < 0x4C00) return; // unmapped, nopw
+	if (a < 0x4FF0) {
+		sys->work_ram[a - 0x4C00] = data;
+		return;
+	}
+	if (a < 0x5000) {
+		sys->sprite_num[a - 0x4FF0] = data;
+		return;
+	}
+
+	if (a <= 0x5007) {
+		// 74LS259 mainlatch: bit 0 of `data` sets/clears output line
+		// (a - 0x5000). Bit 6 is wired on THIS board and not on plain
+		// Pac-Man's -- see mspacman_machine.h's coin_lockout comment.
+		bool bit = (data & 0x01) != 0;
+		switch (a - 0x5000) {
+			case 0: sys->interrupt_enable = bit; break;
+			case 1: sys->sound_enable = bit; break;
+			case 3: sys->flip_screen = bit; break;
+			case 6: sys->coin_lockout = bit; break;
+			case 7: sys->coin_counter = bit; break;
+			default: break;
+		}
+		return;
+	}
+	// 0x5008-0x503F: unmapped (nopw region between the mainlatch and the
+	// sound registers) -- must NOT fall into the 0x5040-0x505F check
+	// below, or `a - 0x5040` underflows into a wild array write.
+	if (a < 0x5040) return;
+	if (a <= 0x505F) {
+		sys->sound_regs[a - 0x5040] = data & 0x0F;
+		return;
+	}
+	if (a <= 0x506F) {
+		sys->sprite_pos[a - 0x5060] = data;
+		return;
+	}
+	// 0x5070-0x50FF (nopw region, DSW1/watchdog write-side): no-op.
 }
 
-static void mspacman_port_out(z80 *cpu, uint8_t port, uint8_t data) {
-    mspacman_system *sys = (mspacman_system *)cpu->userdata;
-    if (port == 0x00) sys->interrupt_vector = data;
+static uint8_t mspacman_port_in(z80* cpu, uint8_t port) {
+	(void)cpu;
+	(void)port;
+	return 0xFF; // not used by the "mspacman" ROM set -- see header comment
 }
 
-void mspacman_ports_wire(mspacman_system *system) {
-    system->cpu.read_byte  = mspacman_read_byte;
-    system->cpu.write_byte = mspacman_write_byte;
-    system->cpu.port_in    = mspacman_port_in;
-    system->cpu.port_out   = mspacman_port_out;
-    system->cpu.userdata   = system;
+static void mspacman_port_out(z80* cpu, uint8_t port, uint8_t data) {
+	mspacman_system* sys = (mspacman_system*)cpu->userdata;
+	if (port == 0x00) sys->interrupt_vector = data;
+}
+
+void mspacman_ports_wire(mspacman_system* system) {
+	system->cpu.read_byte = mspacman_read_byte;
+	system->cpu.write_byte = mspacman_write_byte;
+	system->cpu.port_in = mspacman_port_in;
+	system->cpu.port_out = mspacman_port_out;
+	system->cpu.userdata = system;
 }

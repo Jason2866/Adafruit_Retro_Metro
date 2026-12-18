@@ -24,7 +24,7 @@ extern "C" {
 
 // Assigns system->cpu.{read_byte,write_byte,port_in,port_out,userdata}.
 // Call once (from mspacman_init()) before running the CPU.
-void mspacman_ports_wire(mspacman_system *system);
+void mspacman_ports_wire(mspacman_system* system);
 
 #ifdef __cplusplus
 }

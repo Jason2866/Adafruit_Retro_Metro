@@ -198,12 +198,12 @@ static void _BgAffineSet(struct GBA* gba) {
 		// [ sx   0  0 ]   [ cos(theta)  -sin(theta)  0 ]   [ 1  0  cx - ox ]   [ A B rx ]
 		// [  0  sy  0 ] * [ sin(theta)   cos(theta)  0 ] * [ 0  1  cy - oy ] = [ C D ry ]
 		// [  0   0  1 ]   [     0            0       1 ]   [ 0  0     1    ]   [ 0 0  1 ]
-		ox = (int32_t) cpu->memory.load32(cpu, offset, 0) / 256.f;
-		oy = (int32_t) cpu->memory.load32(cpu, offset + 4, 0) / 256.f;
-		cx = (int16_t) cpu->memory.load16(cpu, offset + 8, 0);
-		cy = (int16_t) cpu->memory.load16(cpu, offset + 10, 0);
-		sx = (int16_t) cpu->memory.load16(cpu, offset + 12, 0) / 256.f;
-		sy = (int16_t) cpu->memory.load16(cpu, offset + 14, 0) / 256.f;
+		ox = (int32_t)cpu->memory.load32(cpu, offset, 0) / 256.f;
+		oy = (int32_t)cpu->memory.load32(cpu, offset + 4, 0) / 256.f;
+		cx = (int16_t)cpu->memory.load16(cpu, offset + 8, 0);
+		cy = (int16_t)cpu->memory.load16(cpu, offset + 10, 0);
+		sx = (int16_t)cpu->memory.load16(cpu, offset + 12, 0) / 256.f;
+		sy = (int16_t)cpu->memory.load16(cpu, offset + 14, 0) / 256.f;
 		theta = (cpu->memory.load16(cpu, offset + 16, 0) >> 8) / 128.f * M_PI;
 		offset += 20;
 		// Rotation
@@ -242,8 +242,8 @@ static void _ObjAffineSet(struct GBA* gba) {
 	while (i--) {
 		// [ sx   0 ]   [ cos(theta)  -sin(theta) ]   [ A B ]
 		// [  0  sy ] * [ sin(theta)   cos(theta) ] = [ C D ]
-		sx = (int16_t) cpu->memory.load16(cpu, offset, 0) / 256.f;
-		sy = (int16_t) cpu->memory.load16(cpu, offset + 2, 0) / 256.f;
+		sx = (int16_t)cpu->memory.load16(cpu, offset, 0) / 256.f;
+		sy = (int16_t)cpu->memory.load16(cpu, offset + 2, 0) / 256.f;
 		theta = (cpu->memory.load16(cpu, offset + 4, 0) >> 8) / 128.f * M_PI;
 		offset += 8;
 		// Rotation
@@ -427,17 +427,15 @@ static int32_t _Sqrt(uint32_t x, uint32_t* cycles) {
 }
 
 void GBASwi16(struct ARMCore* cpu, int immediate) {
-	struct GBA* gba = (struct GBA*) cpu->master;
-	mLOG(GBA_BIOS, DEBUG, "SWI: %02X r0: %08X r1: %08X r2: %08X r3: %08X",
-	    immediate, cpu->gprs[0], cpu->gprs[1], cpu->gprs[2], cpu->gprs[3]);
+	struct GBA* gba = (struct GBA*)cpu->master;
+	mLOG(GBA_BIOS, DEBUG, "SWI: %02X r0: %08X r1: %08X r2: %08X r3: %08X", immediate, cpu->gprs[0], cpu->gprs[1],
+	     cpu->gprs[2], cpu->gprs[3]);
 
 	switch (immediate) {
-	case 0xF0: // Used for internal stall counting
-		cpu->gprs[11] = gba->biosStall;
-		return;
-	case 0xFA:
-		GBAPrintFlush(gba);
-		return;
+		case 0xF0: // Used for internal stall counting
+			cpu->gprs[11] = gba->biosStall;
+			return;
+		case 0xFA: GBAPrintFlush(gba); return;
 	}
 
 	if (gba->memory.fullBios) {
@@ -447,199 +445,172 @@ void GBASwi16(struct ARMCore* cpu, int immediate) {
 
 	bool useStall = false;
 	switch (immediate) {
-	case GBA_SWI_SOFT_RESET:
-		ARMRaiseSWI(cpu);
-		break;
-	case GBA_SWI_REGISTER_RAM_RESET:
-		_RegisterRamReset(gba);
-		break;
-	case GBA_SWI_HALT:
-		ARMRaiseSWI(cpu);
-		return;
-	case GBA_SWI_STOP:
-		GBAStop(gba);
-		break;
-	case GBA_SWI_VBLANK_INTR_WAIT:
-	// VBlankIntrWait
-	// Fall through:
-	case GBA_SWI_INTR_WAIT:
-		// IntrWait
-		ARMRaiseSWI(cpu);
-		return;
-	case GBA_SWI_DIV:
-		useStall = true;
-		_Div(gba, cpu->gprs[0], cpu->gprs[1]);
-		break;
-	case GBA_SWI_DIV_ARM:
-		useStall = true;
-		_Div(gba, cpu->gprs[1], cpu->gprs[0]);
-		break;
-	case GBA_SWI_SQRT:
-		useStall = true;
-		cpu->gprs[0] = _Sqrt(cpu->gprs[0], &gba->biosStall);
-		break;
-	case GBA_SWI_ARCTAN:
-		useStall = true;
-		cpu->gprs[0] = _ArcTan(cpu->gprs[0], &cpu->gprs[1], &cpu->gprs[3], &gba->biosStall);
-		break;
-	case GBA_SWI_ARCTAN2:
-		useStall = true;
-		cpu->gprs[0] = (uint16_t) _ArcTan2(cpu->gprs[0], cpu->gprs[1], &cpu->gprs[1], &gba->biosStall);
-		cpu->gprs[3] = 0x170;
-		break;
-	case GBA_SWI_CPU_SET:
-	case GBA_SWI_CPU_FAST_SET:
-		if (cpu->gprs[0] >> BASE_OFFSET < GBA_REGION_EWRAM) {
-			mLOG(GBA_BIOS, GAME_ERROR, "Cannot CpuSet from BIOS");
-			break;
-		}
-		if (cpu->gprs[0] & (cpu->gprs[2] & (1 << 26) ? 3 : 1)) {
-			mLOG(GBA_BIOS, GAME_ERROR, "Misaligned CpuSet source");
-		}
-		if (cpu->gprs[1] & (cpu->gprs[2] & (1 << 26) ? 3 : 1)) {
-			mLOG(GBA_BIOS, GAME_ERROR, "Misaligned CpuSet destination");
-		}
-		ARMRaiseSWI(cpu);
-		return;
-	case GBA_SWI_GET_BIOS_CHECKSUM:
-		cpu->gprs[0] = GBA_BIOS_CHECKSUM;
-		cpu->gprs[1] = 1;
-		cpu->gprs[3] = GBA_SIZE_BIOS;
-		break;
-	case GBA_SWI_BG_AFFINE_SET:
-		_BgAffineSet(gba);
-		break;
-	case GBA_SWI_OBJ_AFFINE_SET:
-		_ObjAffineSet(gba);
-		break;
-	case GBA_SWI_BIT_UNPACK:
-		if (cpu->gprs[0] < GBA_BASE_EWRAM) {
-			mLOG(GBA_BIOS, GAME_ERROR, "Bad BitUnPack source");
-			break;
-		}
-		switch (cpu->gprs[1] >> BASE_OFFSET) {
-		default:
-			mLOG(GBA_BIOS, GAME_ERROR, "Bad BitUnPack destination");
-		// Fall through
-		case GBA_REGION_EWRAM:
-		case GBA_REGION_IWRAM:
-		case GBA_REGION_VRAM:
-			_unBitPack(gba);
-			break;
-		}
-		break;
-	case GBA_SWI_LZ77_UNCOMP_WRAM:
-	case GBA_SWI_LZ77_UNCOMP_VRAM:
-		if (!(cpu->gprs[0] & 0x0E000000)) {
-			mLOG(GBA_BIOS, GAME_ERROR, "Bad LZ77 source");
-			break;
-		}
-		switch (cpu->gprs[1] >> BASE_OFFSET) {
-		default:
-			mLOG(GBA_BIOS, GAME_ERROR, "Bad LZ77 destination");
-		// Fall through
-		case GBA_REGION_EWRAM:
-		case GBA_REGION_IWRAM:
-		case GBA_REGION_VRAM:
+		case GBA_SWI_SOFT_RESET: ARMRaiseSWI(cpu); break;
+		case GBA_SWI_REGISTER_RAM_RESET: _RegisterRamReset(gba); break;
+		case GBA_SWI_HALT: ARMRaiseSWI(cpu); return;
+		case GBA_SWI_STOP: GBAStop(gba); break;
+		case GBA_SWI_VBLANK_INTR_WAIT:
+		// VBlankIntrWait
+		// Fall through:
+		case GBA_SWI_INTR_WAIT:
+			// IntrWait
+			ARMRaiseSWI(cpu);
+			return;
+		case GBA_SWI_DIV:
 			useStall = true;
-			_unLz77(gba, immediate == GBA_SWI_LZ77_UNCOMP_WRAM ? 1 : 2);
+			_Div(gba, cpu->gprs[0], cpu->gprs[1]);
 			break;
-		}
-		break;
-	case GBA_SWI_HUFFMAN_UNCOMP:
-		if (!(cpu->gprs[0] & 0x0E000000)) {
-			mLOG(GBA_BIOS, GAME_ERROR, "Bad Huffman source");
+		case GBA_SWI_DIV_ARM:
+			useStall = true;
+			_Div(gba, cpu->gprs[1], cpu->gprs[0]);
 			break;
-		}
-		switch (cpu->gprs[1] >> BASE_OFFSET) {
-		default:
-			mLOG(GBA_BIOS, GAME_ERROR, "Bad Huffman destination");
-		// Fall through
-		case GBA_REGION_EWRAM:
-		case GBA_REGION_IWRAM:
-		case GBA_REGION_VRAM:
-			_unHuffman(gba);
+		case GBA_SWI_SQRT:
+			useStall = true;
+			cpu->gprs[0] = _Sqrt(cpu->gprs[0], &gba->biosStall);
 			break;
-		}
-		break;
-	case GBA_SWI_RL_UNCOMP_WRAM:
-	case GBA_SWI_RL_UNCOMP_VRAM:
-		if (!(cpu->gprs[0] & 0x0E000000)) {
-			mLOG(GBA_BIOS, GAME_ERROR, "Bad RL source");
+		case GBA_SWI_ARCTAN:
+			useStall = true;
+			cpu->gprs[0] = _ArcTan(cpu->gprs[0], &cpu->gprs[1], &cpu->gprs[3], &gba->biosStall);
 			break;
-		}
-		switch (cpu->gprs[1] >> BASE_OFFSET) {
-		default:
-			mLOG(GBA_BIOS, GAME_ERROR, "Bad RL destination");
-		// Fall through
-		case GBA_REGION_EWRAM:
-		case GBA_REGION_IWRAM:
-		case GBA_REGION_VRAM:
-			_unRl(gba, immediate == GBA_SWI_RL_UNCOMP_WRAM ? 1 : 2);
+		case GBA_SWI_ARCTAN2:
+			useStall = true;
+			cpu->gprs[0] = (uint16_t)_ArcTan2(cpu->gprs[0], cpu->gprs[1], &cpu->gprs[1], &gba->biosStall);
+			cpu->gprs[3] = 0x170;
 			break;
-		}
-		break;
-	case GBA_SWI_DIFF_8BIT_UNFILTER_WRAM:
-	case GBA_SWI_DIFF_8BIT_UNFILTER_VRAM:
-	case GBA_SWI_DIFF_16BIT_UNFILTER:
-		if (!(cpu->gprs[0] & 0x0E000000)) {
-			mLOG(GBA_BIOS, GAME_ERROR, "Bad UnFilter source");
+		case GBA_SWI_CPU_SET:
+		case GBA_SWI_CPU_FAST_SET:
+			if (cpu->gprs[0] >> BASE_OFFSET < GBA_REGION_EWRAM) {
+				mLOG(GBA_BIOS, GAME_ERROR, "Cannot CpuSet from BIOS");
+				break;
+			}
+			if (cpu->gprs[0] & (cpu->gprs[2] & (1 << 26) ? 3 : 1)) {
+				mLOG(GBA_BIOS, GAME_ERROR, "Misaligned CpuSet source");
+			}
+			if (cpu->gprs[1] & (cpu->gprs[2] & (1 << 26) ? 3 : 1)) {
+				mLOG(GBA_BIOS, GAME_ERROR, "Misaligned CpuSet destination");
+			}
+			ARMRaiseSWI(cpu);
+			return;
+		case GBA_SWI_GET_BIOS_CHECKSUM:
+			cpu->gprs[0] = GBA_BIOS_CHECKSUM;
+			cpu->gprs[1] = 1;
+			cpu->gprs[3] = GBA_SIZE_BIOS;
 			break;
-		}
-		switch (cpu->gprs[1] >> BASE_OFFSET) {
-		default:
-			mLOG(GBA_BIOS, GAME_ERROR, "Bad UnFilter destination");
-		// Fall through
-		case GBA_REGION_EWRAM:
-		case GBA_REGION_IWRAM:
-		case GBA_REGION_VRAM:
-			_unFilter(gba, immediate == GBA_SWI_DIFF_16BIT_UNFILTER ? 2 : 1, immediate == GBA_SWI_DIFF_8BIT_UNFILTER_WRAM ? 1 : 2);
+		case GBA_SWI_BG_AFFINE_SET: _BgAffineSet(gba); break;
+		case GBA_SWI_OBJ_AFFINE_SET: _ObjAffineSet(gba); break;
+		case GBA_SWI_BIT_UNPACK:
+			if (cpu->gprs[0] < GBA_BASE_EWRAM) {
+				mLOG(GBA_BIOS, GAME_ERROR, "Bad BitUnPack source");
+				break;
+			}
+			switch (cpu->gprs[1] >> BASE_OFFSET) {
+				default: mLOG(GBA_BIOS, GAME_ERROR, "Bad BitUnPack destination");
+				// Fall through
+				case GBA_REGION_EWRAM:
+				case GBA_REGION_IWRAM:
+				case GBA_REGION_VRAM: _unBitPack(gba); break;
+			}
 			break;
-		}
-		break;
-	case GBA_SWI_SOUND_BIAS:
-		// SoundBias is mostly meaningless here
-		mLOG(GBA_BIOS, STUB, "Stub software interrupt: SoundBias (19)");
-		break;
-	case GBA_SWI_MIDI_KEY_2_FREQ:
-		_MidiKey2Freq(gba);
-		break;
-	case GBA_SWI_SOUND_DRIVER_GET_JUMP_LIST:
-		ARMRaiseSWI(cpu);
-		return;
-	case GBA_SWI_BUG_JUMP_TO_EWRAM:
-		// Simulate the GBA BIOS SWI entry
-		ARMRaiseSWI(cpu);
+		case GBA_SWI_LZ77_UNCOMP_WRAM:
+		case GBA_SWI_LZ77_UNCOMP_VRAM:
+			if (!(cpu->gprs[0] & 0x0E000000)) {
+				mLOG(GBA_BIOS, GAME_ERROR, "Bad LZ77 source");
+				break;
+			}
+			switch (cpu->gprs[1] >> BASE_OFFSET) {
+				default: mLOG(GBA_BIOS, GAME_ERROR, "Bad LZ77 destination");
+				// Fall through
+				case GBA_REGION_EWRAM:
+				case GBA_REGION_IWRAM:
+				case GBA_REGION_VRAM:
+					useStall = true;
+					_unLz77(gba, immediate == GBA_SWI_LZ77_UNCOMP_WRAM ? 1 : 2);
+					break;
+			}
+			break;
+		case GBA_SWI_HUFFMAN_UNCOMP:
+			if (!(cpu->gprs[0] & 0x0E000000)) {
+				mLOG(GBA_BIOS, GAME_ERROR, "Bad Huffman source");
+				break;
+			}
+			switch (cpu->gprs[1] >> BASE_OFFSET) {
+				default: mLOG(GBA_BIOS, GAME_ERROR, "Bad Huffman destination");
+				// Fall through
+				case GBA_REGION_EWRAM:
+				case GBA_REGION_IWRAM:
+				case GBA_REGION_VRAM: _unHuffman(gba); break;
+			}
+			break;
+		case GBA_SWI_RL_UNCOMP_WRAM:
+		case GBA_SWI_RL_UNCOMP_VRAM:
+			if (!(cpu->gprs[0] & 0x0E000000)) {
+				mLOG(GBA_BIOS, GAME_ERROR, "Bad RL source");
+				break;
+			}
+			switch (cpu->gprs[1] >> BASE_OFFSET) {
+				default: mLOG(GBA_BIOS, GAME_ERROR, "Bad RL destination");
+				// Fall through
+				case GBA_REGION_EWRAM:
+				case GBA_REGION_IWRAM:
+				case GBA_REGION_VRAM: _unRl(gba, immediate == GBA_SWI_RL_UNCOMP_WRAM ? 1 : 2); break;
+			}
+			break;
+		case GBA_SWI_DIFF_8BIT_UNFILTER_WRAM:
+		case GBA_SWI_DIFF_8BIT_UNFILTER_VRAM:
+		case GBA_SWI_DIFF_16BIT_UNFILTER:
+			if (!(cpu->gprs[0] & 0x0E000000)) {
+				mLOG(GBA_BIOS, GAME_ERROR, "Bad UnFilter source");
+				break;
+			}
+			switch (cpu->gprs[1] >> BASE_OFFSET) {
+				default: mLOG(GBA_BIOS, GAME_ERROR, "Bad UnFilter destination");
+				// Fall through
+				case GBA_REGION_EWRAM:
+				case GBA_REGION_IWRAM:
+				case GBA_REGION_VRAM:
+					_unFilter(gba, immediate == GBA_SWI_DIFF_16BIT_UNFILTER ? 2 : 1,
+					          immediate == GBA_SWI_DIFF_8BIT_UNFILTER_WRAM ? 1 : 2);
+					break;
+			}
+			break;
+		case GBA_SWI_SOUND_BIAS:
+			// SoundBias is mostly meaningless here
+			mLOG(GBA_BIOS, STUB, "Stub software interrupt: SoundBias (19)");
+			break;
+		case GBA_SWI_MIDI_KEY_2_FREQ: _MidiKey2Freq(gba); break;
+		case GBA_SWI_SOUND_DRIVER_GET_JUMP_LIST: ARMRaiseSWI(cpu); return;
+		case GBA_SWI_BUG_JUMP_TO_EWRAM:
+			// Simulate the GBA BIOS SWI entry
+			ARMRaiseSWI(cpu);
 
-		// Save the regs that the BIOS uses
-		// push {r11, r12, lr}
-		PUSH(REG(11) | REG(12) | REG(ARM_LR));
+			// Save the regs that the BIOS uses
+			// push {r11, r12, lr}
+			PUSH(REG(11) | REG(12) | REG(ARM_LR));
 
-		// Save the SPSR to stack
-		cpu->gprs[11] = cpu->spsr.packed;
-		PUSH(REG(11));
+			// Save the SPSR to stack
+			cpu->gprs[11] = cpu->spsr.packed;
+			PUSH(REG(11));
 
-		// Switch from SVC to SYSTEM mode, keeping the IRQ dis/enabled as before
-		cpu->gprs[11] &= 0x80; // keep IRQ flag
-		cpu->gprs[11] |= MODE_SYSTEM;
-		cpu->cpsr.packed = cpu->gprs[11];
-		_ARMReadCPSR(cpu);
+			// Switch from SVC to SYSTEM mode, keeping the IRQ dis/enabled as before
+			cpu->gprs[11] &= 0x80; // keep IRQ flag
+			cpu->gprs[11] |= MODE_SYSTEM;
+			cpu->cpsr.packed = cpu->gprs[11];
+			_ARMReadCPSR(cpu);
 
-		// Save SYSTEM mode `lr` to stack (and r2 for some reason)
-		PUSH(REG(2) | REG(ARM_LR));
+			// Save SYSTEM mode `lr` to stack (and r2 for some reason)
+			PUSH(REG(2) | REG(ARM_LR));
 
-		// Set LR to hle-bios.s:54 / swi_complete
-		cpu->gprs[ARM_LR] = 0xA4;
+			// Set LR to hle-bios.s:54 / swi_complete
+			cpu->gprs[ARM_LR] = 0xA4;
 
-		// The address in EWRAM this will jump to
-		cpu->gprs[12] = 0x02002040;
+			// The address in EWRAM this will jump to
+			cpu->gprs[12] = 0x02002040;
 
-		// Jump to it
-		cpu->gprs[ARM_PC] = 0x02002040;
-		ARMWritePC(cpu);
-		return;
-	default:
-		mLOG(GBA_BIOS, STUB, "Stub software interrupt: %02X", immediate);
+			// Jump to it
+			cpu->gprs[ARM_PC] = 0x02002040;
+			ARMWritePC(cpu);
+			return;
+		default: mLOG(GBA_BIOS, STUB, "Stub software interrupt: %02X", immediate);
 	}
 	if (useStall) {
 		if (gba->biosStall >= 18) {
@@ -699,7 +670,8 @@ static void _unLz77(struct GBA* gba, int width) {
 			cycles += 18;
 			if (blockheader & 0x80) {
 				// Compressed
-				int block = cpu->memory.load8(cpu, source + 1, &cycles) | (cpu->memory.load8(cpu, source, &cycles) << 8);
+				int block =
+					cpu->memory.load8(cpu, source + 1, &cycles) | (cpu->memory.load8(cpu, source, &cycles) << 8);
 				source += 2;
 				disp = dest - (block & 0x0FFF) - 1;
 				bytes = (block >> 12) + 3;
@@ -708,7 +680,8 @@ static void _unLz77(struct GBA* gba, int width) {
 					if (remaining) {
 						--remaining;
 					} else {
-						mLOG(GBA_BIOS, GAME_ERROR, "Improperly compressed LZ77 data at %08X. "
+						mLOG(GBA_BIOS, GAME_ERROR,
+						     "Improperly compressed LZ77 data at %08X. "
 						     "This will lead to a buffer overrun at %08X and may crash on hardware.",
 						     cpu->gprs[0], cpu->gprs[1]);
 						if (gba->vbaBugCompat) {
@@ -716,7 +689,7 @@ static void _unLz77(struct GBA* gba, int width) {
 						}
 					}
 					if (width == 2) {
-						byte = (int16_t) cpu->memory.load16(cpu, disp & ~1, &cycles);
+						byte = (int16_t)cpu->memory.load16(cpu, disp & ~1, &cycles);
 						if (dest & 1) {
 							byte >>= (disp & 1) * 8;
 							halfword |= byte << 8;
@@ -974,28 +947,26 @@ static void _unBitPack(struct GBA* gba) {
 	unsigned sourceWidth = cpu->memory.load8(cpu, info + 2, 0);
 	unsigned destWidth = cpu->memory.load8(cpu, info + 3, 0);
 	switch (sourceWidth) {
-	case 1:
-	case 2:
-	case 4:
-	case 8:
-		break;
-	default:
-		mLOG(GBA_BIOS, GAME_ERROR, "Bad BitUnPack source width: %u", sourceWidth);
-		cpu->memory.accessSource = oldAccess;
-		return;
+		case 1:
+		case 2:
+		case 4:
+		case 8: break;
+		default:
+			mLOG(GBA_BIOS, GAME_ERROR, "Bad BitUnPack source width: %u", sourceWidth);
+			cpu->memory.accessSource = oldAccess;
+			return;
 	}
 	switch (destWidth) {
-	case 1:
-	case 2:
-	case 4:
-	case 8:
-	case 16:
-	case 32:
-		break;
-	default:
-		mLOG(GBA_BIOS, GAME_ERROR, "Bad BitUnPack destination width: %u", destWidth);
-		cpu->memory.accessSource = oldAccess;
-		return;
+		case 1:
+		case 2:
+		case 4:
+		case 8:
+		case 16:
+		case 32: break;
+		default:
+			mLOG(GBA_BIOS, GAME_ERROR, "Bad BitUnPack destination width: %u", destWidth);
+			cpu->memory.accessSource = oldAccess;
+			return;
 	}
 	uint32_t bias = cpu->memory.load32(cpu, info + 4, 0);
 	uint8_t in = 0;

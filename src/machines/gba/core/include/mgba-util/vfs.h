@@ -26,16 +26,9 @@ CXX_GUARD_START
 #endif
 #endif
 
-enum {
-	MAP_READ = 1,
-	MAP_WRITE = 2
-};
+enum { MAP_READ = 1, MAP_WRITE = 2 };
 
-enum VFSType {
-	VFS_UNKNOWN = 0,
-	VFS_FILE,
-	VFS_DIRECTORY
-};
+enum VFSType { VFS_UNKNOWN = 0, VFS_FILE, VFS_DIRECTORY };
 
 struct VFile {
 	bool (*close)(struct VFile* vf);
@@ -105,7 +98,8 @@ struct VDir* VDeviceList(void);
 
 bool VDirCreate(const char* path);
 struct VFile* VDirFindFirst(struct VDir* dir, bool (*filter)(struct VFile*));
-struct VFile* VDirFindNextAvailable(struct VDir*, const char* basename, const char* infix, const char* suffix, int mode);
+struct VFile* VDirFindNextAvailable(struct VDir*, const char* basename, const char* infix, const char* suffix,
+                                    int mode);
 #endif
 
 void separatePath(const char* path, char* dirname, char* basename, char* extension);

@@ -16,9 +16,7 @@ DECL_BITFIELD(GBRegisterTAC, uint8_t);
 DECL_BITS(GBRegisterTAC, Clock, 0, 2);
 DECL_BIT(GBRegisterTAC, Run, 2);
 
-enum {
-	GB_DMG_DIV_PERIOD = 16
-};
+enum { GB_DMG_DIV_PERIOD = 16 };
 
 struct GB;
 struct GBTimer {

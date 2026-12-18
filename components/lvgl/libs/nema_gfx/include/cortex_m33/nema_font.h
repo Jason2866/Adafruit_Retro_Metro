@@ -35,59 +35,59 @@
 extern "C" {
 #endif
 
-#define NEMA_ALIGNX_LEFT    (0x00U) /**< Align horizontally to the left */
-#define NEMA_ALIGNX_RIGHT   (0x01U) /**< Align horizontally to the right */
-#define NEMA_ALIGNX_CENTER  (0x02U) /**< Align horizontally centered */
+#define NEMA_ALIGNX_LEFT (0x00U) /**< Align horizontally to the left */
+#define NEMA_ALIGNX_RIGHT (0x01U) /**< Align horizontally to the right */
+#define NEMA_ALIGNX_CENTER (0x02U) /**< Align horizontally centered */
 #define NEMA_ALIGNX_JUSTIFY (0x03U) /**< Justify horizontally */
-#define NEMA_ALIGNX_MASK    (0x03U) /**< Horizontal alignment mask */
-#define NEMA_ALIGNY_TOP     (0x00U) /**< Align vertically to the top */
-#define NEMA_ALIGNY_BOTTOM  (0x04U) /**< Align vertically to the bottom */
-#define NEMA_ALIGNY_CENTER  (0x08U) /**< Align vertically centered */
+#define NEMA_ALIGNX_MASK (0x03U) /**< Horizontal alignment mask */
+#define NEMA_ALIGNY_TOP (0x00U) /**< Align vertically to the top */
+#define NEMA_ALIGNY_BOTTOM (0x04U) /**< Align vertically to the bottom */
+#define NEMA_ALIGNY_CENTER (0x08U) /**< Align vertically centered */
 #define NEMA_ALIGNY_JUSTIFY (0x0cU) /**< Justify vertically */
-#define NEMA_ALIGNY_MASK    (0x0cU) /**< Vertical alignment mask */
-#define NEMA_TEXT_WRAP      (0x10U) /**< Use text wrapping */
+#define NEMA_ALIGNY_MASK (0x0cU) /**< Vertical alignment mask */
+#define NEMA_TEXT_WRAP (0x10U) /**< Use text wrapping */
 
 typedef struct {
-    uint32_t   left;     /**< Neighbor character to the left of the current one (Unicode value) */
-    int8_t     x_offset; /**< Kerning offset (horizontally) */
+	uint32_t left;     /**< Neighbor character to the left of the current one (Unicode value) */
+	int8_t x_offset; /**< Kerning offset (horizontally) */
 } nema_kern_pair_t;
 
 typedef struct {
-    uint32_t bitmapOffset;
-    uint8_t  width;
-    uint8_t  xAdvance;
-    int8_t   xOffset;
-    int8_t   yOffset;
-    uint32_t kern_offset;
-    uint8_t  kern_length;
+	uint32_t bitmapOffset;
+	uint8_t width;
+	uint8_t xAdvance;
+	int8_t xOffset;
+	int8_t yOffset;
+	uint32_t kern_offset;
+	uint8_t kern_length;
 } nema_glyph_t;
 
 typedef struct {
-    int      bitmapOffset;
-    uint8_t  width;
-    uint8_t  xAdvance;
-    int8_t   xOffset;
-    int8_t   yOffset;
-    int      id;
+	int bitmapOffset;
+	uint8_t width;
+	uint8_t xAdvance;
+	int8_t xOffset;
+	int8_t yOffset;
+	int id;
 } nema_glyph_indexed_t;
 
 typedef struct {
-    uint32_t  first, last;
-    const nema_glyph_t *glyphs;
+	uint32_t first, last;
+	const nema_glyph_t* glyphs;
 } nema_font_range_t;
 
 typedef struct {
-    nema_buffer_t   bo;
-    const nema_font_range_t         *ranges;
-    const int                        bitmap_size;
-    const uint8_t                   *bitmap;
-    uint32_t                         flags;
-    uint8_t                          xAdvance; //default xAdvance
-    uint8_t                          yAdvance;
-    uint8_t                          max_ascender;
-    uint8_t                          bpp;
-    const nema_kern_pair_t          *kern_pairs;
-    const nema_glyph_indexed_t      *indexed_glyphs;
+	nema_buffer_t bo;
+	const nema_font_range_t* ranges;
+	const int bitmap_size;
+	const uint8_t* bitmap;
+	uint32_t flags;
+	uint8_t xAdvance; //default xAdvance
+	uint8_t yAdvance;
+	uint8_t max_ascender;
+	uint8_t bpp;
+	const nema_kern_pair_t* kern_pairs;
+	const nema_glyph_indexed_t* indexed_glyphs;
 } nema_font_t;
 
 /** \brief Bind the font to use in future nema_print() calls
@@ -95,7 +95,7 @@ typedef struct {
  * \param font Pointer to font
  *
  */
-void nema_bind_font(nema_font_t *font);
+void nema_bind_font(nema_font_t* font);
 
 /** \brief Get the bounding box's width and height of a string.
  *
@@ -106,7 +106,7 @@ void nema_bind_font(nema_font_t *font);
  * \return Number of carriage returns
  *
  */
-int  nema_string_get_bbox(const char *str, int *w, int *h, int max_w, uint32_t wrap);
+int nema_string_get_bbox(const char* str, int* w, int* h, int max_w, uint32_t wrap);
 
 /** \brief Print pre-formatted text
  *
@@ -119,7 +119,7 @@ int  nema_string_get_bbox(const char *str, int *w, int *h, int max_w, uint32_t w
  * \param align Alignment and wrapping mode
  *
  */
-void nema_print(const char *str, int x, int y, int w, int h, uint32_t fg_col, uint32_t align);
+void nema_print(const char* str, int x, int y, int w, int h, uint32_t fg_col, uint32_t align);
 
 /** \brief Print pre-formatted text
  *
@@ -134,7 +134,8 @@ void nema_print(const char *str, int x, int y, int w, int h, uint32_t fg_col, ui
  * \param align Alignment and wrapping mode
  *
  */
-void nema_print_to_position(const char *str, int *pos_x, int *pos_y, int x, int y, int w, int h, uint32_t fg_col, uint32_t align);
+void nema_print_to_position(const char* str, int* pos_x, int* pos_y, int x, int y, int w, int h, uint32_t fg_col,
+                            uint32_t align);
 
 
 /** \brief Print text (not formated) with indexed glyphs. Text is printed in a single line, from left to right
@@ -146,7 +147,7 @@ void nema_print_to_position(const char *str, int *pos_x, int *pos_y, int x, int 
  * \param fg_col Foreground color of text
  *
  */
-void nema_print_indexed(const int *ids, int id_count, int x, int y, uint32_t fg_col);
+void nema_print_indexed(const int* ids, int id_count, int x, int y, uint32_t fg_col);
 
 /** \brief Print a single character with indexed glyph
  *
@@ -170,7 +171,7 @@ void nema_print_char_indexed(const int id, int x, int y, uint32_t fg_col);
  * \param h Pointer to variable where height should be written
  * \param max_w Maximum allowed width (if w is greater than this value, it will saturate to this)
  */
-void nema_string_indexed_get_bbox(const int *ids, int id_count, int *w, int *h, int max_w);
+void nema_string_indexed_get_bbox(const int* ids, int id_count, int* w, int* h, int max_w);
 
 /** \brief Returns the horizontal advance (in pixels) of the bound font
  *

@@ -41,28 +41,28 @@ uint32_t lv_cache_entry_get_size(const uint32_t node_size);
  * @param entry        The cache entry to get the reference count of.
  * @return             The reference count of the cache entry.
  */
-int32_t  lv_cache_entry_get_ref(lv_cache_entry_t * entry);
+int32_t lv_cache_entry_get_ref(lv_cache_entry_t* entry);
 
 /**
  * Get the node size of a cache entry. Which is the same size with lv_cache_entry_get_size()'s node_size parameter.
  * @param entry        The cache entry to get the node size of.
  * @return             The node size of the cache entry.
  */
-uint32_t lv_cache_entry_get_node_size(lv_cache_entry_t * entry);
+uint32_t lv_cache_entry_get_node_size(lv_cache_entry_t* entry);
 
 /**
  * Check if a cache entry is invalid.
  * @param entry        The cache entry to check.
  * @return             True: the cache entry is invalid. False: the cache entry is valid.
  */
-bool     lv_cache_entry_is_invalid(lv_cache_entry_t * entry);
+bool lv_cache_entry_is_invalid(lv_cache_entry_t* entry);
 
 /**
  * Get the data of a cache entry.
  * @param entry        The cache entry to get the data of.
  * @return             The pointer to the data of the cache entry.
  */
-void  *  lv_cache_entry_get_data(lv_cache_entry_t * entry);
+void* lv_cache_entry_get_data(lv_cache_entry_t* entry);
 
 /**
  * Get the cache entry of a data. The data should be allocated by the cache instance.
@@ -70,7 +70,7 @@ void  *  lv_cache_entry_get_data(lv_cache_entry_t * entry);
  * @param node_size    The size of the node in the cache.
  * @return             The pointer to the cache entry of the data.
  */
-lv_cache_entry_t * lv_cache_entry_get_entry(void * data, const uint32_t node_size);
+lv_cache_entry_t* lv_cache_entry_get_entry(void* data, const uint32_t node_size);
 
 /*************************
  *    GLOBAL VARIABLES

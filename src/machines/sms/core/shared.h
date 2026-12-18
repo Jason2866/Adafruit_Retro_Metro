@@ -30,14 +30,14 @@ typedef int32_t int32;
 #define IRAM_ATTR
 // Retro_Metro: the game database (loadrom.c) is looked up by CRC; upstream
 // stubbed this to 0 outside retro-go, which skipped it.
-uint32_t rm_crc32(uint32_t crc, const void *buf, size_t n);
+uint32_t rm_crc32(uint32_t crc, const void* buf, size_t n);
 #define crc32_le(a, b, c) rm_crc32(a, b, c)
 #endif
 
-#define MESSAGE_ERROR(x, ...) LOG_PRINTF(1, "!! %s: " x, __func__, ## __VA_ARGS__)
-#define MESSAGE_WARN(x, ...)  LOG_PRINTF(2, "** %s: " x, __func__, ## __VA_ARGS__)
-#define MESSAGE_INFO(x, ...)  LOG_PRINTF(3, " * %s: " x, __func__, ## __VA_ARGS__)
-#define MESSAGE_DEBUG(x, ...) LOG_PRINTF(4, ">> %s: " x, __func__, ## __VA_ARGS__)
+#define MESSAGE_ERROR(x, ...) LOG_PRINTF(1, "!! %s: " x, __func__, ##__VA_ARGS__)
+#define MESSAGE_WARN(x, ...) LOG_PRINTF(2, "** %s: " x, __func__, ##__VA_ARGS__)
+#define MESSAGE_INFO(x, ...) LOG_PRINTF(3, " * %s: " x, __func__, ##__VA_ARGS__)
+#define MESSAGE_DEBUG(x, ...) LOG_PRINTF(4, ">> %s: " x, __func__, ##__VA_ARGS__)
 
 // #include "config.h"
 #include "z80.h"  // Retro_Metro: the adapter to superzazu's Z80 (z80.h, rm_sms_z80.c)

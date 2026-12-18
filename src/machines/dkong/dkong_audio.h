@@ -60,9 +60,9 @@ extern "C" {
 // ROM_START( dkong )'s ROM_RELOAD does) and its sample ROM (s_3j_b.bin,
 // read in banked 256-byte pages). Filled by dkong_assets.cpp.
 #define DKONG_SOUND_ROM_SIZE 0x1000
-#define DKONG_TUNE_ROM_SIZE  0x0800
-extern uint8_t *dkong_sound_rom;  // Retro_Metro: in PSRAM, see src/arch/rm_psram.h
-extern uint8_t *dkong_tune_rom;  // Retro_Metro: in PSRAM, see src/arch/rm_psram.h
+#define DKONG_TUNE_ROM_SIZE 0x0800
+extern uint8_t* dkong_sound_rom;  // Retro_Metro: in PSRAM, see src/arch/rm_psram.h
+extern uint8_t* dkong_tune_rom;  // Retro_Metro: in PSRAM, see src/arch/rm_psram.h
 
 // How deep the sample ring is kept, in samples at DKONG_AUDIO_SAMPLE_RATE.
 // THE COMPOSITION ROOT OWNS THIS because it is a property of the board's
@@ -77,12 +77,12 @@ void dkong_audio_set_fifo_target(uint16_t samples);
 
 // Brings up the sound CPU and registers the ArcadeHAL audio fill callback.
 // Call after dkong_load_rom() has filled the ROMs above.
-void dkong_audio_init(dkong_system *system);
+void dkong_audio_init(dkong_system* system);
 
 // Runs the sound hardware forward far enough to keep the audio FIFO fed,
 // and generates the samples the ISR will play. Called once per frame from
 // dkong_run_frame(), interleaved with the main CPU.
-void dkong_audio_run_frame(dkong_system *system);
+void dkong_audio_run_frame(dkong_system* system);
 
 // One slice of a frame's audio, called from inside the scanline pump so the
 // sound work is spread across the frame instead of bursting at the end.
@@ -120,34 +120,33 @@ uint8_t dkong_audio_status_r(void);
 // last call. If p1_writes is zero the sound CPU is running but never
 // reaching its output stage; if the range is a single value it is running
 // but not playing anything.
-void dkong_audio_debug_take_dac(uint32_t *out_p1_writes, uint32_t *out_p2_writes,
-                                uint8_t *out_dac_min, uint8_t *out_dac_max,
-                                uint8_t *out_p2_value);
+void dkong_audio_debug_take_dac(uint32_t* out_p1_writes, uint32_t* out_p2_writes, uint8_t* out_dac_min,
+                                uint8_t* out_dac_max, uint8_t* out_p2_value);
 
 // Dumps the next `instructions` sound-CPU instructions through
 // dkong_audio_debug_trace_line(), which a harness can define to print them.
 void dkong_audio_debug_trace(long instructions);
 // 256-entry histogram of every value written to the DAC.
-const uint32_t *dkong_audio_debug_dac_hist(void);
+const uint32_t* dkong_audio_debug_dac_hist(void);
 // Trigger counts for the three discrete channels since the last call.
-void dkong_audio_debug_take_triggers(uint32_t *walk, uint32_t *jump, uint32_t *stomp);
+void dkong_audio_debug_take_triggers(uint32_t* walk, uint32_t* jump, uint32_t* stomp);
 // What the MAIN CPU requested: command-latch writes, sound-CPU interrupt
 // assertions, per-bit signal-latch writes, and which command nibbles were
 // ever sent. Answers "was this sound asked for" before "was it produced".
-void dkong_audio_debug_take_requests(uint32_t *cmd_writes, uint32_t *irq_asserts,
-                                     uint32_t *sig_bits, uint8_t *cmds_seen);
+void dkong_audio_debug_take_requests(uint32_t* cmd_writes, uint32_t* irq_asserts, uint32_t* sig_bits,
+                                     uint8_t* cmds_seen);
 // Duty cycle of each signal-latch bit, in audio samples high vs total.
-void dkong_audio_debug_take_duty(uint32_t *bits_high, uint32_t *samples);
+void dkong_audio_debug_take_duty(uint32_t* bits_high, uint32_t* samples);
 // Enable/disable individual channels for diagnosis: bit 0 = DAC (music),
 // 1 = stomp, 2 = jump, 3 = walk. Default 0x0F.
 void dkong_audio_debug_set_channels(uint8_t mask);
 // Called on every discrete-channel trigger; weakly defined as a no-op.
-void dkong_audio_debug_trigger_event(const char *name);
-void dkong_audio_debug_trace_line(uint16_t pc, uint8_t op, uint8_t a, uint8_t dac,
-                                  uint8_t p2, uint8_t psw, uint8_t timer);
+void dkong_audio_debug_trigger_event(const char* name);
+void dkong_audio_debug_trace_line(uint16_t pc, uint8_t op, uint8_t a, uint8_t dac, uint8_t p2, uint8_t psw,
+                                  uint8_t timer);
 
-void dkong_audio_debug_take_stats(uint32_t *out_underruns, uint32_t *out_overruns,
-                                  uint32_t *out_peak_depth, uint32_t *out_sound_cycles);
+void dkong_audio_debug_take_stats(uint32_t* out_underruns, uint32_t* out_overruns, uint32_t* out_peak_depth,
+                                  uint32_t* out_sound_cycles);
 // Absolute peak of the samples produced since the last call, then resets.
 // Full scale is 32767 and this synthesis' own ceiling is 12000, so a number
 // well under that says the EMULATION is quiet -- which is a different fix
@@ -157,8 +156,7 @@ uint16_t dkong_audio_debug_take_out_peak(void);
 // how many fill calls, and the lowest FIFO depth it saw. Separates a
 // producer that made nothing from a consumer running faster than the
 // sample rate -- opposite fixes.
-void dkong_audio_debug_take_consumer(uint32_t *out_samples, uint32_t *out_calls,
-                                     uint16_t *out_min_depth);
+void dkong_audio_debug_take_consumer(uint32_t* out_samples, uint32_t* out_calls, uint16_t* out_min_depth);
 
 #ifdef __cplusplus
 }

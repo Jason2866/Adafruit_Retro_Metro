@@ -12,7 +12,7 @@ CXX_GUARD_START
 
 #include <mgba/core/log.h>
 
-#define GBA_REG(X) (GBA_REG_ ## X >> 1)
+#define GBA_REG(X) (GBA_REG_##X >> 1)
 
 enum GBAIORegisters {
 	// Video

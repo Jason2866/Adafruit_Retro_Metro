@@ -28,15 +28,15 @@ extern "C" {
 #endif
 
 bool hal_display_init(void);
-const char *hal_display_last_error(void);
-const char *hal_display_name(void);  // e.g. "Pi Touch Display 2 (7\")"
+const char* hal_display_last_error(void);
+const char* hal_display_name(void);  // e.g. "Pi Touch Display 2 (7\")"
 
 uint16_t hal_display_width(void);   // native, e.g. 720
 uint16_t hal_display_height(void);  // native, e.g. 1280
 // True when the display is mounted turned (the Pi Touch Display 2: native
 // portrait shown as landscape), so pictures are rotated on the way in.
 bool hal_display_rotated(void);
-uint16_t *hal_display_framebuffer(void);
+uint16_t* hal_display_framebuffer(void);
 void hal_display_flush(void);
 void hal_display_flush_rows(uint16_t y0, uint16_t y1);  // [y0, y1)
 
@@ -48,7 +48,7 @@ void hal_display_flush_rows(uint16_t y0, uint16_t y1);  // [y0, y1)
 // returns once the old one is no longer being scanned out, so it is the new
 // back buffer. Waits up to a frame (16.7 ms at 60 Hz), which also paces
 // the caller to the panel.
-uint16_t *hal_display_back_buffer(void);
+uint16_t* hal_display_back_buffer(void);
 void hal_display_swap(void);
 // The same in two halves, so the caller can work while the panel switches:
 // hal_display_swap_begin() asks for the switch and returns at once (the

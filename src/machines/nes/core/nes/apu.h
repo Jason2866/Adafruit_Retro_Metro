@@ -23,31 +23,31 @@
 
 #pragma once
 
-#define  APU_WRA0       0x4000
-#define  APU_WRA1       0x4001
-#define  APU_WRA2       0x4002
-#define  APU_WRA3       0x4003
-#define  APU_WRB0       0x4004
-#define  APU_WRB1       0x4005
-#define  APU_WRB2       0x4006
-#define  APU_WRB3       0x4007
-#define  APU_WRC0       0x4008
-#define  APU_WRC2       0x400A
-#define  APU_WRC3       0x400B
-#define  APU_WRD0       0x400C
-#define  APU_WRD2       0x400E
-#define  APU_WRD3       0x400F
-#define  APU_WRE0       0x4010
-#define  APU_WRE1       0x4011
-#define  APU_WRE2       0x4012
-#define  APU_WRE3       0x4013
+#define APU_WRA0 0x4000
+#define APU_WRA1 0x4001
+#define APU_WRA2 0x4002
+#define APU_WRA3 0x4003
+#define APU_WRB0 0x4004
+#define APU_WRB1 0x4005
+#define APU_WRB2 0x4006
+#define APU_WRB3 0x4007
+#define APU_WRC0 0x4008
+#define APU_WRC2 0x400A
+#define APU_WRC3 0x400B
+#define APU_WRD0 0x400C
+#define APU_WRD2 0x400E
+#define APU_WRD3 0x400F
+#define APU_WRE0 0x4010
+#define APU_WRE1 0x4011
+#define APU_WRE2 0x4012
+#define APU_WRE3 0x4013
 
-#define  APU_SMASK      0x4015
-#define  APU_FRAME_IRQ  0x4017
+#define APU_SMASK 0x4015
+#define APU_FRAME_IRQ 0x4017
 
 /* length of generated noise */
-#define  APU_NOISE_32K  0x7FFF
-#define  APU_NOISE_93   93
+#define APU_NOISE_32K 0x7FFF
+#define APU_NOISE_93 93
 
 
 /* channel structures */
@@ -55,179 +55,167 @@
 ** to keep the sample processing as lean as possible
 */
 
-typedef struct
-{
-   uint8 regs[4];
+typedef struct {
+	uint8 regs[4];
 
-   bool enabled;
+	bool enabled;
 
-   float accum;
-   int freq;
-   int output_vol;
-   int fixed_envelope;
-   int holdnote;
-   int volume;
+	float accum;
+	int freq;
+	int output_vol;
+	int fixed_envelope;
+	int holdnote;
+	int volume;
 
-   int sweep_phase;
-   int sweep_delay;
-   int sweep_on;
-   int sweep_shifts;
-   int sweep_inc;
+	int sweep_phase;
+	int sweep_delay;
+	int sweep_on;
+	int sweep_shifts;
+	int sweep_inc;
 
-   /* this may not be necessary in the future */
-   int freq_limit;
-   int env_phase;
-   int env_delay;
-   int env_vol;
+	/* this may not be necessary in the future */
+	int freq_limit;
+	int env_phase;
+	int env_delay;
+	int env_vol;
 
-   int vbl_length;
-   int adder;
-   int duty_flip;
+	int vbl_length;
+	int adder;
+	int duty_flip;
 } rectangle_t;
 
-typedef struct
-{
-   uint8 regs[3];
+typedef struct {
+	uint8 regs[3];
 
-   bool enabled;
+	bool enabled;
 
-   float accum;
-   int freq;
-   int output_vol;
+	float accum;
+	int freq;
+	int output_vol;
 
-   int holdnote;
-   int counter_started;
-   /* quasi-hack */
-   int write_latency;
+	int holdnote;
+	int counter_started;
+	/* quasi-hack */
+	int write_latency;
 
-   int vbl_length;
-   int adder;
-   int linear_length;
+	int vbl_length;
+	int adder;
+	int linear_length;
 } triangle_t;
 
 
-typedef struct
-{
-   uint8 regs[3];
+typedef struct {
+	uint8 regs[3];
 
-   bool enabled;
+	bool enabled;
 
-   float accum;
-   int freq;
-   int output_vol;
+	float accum;
+	int freq;
+	int output_vol;
 
-   int env_phase;
-   int env_delay;
-   int env_vol;
-   int fixed_envelope;
-   int holdnote;
+	int env_phase;
+	int env_delay;
+	int env_vol;
+	int fixed_envelope;
+	int holdnote;
 
-   uint8 volume;
-   uint8 xor_tap;
-   uint16 shift_reg;
+	uint8 volume;
+	uint8 xor_tap;
+	uint16 shift_reg;
 
-   int vbl_length;
+	int vbl_length;
 } noise_t;
 
-typedef struct
-{
-   uint8 regs[4];
+typedef struct {
+	uint8 regs[4];
 
-   /* bodge for timestamp queue */
-   bool enabled;
-   bool looping;
-   bool irq_gen;
-   bool irq_occurred;
+	/* bodge for timestamp queue */
+	bool enabled;
+	bool looping;
+	bool irq_gen;
+	bool irq_occurred;
 
-   float accum;
-   int freq;
-   int output_vol;
+	float accum;
+	int freq;
+	int output_vol;
 
-   int address;
-   int cached_addr;
-   int dma_length;
-   int cached_dmalength;
-   int cur_byte;
+	int address;
+	int cached_addr;
+	int dma_length;
+	int cached_dmalength;
+	int cur_byte;
 } dmc_t;
 
-enum
-{
-   APU_FILTER_NONE,
-   APU_FILTER_LOWPASS,
-   APU_FILTER_WEIGHTED
-};
+enum { APU_FILTER_NONE, APU_FILTER_LOWPASS, APU_FILTER_WEIGHTED };
 
 /* external sound chip stuff */
-typedef struct
-{
-   void  (*reset)(void);
-   int   (*process)(void);
+typedef struct {
+	void (*reset)(void);
+	int (*process)(void);
 } apuext_t;
 
-typedef enum
-{
-   APU_FILTER_TYPE,
-   APU_CHANNEL1_EN,
-   APU_CHANNEL2_EN,
-   APU_CHANNEL3_EN,
-   APU_CHANNEL4_EN,
-   APU_CHANNEL5_EN,
-   APU_CHANNEL6_EN,
+typedef enum {
+	APU_FILTER_TYPE,
+	APU_CHANNEL1_EN,
+	APU_CHANNEL2_EN,
+	APU_CHANNEL3_EN,
+	APU_CHANNEL4_EN,
+	APU_CHANNEL5_EN,
+	APU_CHANNEL6_EN,
 } apu_option_t;
 
-typedef struct
-{
-   rectangle_t rectangle[2];
-   triangle_t triangle;
-   noise_t noise;
-   dmc_t dmc;
-   uint8 control_reg;
+typedef struct {
+	rectangle_t rectangle[2];
+	triangle_t triangle;
+	noise_t noise;
+	dmc_t dmc;
+	uint8 control_reg;
 
-   int samples_per_frame;
-   int sample_rate;
-   bool stereo;
+	int samples_per_frame;
+	int sample_rate;
+	bool stereo;
 
-   short *buffer;
+	short* buffer;
 
-   int prev_sample;
+	int prev_sample;
 
-   float cycle_rate;
+	float cycle_rate;
 
-   struct {
-      unsigned state;
-      unsigned step;
-      unsigned cycles;
-      bool irq_occurred;
-      bool disable_irq;
-   } fc;
+	struct {
+		unsigned state;
+		unsigned step;
+		unsigned cycles;
+		bool irq_occurred;
+		bool disable_irq;
+	} fc;
 
-   /* look up table madness */
-   int decay_lut[16];
-   int vbl_lut[32];
-   int trilength_lut[128];
+	/* look up table madness */
+	int decay_lut[16];
+	int vbl_lut[32];
+	int trilength_lut[128];
 
-   /* external sound chip */
-   const apuext_t *ext;
+	/* external sound chip */
+	const apuext_t* ext;
 
-   /* Misc runtime options */
-   int options[16];
+	/* Misc runtime options */
+	int options[16];
 } apu_t;
 
 /* Function prototypes */
-apu_t *apu_init(int sample_rate, bool stereo);
+apu_t* apu_init(int sample_rate, bool stereo);
 void apu_reset(void);
 void apu_shutdown(void);
-void apu_setext(const apuext_t *ext);
+void apu_setext(const apuext_t* ext);
 
 void apu_emulate(void);
 
 void apu_setopt(apu_option_t n, int val);
-int  apu_getopt(apu_option_t n);
+int apu_getopt(apu_option_t n);
 
-void apu_setcontext(const apu_t *src);
-void apu_getcontext(apu_t *dest);
+void apu_setcontext(const apu_t* src);
+void apu_getcontext(apu_t* dest);
 
-void apu_process(short *buffer, size_t num_samples, bool stereo);
+void apu_process(short* buffer, size_t num_samples, bool stereo);
 void apu_fc_advance(int cycles);
 
 uint8 apu_read(uint32 address);

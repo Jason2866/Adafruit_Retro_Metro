@@ -33,7 +33,7 @@ extern "C" {
 #endif
 
 #define MSPACMAN_AUDIO_SAMPLE_RATE 22050 // Hz, output rate fed to hal_audio_init()
-#define MSPACMAN_WAVE_PROM_SIZE    0x0100 // 82s126.1m -- 8 waveforms x 32 samples
+#define MSPACMAN_WAVE_PROM_SIZE 0x0100 // 82s126.1m -- 8 waveforms x 32 samples
 
 // Raw waveform PROM staging buffer -- filled by mspacman_assets.cpp's
 // loader. Each byte's low nibble is one signed-ish 4-bit sample (value - 8
@@ -50,7 +50,7 @@ extern uint8_t mspacman_wave_prom[MSPACMAN_WAVE_PROM_SIZE];
 // time the fill callback runs, for the current sound_regs/sound_enable
 // state -- no separate "play"/"stop" API is needed, unlike the
 // sample-based and bit-banged machines' audio contracts.
-void mspacman_audio_init(mspacman_system *system);
+void mspacman_audio_init(mspacman_system* system);
 
 #ifdef __cplusplus
 }

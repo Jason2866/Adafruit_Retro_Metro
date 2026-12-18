@@ -77,27 +77,14 @@ void GBASavedataDeinit(struct GBASavedata* savedata) {
 		savedata->vf = NULL;
 	} else {
 		switch (savedata->type) {
-		case GBA_SAVEDATA_SRAM:
-			mappedMemoryFree(savedata->data, GBA_SIZE_SRAM);
-			break;
-		case GBA_SAVEDATA_SRAM512:
-			mappedMemoryFree(savedata->data, GBA_SIZE_SRAM512);
-			break;
-		case GBA_SAVEDATA_FLASH512:
-			mappedMemoryFree(savedata->data, GBA_SIZE_FLASH512);
-			break;
-		case GBA_SAVEDATA_FLASH1M:
-			mappedMemoryFree(savedata->data, GBA_SIZE_FLASH1M);
-			break;
-		case GBA_SAVEDATA_EEPROM:
-			mappedMemoryFree(savedata->data, GBA_SIZE_EEPROM);
-			break;
-		case GBA_SAVEDATA_EEPROM512:
-			mappedMemoryFree(savedata->data, GBA_SIZE_EEPROM512);
-			break;
-		case GBA_SAVEDATA_FORCE_NONE:
-		case GBA_SAVEDATA_AUTODETECT:
-			break;
+			case GBA_SAVEDATA_SRAM: mappedMemoryFree(savedata->data, GBA_SIZE_SRAM); break;
+			case GBA_SAVEDATA_SRAM512: mappedMemoryFree(savedata->data, GBA_SIZE_SRAM512); break;
+			case GBA_SAVEDATA_FLASH512: mappedMemoryFree(savedata->data, GBA_SIZE_FLASH512); break;
+			case GBA_SAVEDATA_FLASH1M: mappedMemoryFree(savedata->data, GBA_SIZE_FLASH1M); break;
+			case GBA_SAVEDATA_EEPROM: mappedMemoryFree(savedata->data, GBA_SIZE_EEPROM); break;
+			case GBA_SAVEDATA_EEPROM512: mappedMemoryFree(savedata->data, GBA_SIZE_EEPROM512); break;
+			case GBA_SAVEDATA_FORCE_NONE:
+			case GBA_SAVEDATA_AUTODETECT: break;
 		}
 	}
 	savedata->data = 0;
@@ -137,21 +124,15 @@ void GBASavedataUnmask(struct GBASavedata* savedata) {
 bool GBASavedataClone(struct GBASavedata* savedata, struct VFile* out) {
 	if (savedata->data) {
 		switch (savedata->type) {
-		case GBA_SAVEDATA_SRAM:
-			return out->write(out, savedata->data, GBA_SIZE_SRAM) == GBA_SIZE_SRAM;
-		case GBA_SAVEDATA_SRAM512:
-			return out->write(out, savedata->data, GBA_SIZE_SRAM512) == GBA_SIZE_SRAM512;
-		case GBA_SAVEDATA_FLASH512:
-			return out->write(out, savedata->data, GBA_SIZE_FLASH512) == GBA_SIZE_FLASH512;
-		case GBA_SAVEDATA_FLASH1M:
-			return out->write(out, savedata->data, GBA_SIZE_FLASH1M) == GBA_SIZE_FLASH1M;
-		case GBA_SAVEDATA_EEPROM:
-			return out->write(out, savedata->data, GBA_SIZE_EEPROM) == GBA_SIZE_EEPROM;
-		case GBA_SAVEDATA_EEPROM512:
-			return out->write(out, savedata->data, GBA_SIZE_EEPROM512) == GBA_SIZE_EEPROM512;
-		case GBA_SAVEDATA_AUTODETECT:
-		case GBA_SAVEDATA_FORCE_NONE:
-			return true;
+			case GBA_SAVEDATA_SRAM: return out->write(out, savedata->data, GBA_SIZE_SRAM) == GBA_SIZE_SRAM;
+			case GBA_SAVEDATA_SRAM512: return out->write(out, savedata->data, GBA_SIZE_SRAM512) == GBA_SIZE_SRAM512;
+			case GBA_SAVEDATA_FLASH512: return out->write(out, savedata->data, GBA_SIZE_FLASH512) == GBA_SIZE_FLASH512;
+			case GBA_SAVEDATA_FLASH1M: return out->write(out, savedata->data, GBA_SIZE_FLASH1M) == GBA_SIZE_FLASH1M;
+			case GBA_SAVEDATA_EEPROM: return out->write(out, savedata->data, GBA_SIZE_EEPROM) == GBA_SIZE_EEPROM;
+			case GBA_SAVEDATA_EEPROM512:
+				return out->write(out, savedata->data, GBA_SIZE_EEPROM512) == GBA_SIZE_EEPROM512;
+			case GBA_SAVEDATA_AUTODETECT:
+			case GBA_SAVEDATA_FORCE_NONE: return true;
 		}
 	} else if (savedata->vf) {
 		off_t read = 0;
@@ -162,10 +143,10 @@ bool GBASavedataClone(struct GBASavedata* savedata, struct VFile* out) {
 			// VFile::read returns a signed value. Never pass an error (-1)
 			// through the size_t write API: that would become a huge length
 			// and can overrun the destination buffer during autosave.
-			if (read < 0 || read > (off_t) sizeof(buffer)) {
+			if (read < 0 || read > (off_t)sizeof(buffer)) {
 				return false;
 			}
-			if (read && out->write(out, buffer, (size_t) read) != read) {
+			if (read && out->write(out, buffer, (size_t)read) != read) {
 				return false;
 			}
 		} while (read == sizeof(buffer));
@@ -176,27 +157,20 @@ bool GBASavedataClone(struct GBASavedata* savedata, struct VFile* out) {
 
 size_t GBASavedataSize(const struct GBASavedata* savedata) {
 	switch (savedata->type) {
-	case GBA_SAVEDATA_SRAM:
-		return GBA_SIZE_SRAM;
-	case GBA_SAVEDATA_SRAM512:
-		return GBA_SIZE_SRAM512;
-	case GBA_SAVEDATA_FLASH512:
-		return GBA_SIZE_FLASH512;
-	case GBA_SAVEDATA_FLASH1M:
-		return GBA_SIZE_FLASH1M;
-	case GBA_SAVEDATA_EEPROM:
-		return GBA_SIZE_EEPROM;
-	case GBA_SAVEDATA_EEPROM512:
-		return GBA_SIZE_EEPROM512;
-	case GBA_SAVEDATA_FORCE_NONE:
-		return 0;
-	case GBA_SAVEDATA_AUTODETECT:
-	default:
-		if (savedata->vf) {
-			ssize_t size = savedata->vf->size(savedata->vf);
-			return size > 0 ? (size_t) size : 0;
-		}
-		return 0;
+		case GBA_SAVEDATA_SRAM: return GBA_SIZE_SRAM;
+		case GBA_SAVEDATA_SRAM512: return GBA_SIZE_SRAM512;
+		case GBA_SAVEDATA_FLASH512: return GBA_SIZE_FLASH512;
+		case GBA_SAVEDATA_FLASH1M: return GBA_SIZE_FLASH1M;
+		case GBA_SAVEDATA_EEPROM: return GBA_SIZE_EEPROM;
+		case GBA_SAVEDATA_EEPROM512: return GBA_SIZE_EEPROM512;
+		case GBA_SAVEDATA_FORCE_NONE: return 0;
+		case GBA_SAVEDATA_AUTODETECT:
+		default:
+			if (savedata->vf) {
+				ssize_t size = savedata->vf->size(savedata->vf);
+				return size > 0 ? (size_t)size : 0;
+			}
+			return 0;
 	}
 }
 
@@ -222,7 +196,7 @@ bool GBASavedataLoad(struct GBASavedata* savedata, struct VFile* in) {
 		memset(buffer, 0xFF, sizeof(buffer));
 		ssize_t fsize = savedata->vf->size(savedata->vf);
 		ssize_t pos = savedata->vf->seek(savedata->vf, 0, SEEK_CUR);
-		while (fsize - pos >= (ssize_t) sizeof(buffer)) {
+		while (fsize - pos >= (ssize_t)sizeof(buffer)) {
 			savedata->vf->write(savedata->vf, buffer, sizeof(buffer));
 			pos = savedata->vf->seek(savedata->vf, 0, SEEK_CUR);
 		}
@@ -248,27 +222,20 @@ void GBASavedataForceType(struct GBASavedata* savedata, enum GBASavedataType typ
 		savedata->maskWriteback = maskWriteback;
 	}
 	switch (type) {
-	case GBA_SAVEDATA_FLASH512:
-	case GBA_SAVEDATA_FLASH1M:
-		savedata->type = type;
-		GBASavedataInitFlash(savedata);
-		return;
-	case GBA_SAVEDATA_EEPROM:
-	case GBA_SAVEDATA_EEPROM512:
-		savedata->type = type;
-		GBASavedataInitEEPROM(savedata);
-		return;
-	case GBA_SAVEDATA_SRAM:
-		GBASavedataInitSRAM(savedata);
-		return;
-	case GBA_SAVEDATA_SRAM512:
-		GBASavedataInitSRAM512(savedata);
-		return;
-	case GBA_SAVEDATA_FORCE_NONE:
-		savedata->type = GBA_SAVEDATA_FORCE_NONE;
-		break;
-	case GBA_SAVEDATA_AUTODETECT:
-		break;
+		case GBA_SAVEDATA_FLASH512:
+		case GBA_SAVEDATA_FLASH1M:
+			savedata->type = type;
+			GBASavedataInitFlash(savedata);
+			return;
+		case GBA_SAVEDATA_EEPROM:
+		case GBA_SAVEDATA_EEPROM512:
+			savedata->type = type;
+			GBASavedataInitEEPROM(savedata);
+			return;
+		case GBA_SAVEDATA_SRAM: GBASavedataInitSRAM(savedata); return;
+		case GBA_SAVEDATA_SRAM512: GBASavedataInitSRAM512(savedata); return;
+		case GBA_SAVEDATA_FORCE_NONE: savedata->type = GBA_SAVEDATA_FORCE_NONE; break;
+		case GBA_SAVEDATA_AUTODETECT: break;
 	}
 	mCALLBACKS_INVOKE(savedata->p, memoryBlocksChanged);
 }
@@ -406,88 +373,82 @@ uint8_t GBASavedataReadFlash(struct GBASavedata* savedata, uint16_t address) {
 
 void GBASavedataWriteFlash(struct GBASavedata* savedata, uint16_t address, uint8_t value) {
 	switch (savedata->flashState) {
-	case FLASH_STATE_RAW:
-		switch (savedata->command) {
-		case FLASH_COMMAND_PROGRAM:
-			savedata->dirty |= mSAVEDATA_DIRT_NEW;
-			savedata->currentBank[address] = value;
-			savedata->command = FLASH_COMMAND_NONE;
-			mTimingDeschedule(&savedata->p->timing, &savedata->dust);
-			mTimingSchedule(&savedata->p->timing, &savedata->dust, FLASH_PROGRAM_CYCLES);
-			break;
-		case FLASH_COMMAND_SWITCH_BANK:
-			if (address == 0 && value < 2) {
-				_flashSwitchBank(savedata, value);
-			} else {
-				mLOG(GBA_SAVE, GAME_ERROR, "Bad flash bank switch");
-				savedata->command = FLASH_COMMAND_NONE;
+		case FLASH_STATE_RAW:
+			switch (savedata->command) {
+				case FLASH_COMMAND_PROGRAM:
+					savedata->dirty |= mSAVEDATA_DIRT_NEW;
+					savedata->currentBank[address] = value;
+					savedata->command = FLASH_COMMAND_NONE;
+					mTimingDeschedule(&savedata->p->timing, &savedata->dust);
+					mTimingSchedule(&savedata->p->timing, &savedata->dust, FLASH_PROGRAM_CYCLES);
+					break;
+				case FLASH_COMMAND_SWITCH_BANK:
+					if (address == 0 && value < 2) {
+						_flashSwitchBank(savedata, value);
+					} else {
+						mLOG(GBA_SAVE, GAME_ERROR, "Bad flash bank switch");
+						savedata->command = FLASH_COMMAND_NONE;
+					}
+					savedata->command = FLASH_COMMAND_NONE;
+					break;
+				default:
+					if (address == FLASH_BASE_HI && value == FLASH_COMMAND_START) {
+						savedata->flashState = FLASH_STATE_START;
+					} else {
+						mLOG(GBA_SAVE, GAME_ERROR, "Bad flash write: %#04x = %#02x", address, value);
+					}
+					break;
 			}
-			savedata->command = FLASH_COMMAND_NONE;
 			break;
-		default:
-			if (address == FLASH_BASE_HI && value == FLASH_COMMAND_START) {
-				savedata->flashState = FLASH_STATE_START;
+		case FLASH_STATE_START:
+			if (address == FLASH_BASE_LO && value == FLASH_COMMAND_CONTINUE) {
+				savedata->flashState = FLASH_STATE_CONTINUE;
 			} else {
 				mLOG(GBA_SAVE, GAME_ERROR, "Bad flash write: %#04x = %#02x", address, value);
+				savedata->flashState = FLASH_STATE_RAW;
 			}
 			break;
-		}
-		break;
-	case FLASH_STATE_START:
-		if (address == FLASH_BASE_LO && value == FLASH_COMMAND_CONTINUE) {
-			savedata->flashState = FLASH_STATE_CONTINUE;
-		} else {
-			mLOG(GBA_SAVE, GAME_ERROR, "Bad flash write: %#04x = %#02x", address, value);
+		case FLASH_STATE_CONTINUE:
 			savedata->flashState = FLASH_STATE_RAW;
-		}
-		break;
-	case FLASH_STATE_CONTINUE:
-		savedata->flashState = FLASH_STATE_RAW;
-		if (address == FLASH_BASE_HI) {
-			switch (savedata->command) {
-			case FLASH_COMMAND_NONE:
-				switch (value) {
-				case FLASH_COMMAND_ERASE:
-				case FLASH_COMMAND_ID:
-				case FLASH_COMMAND_PROGRAM:
-				case FLASH_COMMAND_SWITCH_BANK:
-					savedata->command = value;
-					break;
-				default:
-					mLOG(GBA_SAVE, GAME_ERROR, "Unsupported flash operation: %#02x", value);
-					break;
+			if (address == FLASH_BASE_HI) {
+				switch (savedata->command) {
+					case FLASH_COMMAND_NONE:
+						switch (value) {
+							case FLASH_COMMAND_ERASE:
+							case FLASH_COMMAND_ID:
+							case FLASH_COMMAND_PROGRAM:
+							case FLASH_COMMAND_SWITCH_BANK: savedata->command = value; break;
+							default: mLOG(GBA_SAVE, GAME_ERROR, "Unsupported flash operation: %#02x", value); break;
+						}
+						break;
+					case FLASH_COMMAND_ERASE:
+						switch (value) {
+							case FLASH_COMMAND_ERASE_CHIP: _flashErase(savedata); break;
+							default:
+								mLOG(GBA_SAVE, GAME_ERROR, "Unsupported flash erase operation: %#02x", value);
+								break;
+						}
+						savedata->command = FLASH_COMMAND_NONE;
+						break;
+					case FLASH_COMMAND_ID:
+						if (value == FLASH_COMMAND_TERMINATE) {
+							savedata->command = FLASH_COMMAND_NONE;
+						}
+						break;
+					default:
+						mLOG(GBA_SAVE, ERROR, "Flash entered bad state: %#02x", savedata->command);
+						savedata->command = FLASH_COMMAND_NONE;
+						break;
 				}
-				break;
-			case FLASH_COMMAND_ERASE:
-				switch (value) {
-				case FLASH_COMMAND_ERASE_CHIP:
-					_flashErase(savedata);
-					break;
-				default:
-					mLOG(GBA_SAVE, GAME_ERROR, "Unsupported flash erase operation: %#02x", value);
-					break;
-				}
-				savedata->command = FLASH_COMMAND_NONE;
-				break;
-			case FLASH_COMMAND_ID:
-				if (value == FLASH_COMMAND_TERMINATE) {
+			} else if (savedata->command == FLASH_COMMAND_ERASE) {
+				if (value == FLASH_COMMAND_ERASE_SECTOR) {
+					_flashEraseSector(savedata, address);
 					savedata->command = FLASH_COMMAND_NONE;
+				} else {
+					mLOG(GBA_SAVE, GAME_ERROR, "Unsupported flash erase operation: %#02x", value);
 				}
-				break;
-			default:
-				mLOG(GBA_SAVE, ERROR, "Flash entered bad state: %#02x", savedata->command);
-				savedata->command = FLASH_COMMAND_NONE;
-				break;
 			}
-		} else if (savedata->command == FLASH_COMMAND_ERASE) {
-			if (value == FLASH_COMMAND_ERASE_SECTOR) {
-				_flashEraseSector(savedata, address);
-				savedata->command = FLASH_COMMAND_NONE;
-			} else {
-				mLOG(GBA_SAVE, GAME_ERROR, "Unsupported flash erase operation: %#02x", value);
-			}
-		}
-		break;
+			break;
 	}
 }
 
@@ -515,54 +476,52 @@ static void _ensureEeprom(struct GBASavedata* savedata, uint32_t size) {
 
 void GBASavedataWriteEEPROM(struct GBASavedata* savedata, uint16_t value, uint32_t writeSize) {
 	switch (savedata->command) {
-	// Read header
-	case EEPROM_COMMAND_NULL:
-	default:
-		savedata->command = value & 0x1;
-		break;
-	case EEPROM_COMMAND_PENDING:
-		savedata->command <<= 1;
-		savedata->command |= value & 0x1;
-		if (savedata->command == EEPROM_COMMAND_WRITE) {
-			savedata->writeAddress = 0;
-		} else {
-			savedata->readAddress = 0;
-		}
-		break;
-	// Do commands
-	case EEPROM_COMMAND_WRITE:
-		// Write
-		if (writeSize > 65) {
-			savedata->writeAddress <<= 1;
-			savedata->writeAddress |= (value & 0x1) << 6;
-		} else if (writeSize == 1) {
-			savedata->command = EEPROM_COMMAND_NULL;
-		} else if ((savedata->writeAddress >> 3) < GBA_SIZE_EEPROM) {
-			_ensureEeprom(savedata, savedata->writeAddress >> 3);
-			uint8_t current = savedata->data[savedata->writeAddress >> 3];
-			current &= ~(1 << (0x7 - (savedata->writeAddress & 0x7)));
-			current |= (value & 0x1) << (0x7 - (savedata->writeAddress & 0x7));
-			savedata->dirty |= mSAVEDATA_DIRT_NEW;
-			savedata->data[savedata->writeAddress >> 3] = current;
-			mTimingDeschedule(&savedata->p->timing, &savedata->dust);
-			mTimingSchedule(&savedata->p->timing, &savedata->dust, EEPROM_SETTLE_CYCLES);
-			++savedata->writeAddress;
-		} else {
-			mLOG(GBA_SAVE, GAME_ERROR, "Writing beyond end of EEPROM: %08X", (savedata->writeAddress >> 3));
-		}
-		break;
-	case EEPROM_COMMAND_READ_PENDING:
-		// Read
-		if (writeSize > 1) {
-			savedata->readAddress <<= 1;
-			if (value & 0x1) {
-				savedata->readAddress |= 0x40;
+		// Read header
+		case EEPROM_COMMAND_NULL:
+		default: savedata->command = value & 0x1; break;
+		case EEPROM_COMMAND_PENDING:
+			savedata->command <<= 1;
+			savedata->command |= value & 0x1;
+			if (savedata->command == EEPROM_COMMAND_WRITE) {
+				savedata->writeAddress = 0;
+			} else {
+				savedata->readAddress = 0;
 			}
-		} else {
-			savedata->readBitsRemaining = 68;
-			savedata->command = EEPROM_COMMAND_READ;
-		}
-		break;
+			break;
+		// Do commands
+		case EEPROM_COMMAND_WRITE:
+			// Write
+			if (writeSize > 65) {
+				savedata->writeAddress <<= 1;
+				savedata->writeAddress |= (value & 0x1) << 6;
+			} else if (writeSize == 1) {
+				savedata->command = EEPROM_COMMAND_NULL;
+			} else if ((savedata->writeAddress >> 3) < GBA_SIZE_EEPROM) {
+				_ensureEeprom(savedata, savedata->writeAddress >> 3);
+				uint8_t current = savedata->data[savedata->writeAddress >> 3];
+				current &= ~(1 << (0x7 - (savedata->writeAddress & 0x7)));
+				current |= (value & 0x1) << (0x7 - (savedata->writeAddress & 0x7));
+				savedata->dirty |= mSAVEDATA_DIRT_NEW;
+				savedata->data[savedata->writeAddress >> 3] = current;
+				mTimingDeschedule(&savedata->p->timing, &savedata->dust);
+				mTimingSchedule(&savedata->p->timing, &savedata->dust, EEPROM_SETTLE_CYCLES);
+				++savedata->writeAddress;
+			} else {
+				mLOG(GBA_SAVE, GAME_ERROR, "Writing beyond end of EEPROM: %08X", (savedata->writeAddress >> 3));
+			}
+			break;
+		case EEPROM_COMMAND_READ_PENDING:
+			// Read
+			if (writeSize > 1) {
+				savedata->readAddress <<= 1;
+				if (value & 0x1) {
+					savedata->readAddress |= 0x40;
+				}
+			} else {
+				savedata->readBitsRemaining = 68;
+				savedata->command = EEPROM_COMMAND_READ;
+			}
+			break;
 	}
 }
 
@@ -738,7 +697,6 @@ void GBASavedataSerialize(const struct GBASavedata* savedata, struct GBASerializ
 	STORE_32(savedata->readAddress, 0, &state->savedata.readAddress);
 	STORE_32(savedata->writeAddress, 0, &state->savedata.writeAddress);
 	STORE_16(savedata->settling, 0, &state->savedata.settlingSector);
-
 }
 
 void GBASavedataDeserialize(struct GBASavedata* savedata, const struct GBASerializedState* state) {

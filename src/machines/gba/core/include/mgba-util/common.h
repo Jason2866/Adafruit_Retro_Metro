@@ -54,7 +54,7 @@ CXX_GUARD_START
 #endif
 
 #ifndef containerof
-#define containerof(PTR, TYPE, MEMBER) ((TYPE*) ((uintptr_t) (PTR) - offsetof(TYPE, MEMBER)))
+#define containerof(PTR, TYPE, MEMBER) ((TYPE*)((uintptr_t)(PTR) - offsetof(TYPE, MEMBER)))
 #endif
 
 #ifdef _MSC_VER
@@ -68,7 +68,7 @@ typedef intptr_t ssize_t;
 #define snprintf _snprintf
 #define strdup _strdup
 #define lseek _lseek
-#define O_ACCMODE (O_RDONLY|O_WRONLY|O_RDWR)
+#define O_ACCMODE (O_RDONLY | O_WRONLY | O_RDWR)
 #else
 #include <strings.h>
 #include <unistd.h>
@@ -86,7 +86,7 @@ typedef intptr_t ssize_t;
 #include <mgba-util/dllexports.h>
 
 #ifndef SSIZE_MAX
-#define SSIZE_MAX ((ssize_t) (SIZE_MAX >> 1))
+#define SSIZE_MAX ((ssize_t)(SIZE_MAX >> 1))
 #endif
 
 #ifndef UNUSED
@@ -108,7 +108,8 @@ typedef intptr_t ssize_t;
 #define ATOMIC_SUB(DST, OP) __atomic_sub_fetch(&DST, OP, __ATOMIC_RELEASE)
 #define ATOMIC_OR(DST, OP) __atomic_or_fetch(&DST, OP, __ATOMIC_RELEASE)
 #define ATOMIC_AND(DST, OP) __atomic_and_fetch(&DST, OP, __ATOMIC_RELEASE)
-#define ATOMIC_CMPXCHG(DST, EXPECTED, SRC) __atomic_compare_exchange_n(&DST, &EXPECTED, SRC, true,__ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)
+#define ATOMIC_CMPXCHG(DST, EXPECTED, SRC) \
+	__atomic_compare_exchange_n(&DST, &EXPECTED, SRC, true, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)
 #define ATOMIC_STORE_PTR(DST, SRC) ATOMIC_STORE(DST, SRC)
 #define ATOMIC_LOAD_PTR(DST, SRC) ATOMIC_LOAD(DST, SRC)
 #elif defined _MSC_VER
@@ -144,114 +145,125 @@ typedef intptr_t ssize_t;
 #endif
 
 #if defined __BIG_ENDIAN__
-#define LOAD_64BE(DEST, ADDR, ARR) DEST = *(uint64_t*) ((uintptr_t) (ARR) + (size_t) (ADDR))
-#define LOAD_32BE(DEST, ADDR, ARR) DEST = *(uint32_t*) ((uintptr_t) (ARR) + (size_t) (ADDR))
-#define LOAD_16BE(DEST, ADDR, ARR) DEST = *(uint16_t*) ((uintptr_t) (ARR) + (size_t) (ADDR))
-#define STORE_64BE(SRC, ADDR, ARR) *(uint64_t*) ((uintptr_t) (ARR) + (size_t) (ADDR)) = SRC
-#define STORE_32BE(SRC, ADDR, ARR) *(uint32_t*) ((uintptr_t) (ARR) + (size_t) (ADDR)) = SRC
-#define STORE_16BE(SRC, ADDR, ARR) *(uint16_t*) ((uintptr_t) (ARR) + (size_t) (ADDR)) = SRC
+#define LOAD_64BE(DEST, ADDR, ARR) DEST = *(uint64_t*)((uintptr_t)(ARR) + (size_t)(ADDR))
+#define LOAD_32BE(DEST, ADDR, ARR) DEST = *(uint32_t*)((uintptr_t)(ARR) + (size_t)(ADDR))
+#define LOAD_16BE(DEST, ADDR, ARR) DEST = *(uint16_t*)((uintptr_t)(ARR) + (size_t)(ADDR))
+#define STORE_64BE(SRC, ADDR, ARR) *(uint64_t*)((uintptr_t)(ARR) + (size_t)(ADDR)) = SRC
+#define STORE_32BE(SRC, ADDR, ARR) *(uint32_t*)((uintptr_t)(ARR) + (size_t)(ADDR)) = SRC
+#define STORE_16BE(SRC, ADDR, ARR) *(uint16_t*)((uintptr_t)(ARR) + (size_t)(ADDR)) = SRC
 #if defined(__llvm__) || (__GNUC__ > 4) || (__GNUC__ == 4 && __GNUC_MINOR__ >= 8)
-#define LOAD_64LE(DEST, ADDR, ARR) DEST = __builtin_bswap64(*(uint64_t*) ((uintptr_t) (ARR) + (size_t) (ADDR)))
-#define LOAD_32LE(DEST, ADDR, ARR) DEST = __builtin_bswap32(*(uint32_t*) ((uintptr_t) (ARR) + (size_t) (ADDR)))
-#define LOAD_16LE(DEST, ADDR, ARR) DEST = __builtin_bswap16(*(uint16_t*) ((uintptr_t) (ARR) + (size_t) (ADDR)))
-#define STORE_64LE(SRC, ADDR, ARR) *(uint64_t*) ((uintptr_t) (ARR) + (size_t) (ADDR)) = __builtin_bswap64(SRC)
-#define STORE_32LE(SRC, ADDR, ARR) *(uint32_t*) ((uintptr_t) (ARR) + (size_t) (ADDR)) = __builtin_bswap32(SRC)
-#define STORE_16LE(SRC, ADDR, ARR) *(uint16_t*) ((uintptr_t) (ARR) + (size_t) (ADDR)) = __builtin_bswap16(SRC)
+#define LOAD_64LE(DEST, ADDR, ARR) DEST = __builtin_bswap64(*(uint64_t*)((uintptr_t)(ARR) + (size_t)(ADDR)))
+#define LOAD_32LE(DEST, ADDR, ARR) DEST = __builtin_bswap32(*(uint32_t*)((uintptr_t)(ARR) + (size_t)(ADDR)))
+#define LOAD_16LE(DEST, ADDR, ARR) DEST = __builtin_bswap16(*(uint16_t*)((uintptr_t)(ARR) + (size_t)(ADDR)))
+#define STORE_64LE(SRC, ADDR, ARR) *(uint64_t*)((uintptr_t)(ARR) + (size_t)(ADDR)) = __builtin_bswap64(SRC)
+#define STORE_32LE(SRC, ADDR, ARR) *(uint32_t*)((uintptr_t)(ARR) + (size_t)(ADDR)) = __builtin_bswap32(SRC)
+#define STORE_16LE(SRC, ADDR, ARR) *(uint16_t*)((uintptr_t)(ARR) + (size_t)(ADDR)) = __builtin_bswap16(SRC)
 #elif defined(__PPC__) || defined(__POWERPC__)
-#define LOAD_32LE(DEST, ADDR, ARR) { \
-	size_t _addr = (ADDR); \
-	const void* _ptr = (ARR); \
-	__asm__("lwbrx %0, %1, %2" : "=r"(DEST) : "b"(_ptr), "r"(_addr)); \
-}
+#define LOAD_32LE(DEST, ADDR, ARR)                                        \
+	{                                                                     \
+		size_t _addr = (ADDR);                                            \
+		const void* _ptr = (ARR);                                         \
+		__asm__("lwbrx %0, %1, %2" : "=r"(DEST) : "b"(_ptr), "r"(_addr)); \
+	}
 
-#define LOAD_16LE(DEST, ADDR, ARR) { \
-	size_t _addr = (ADDR); \
-	const void* _ptr = (ARR); \
-	__asm__("lhbrx %0, %1, %2" : "=r"(DEST) : "b"(_ptr), "r"(_addr)); \
-}
+#define LOAD_16LE(DEST, ADDR, ARR)                                        \
+	{                                                                     \
+		size_t _addr = (ADDR);                                            \
+		const void* _ptr = (ARR);                                         \
+		__asm__("lhbrx %0, %1, %2" : "=r"(DEST) : "b"(_ptr), "r"(_addr)); \
+	}
 
-#define STORE_32LE(SRC, ADDR, ARR) { \
-	size_t _addr = (ADDR); \
-	void* _ptr = (ARR); \
-	__asm__("stwbrx %0, %1, %2" : : "r"(SRC), "b"(_ptr), "r"(_addr) : "memory"); \
-}
+#define STORE_32LE(SRC, ADDR, ARR)                                                   \
+	{                                                                                \
+		size_t _addr = (ADDR);                                                       \
+		void* _ptr = (ARR);                                                          \
+		__asm__("stwbrx %0, %1, %2" : : "r"(SRC), "b"(_ptr), "r"(_addr) : "memory"); \
+	}
 
-#define STORE_16LE(SRC, ADDR, ARR) { \
-	size_t _addr = (ADDR); \
-	void* _ptr = (ARR); \
-	__asm__("sthbrx %0, %1, %2" : : "r"(SRC), "b"(_ptr), "r"(_addr) : "memory"); \
-}
+#define STORE_16LE(SRC, ADDR, ARR)                                                   \
+	{                                                                                \
+		size_t _addr = (ADDR);                                                       \
+		void* _ptr = (ARR);                                                          \
+		__asm__("sthbrx %0, %1, %2" : : "r"(SRC), "b"(_ptr), "r"(_addr) : "memory"); \
+	}
 
 #ifndef _ARCH_PWR7
-#define LOAD_64LE(DEST, ADDR, ARR) { \
-	size_t _addr = (ADDR); \
-	union { \
-		struct { \
-			uint32_t hi; \
-			uint32_t lo; \
-		}; \
-		uint64_t b64; \
-	} bswap; \
-	const void* _ptr = (ARR); \
-	__asm__( \
-		"lwbrx %0, %2, %3 \n" \
-		"lwbrx %1, %2, %4 \n" \
-		: "=&r"(bswap.lo), "=&r"(bswap.hi) : "b"(_ptr), "r"(_addr), "r"(_addr + 4)) ; \
-	DEST = bswap.b64; \
-}
+#define LOAD_64LE(DEST, ADDR, ARR)                    \
+	{                                                 \
+		size_t _addr = (ADDR);                        \
+		union {                                       \
+			struct {                                  \
+				uint32_t hi;                          \
+				uint32_t lo;                          \
+			};                                        \
+			uint64_t b64;                             \
+		} bswap;                                      \
+		const void* _ptr = (ARR);                     \
+		__asm__(                                      \
+			"lwbrx %0, %2, %3 \n"                     \
+			"lwbrx %1, %2, %4 \n"                     \
+			: "=&r"(bswap.lo), "=&r"(bswap.hi)        \
+			: "b"(_ptr), "r"(_addr), "r"(_addr + 4)); \
+		DEST = bswap.b64;                             \
+	}
 
-#define STORE_64LE(SRC, ADDR, ARR) { \
-	size_t _addr = (ADDR); \
-	union { \
-		struct { \
-			uint32_t hi; \
-			uint32_t lo; \
-		}; \
-		uint64_t b64; \
-	} bswap = { .b64 = SRC }; \
-	const void* _ptr = (ARR); \
-	__asm__( \
-		"stwbrx %0, %2, %3 \n" \
-		"stwbrx %1, %2, %4 \n" \
-		: : "r"(bswap.hi), "r"(bswap.lo), "b"(_ptr), "r"(_addr), "r"(_addr + 4) : "memory"); \
-}
+#define STORE_64LE(SRC, ADDR, ARR)                                                \
+	{                                                                             \
+		size_t _addr = (ADDR);                                                    \
+		union {                                                                   \
+			struct {                                                              \
+				uint32_t hi;                                                      \
+				uint32_t lo;                                                      \
+			};                                                                    \
+			uint64_t b64;                                                         \
+		} bswap = {.b64 = SRC};                                                   \
+		const void* _ptr = (ARR);                                                 \
+		__asm__(                                                                  \
+			"stwbrx %0, %2, %3 \n"                                                \
+			"stwbrx %1, %2, %4 \n"                                                \
+			:                                                                     \
+			: "r"(bswap.hi), "r"(bswap.lo), "b"(_ptr), "r"(_addr), "r"(_addr + 4) \
+			: "memory");                                                          \
+	}
 #else
-#define LOAD_64LE(DEST, ADDR, ARR) { \
-	size_t _addr = (ADDR); \
-	const void* _ptr = (ARR); \
-	__asm__("ldbrx %0, %1, %2" : "=r"(DEST) : "b"(_ptr), "r"(_addr)); \
-}
+#define LOAD_64LE(DEST, ADDR, ARR)                                        \
+	{                                                                     \
+		size_t _addr = (ADDR);                                            \
+		const void* _ptr = (ARR);                                         \
+		__asm__("ldbrx %0, %1, %2" : "=r"(DEST) : "b"(_ptr), "r"(_addr)); \
+	}
 
-#define STORE_64LE(SRC, ADDR, ARR) { \
-	size_t _addr = (ADDR); \
-	void* _ptr = (ARR); \
-	__asm__("stdbrx %0, %1, %2" : : "r"(SRC), "b"(_ptr), "r"(_addr) : "memory"); \
-}
+#define STORE_64LE(SRC, ADDR, ARR)                                                   \
+	{                                                                                \
+		size_t _addr = (ADDR);                                                       \
+		void* _ptr = (ARR);                                                          \
+		__asm__("stdbrx %0, %1, %2" : : "r"(SRC), "b"(_ptr), "r"(_addr) : "memory"); \
+	}
 #endif
 #else
 #error Big endian build not supported on this platform.
 #endif
 #else
-#define LOAD_64LE(DEST, ADDR, ARR) DEST = *(uint64_t*) ((uintptr_t) (ARR) + (size_t) (ADDR))
-#define LOAD_32LE(DEST, ADDR, ARR) DEST = *(uint32_t*) ((uintptr_t) (ARR) + (size_t) (ADDR))
-#define LOAD_16LE(DEST, ADDR, ARR) DEST = *(uint16_t*) ((uintptr_t) (ARR) + (size_t) (ADDR))
-#define STORE_64LE(SRC, ADDR, ARR) *(uint64_t*) ((uintptr_t) (ARR) + (size_t) (ADDR)) = SRC
-#define STORE_32LE(SRC, ADDR, ARR) *(uint32_t*) ((uintptr_t) (ARR) + (size_t) (ADDR)) = SRC
-#define STORE_16LE(SRC, ADDR, ARR) *(uint16_t*) ((uintptr_t) (ARR) + (size_t) (ADDR)) = SRC
+#define LOAD_64LE(DEST, ADDR, ARR) DEST = *(uint64_t*)((uintptr_t)(ARR) + (size_t)(ADDR))
+#define LOAD_32LE(DEST, ADDR, ARR) DEST = *(uint32_t*)((uintptr_t)(ARR) + (size_t)(ADDR))
+#define LOAD_16LE(DEST, ADDR, ARR) DEST = *(uint16_t*)((uintptr_t)(ARR) + (size_t)(ADDR))
+#define STORE_64LE(SRC, ADDR, ARR) *(uint64_t*)((uintptr_t)(ARR) + (size_t)(ADDR)) = SRC
+#define STORE_32LE(SRC, ADDR, ARR) *(uint32_t*)((uintptr_t)(ARR) + (size_t)(ADDR)) = SRC
+#define STORE_16LE(SRC, ADDR, ARR) *(uint16_t*)((uintptr_t)(ARR) + (size_t)(ADDR)) = SRC
 #ifdef _MSC_VER
-#define LOAD_64BE(DEST, ADDR, ARR) DEST = _byteswap_uint64(*(uint64_t*) ((uintptr_t) (ARR) + (size_t) (ADDR)))
-#define LOAD_32BE(DEST, ADDR, ARR) DEST = _byteswap_ulong(*(uint32_t*) ((uintptr_t) (ARR) + (size_t) (ADDR)))
-#define LOAD_16BE(DEST, ADDR, ARR) DEST = _byteswap_ushort(*(uint16_t*) ((uintptr_t) (ARR) + (size_t) (ADDR)))
-#define STORE_64BE(SRC, ADDR, ARR) *(uint64_t*) ((uintptr_t) (ARR) + (size_t) (ADDR)) = _byteswap_uint64(SRC)
-#define STORE_32BE(SRC, ADDR, ARR) *(uint32_t*) ((uintptr_t) (ARR) + (size_t) (ADDR)) = _byteswap_ulong(SRC)
-#define STORE_16BE(SRC, ADDR, ARR) *(uint16_t*) ((uintptr_t) (ARR) + (size_t) (ADDR)) = _byteswap_ushort(SRC)
+#define LOAD_64BE(DEST, ADDR, ARR) DEST = _byteswap_uint64(*(uint64_t*)((uintptr_t)(ARR) + (size_t)(ADDR)))
+#define LOAD_32BE(DEST, ADDR, ARR) DEST = _byteswap_ulong(*(uint32_t*)((uintptr_t)(ARR) + (size_t)(ADDR)))
+#define LOAD_16BE(DEST, ADDR, ARR) DEST = _byteswap_ushort(*(uint16_t*)((uintptr_t)(ARR) + (size_t)(ADDR)))
+#define STORE_64BE(SRC, ADDR, ARR) *(uint64_t*)((uintptr_t)(ARR) + (size_t)(ADDR)) = _byteswap_uint64(SRC)
+#define STORE_32BE(SRC, ADDR, ARR) *(uint32_t*)((uintptr_t)(ARR) + (size_t)(ADDR)) = _byteswap_ulong(SRC)
+#define STORE_16BE(SRC, ADDR, ARR) *(uint16_t*)((uintptr_t)(ARR) + (size_t)(ADDR)) = _byteswap_ushort(SRC)
 #else
-#define LOAD_64BE(DEST, ADDR, ARR) DEST = __builtin_bswap64(*(uint64_t*) ((uintptr_t) (ARR) + (size_t) (ADDR)))
-#define LOAD_32BE(DEST, ADDR, ARR) DEST = __builtin_bswap32(*(uint32_t*) ((uintptr_t) (ARR) + (size_t) (ADDR)))
-#define LOAD_16BE(DEST, ADDR, ARR) DEST = __builtin_bswap16(*(uint16_t*) ((uintptr_t) (ARR) + (size_t) (ADDR)))
-#define STORE_64BE(SRC, ADDR, ARR) *(uint64_t*) ((uintptr_t) (ARR) + (size_t) (ADDR)) = __builtin_bswap64(SRC)
-#define STORE_32BE(SRC, ADDR, ARR) *(uint32_t*) ((uintptr_t) (ARR) + (size_t) (ADDR)) = __builtin_bswap32(SRC)
-#define STORE_16BE(SRC, ADDR, ARR) *(uint16_t*) ((uintptr_t) (ARR) + (size_t) (ADDR)) = __builtin_bswap16(SRC)
+#define LOAD_64BE(DEST, ADDR, ARR) DEST = __builtin_bswap64(*(uint64_t*)((uintptr_t)(ARR) + (size_t)(ADDR)))
+#define LOAD_32BE(DEST, ADDR, ARR) DEST = __builtin_bswap32(*(uint32_t*)((uintptr_t)(ARR) + (size_t)(ADDR)))
+#define LOAD_16BE(DEST, ADDR, ARR) DEST = __builtin_bswap16(*(uint16_t*)((uintptr_t)(ARR) + (size_t)(ADDR)))
+#define STORE_64BE(SRC, ADDR, ARR) *(uint64_t*)((uintptr_t)(ARR) + (size_t)(ADDR)) = __builtin_bswap64(SRC)
+#define STORE_32BE(SRC, ADDR, ARR) *(uint32_t*)((uintptr_t)(ARR) + (size_t)(ADDR)) = __builtin_bswap32(SRC)
+#define STORE_16BE(SRC, ADDR, ARR) *(uint16_t*)((uintptr_t)(ARR) + (size_t)(ADDR)) = __builtin_bswap16(SRC)
 #endif
 #endif
 
@@ -264,15 +276,15 @@ typedef intptr_t ssize_t;
 #define TEST_FILL_BITS(SRC, START, END, TEST) ((TEST) ? (FILL_BITS(SRC, START, END)) : (CLEAR_BITS(SRC, START, END)))
 
 #ifdef _MSC_VER
-#pragma section(".CRT$XCU",read)
+#pragma section(".CRT$XCU", read)
 #define ATTRIBUTE_UNUSED
 #define ATTRIBUTE_FORMAT(X, Y, Z)
 #define ATTRIBUTE_NOINLINE
 #define ATTRIBUTE_NONSTRING
 // Adapted from https://stackoverflow.com/a/2390626
-#define _CONSTRUCTOR(FN, PRE) \
-	static void FN(void); \
-	__declspec(allocate(".CRT$XCU")) void (*_CONSTRUCTOR_ ## FN)(void) = FN; \
+#define _CONSTRUCTOR(FN, PRE)                                              \
+	static void FN(void);                                                  \
+	__declspec(allocate(".CRT$XCU")) void (*_CONSTRUCTOR_##FN)(void) = FN; \
 	static void FN(void)
 #ifdef _WIN64
 #define CONSTRUCTOR(FN) _CONSTRUCTOR(FN, "")
@@ -293,24 +305,24 @@ typedef intptr_t ssize_t;
 
 #define DECL_BITFIELD(NAME, TYPE) typedef TYPE NAME
 
-#define DECL_BITS(TYPE, FIELD, START, SIZE) \
-	ATTRIBUTE_UNUSED static inline TYPE TYPE ## Is ## FIELD (TYPE src) { \
-		return CHECK_BITS(src, (START), (START) + (SIZE)); \
-	} \
-	ATTRIBUTE_UNUSED static inline TYPE TYPE ## Get ## FIELD (TYPE src) { \
-		return EXT_BITS(src, (START), (START) + (SIZE)); \
-	} \
-	ATTRIBUTE_UNUSED static inline TYPE TYPE ## Clear ## FIELD (TYPE src) { \
-		return CLEAR_BITS(src, (START), (START) + (SIZE)); \
-	} \
-	ATTRIBUTE_UNUSED static inline TYPE TYPE ## Fill ## FIELD (TYPE src) { \
-		return FILL_BITS(src, (START), (START) + (SIZE)); \
-	} \
-	ATTRIBUTE_UNUSED static inline TYPE TYPE ## Set ## FIELD (TYPE src, TYPE bits) { \
-		return INS_BITS(src, (START), (START) + (SIZE), bits); \
-	} \
-	ATTRIBUTE_UNUSED static inline TYPE TYPE ## TestFill ## FIELD (TYPE src, bool test) { \
-		return TEST_FILL_BITS(src, (START), (START) + (SIZE), test); \
+#define DECL_BITS(TYPE, FIELD, START, SIZE)                                          \
+	ATTRIBUTE_UNUSED static inline TYPE TYPE##Is##FIELD(TYPE src) {                  \
+		return CHECK_BITS(src, (START), (START) + (SIZE));                           \
+	}                                                                                \
+	ATTRIBUTE_UNUSED static inline TYPE TYPE##Get##FIELD(TYPE src) {                 \
+		return EXT_BITS(src, (START), (START) + (SIZE));                             \
+	}                                                                                \
+	ATTRIBUTE_UNUSED static inline TYPE TYPE##Clear##FIELD(TYPE src) {               \
+		return CLEAR_BITS(src, (START), (START) + (SIZE));                           \
+	}                                                                                \
+	ATTRIBUTE_UNUSED static inline TYPE TYPE##Fill##FIELD(TYPE src) {                \
+		return FILL_BITS(src, (START), (START) + (SIZE));                            \
+	}                                                                                \
+	ATTRIBUTE_UNUSED static inline TYPE TYPE##Set##FIELD(TYPE src, TYPE bits) {      \
+		return INS_BITS(src, (START), (START) + (SIZE), bits);                       \
+	}                                                                                \
+	ATTRIBUTE_UNUSED static inline TYPE TYPE##TestFill##FIELD(TYPE src, bool test) { \
+		return TEST_FILL_BITS(src, (START), (START) + (SIZE), test);                 \
 	}
 
 #define DECL_BIT(TYPE, FIELD, BIT) DECL_BITS(TYPE, FIELD, BIT, 1)
@@ -323,16 +335,16 @@ typedef intptr_t ssize_t;
 #define UNLIKELY(X) (!!(X))
 #endif
 
-#define ROR(I, ROTATE) ((((uint32_t) (I)) >> ROTATE) | ((uint32_t) (I) << ((-ROTATE) & 31)))
+#define ROR(I, ROTATE) ((((uint32_t)(I)) >> ROTATE) | ((uint32_t)(I) << ((-ROTATE) & 31)))
 
 #define mASSERT(COND) \
-	if (!(COND)) { \
-		abort(); \
+	if (!(COND)) {    \
+		abort();      \
 	}
 #define mASSERT_DEBUG(COND) assert((COND))
 
-#define mASSERT_LOG(CAT, COND, ...) \
-	if (!(COND)) { \
+#define mASSERT_LOG(CAT, COND, ...)    \
+	if (!(COND)) {                     \
 		mLOG(CAT, FATAL, __VA_ARGS__); \
 	}
 
@@ -340,8 +352,8 @@ typedef intptr_t ssize_t;
 #define mASSERT_DEBUG_LOG(...)
 #else
 #define mASSERT_DEBUG_LOG(CAT, COND, ...) \
-	if (!(COND)) { \
-		mLOG(CAT, FATAL, __VA_ARGS__); \
+	if (!(COND)) {                        \
+		mLOG(CAT, FATAL, __VA_ARGS__);    \
 	}
 #endif
 

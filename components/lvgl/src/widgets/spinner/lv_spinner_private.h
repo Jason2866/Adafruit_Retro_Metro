@@ -30,9 +30,9 @@ extern "C" {
  **********************/
 
 struct _lv_spinner_t {
-    lv_arc_t arc;                 /**< Add the ancestor's type first */
-    uint32_t duration;            /**< Anim duration in ms */
-    uint32_t angle;               /**< Anim angle in degrees */
+	lv_arc_t arc;                 /**< Add the ancestor's type first */
+	uint32_t duration;            /**< Anim duration in ms */
+	uint32_t angle;               /**< Anim angle in degrees */
 };
 
 /**********************

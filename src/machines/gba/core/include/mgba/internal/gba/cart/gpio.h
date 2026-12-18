@@ -18,29 +18,16 @@ mLOG_DECLARE_CATEGORY(GBA_HW);
 
 #define IS_GPIO_REGISTER(reg) ((reg) == GPIO_REG_DATA || (reg) == GPIO_REG_DIRECTION || (reg) == GPIO_REG_CONTROL)
 
-enum GPIORegister {
-	GPIO_REG_DATA = 0xC4,
-	GPIO_REG_DIRECTION = 0xC6,
-	GPIO_REG_CONTROL = 0xC8
-};
+enum GPIORegister { GPIO_REG_DATA = 0xC4, GPIO_REG_DIRECTION = 0xC6, GPIO_REG_CONTROL = 0xC8 };
 
-enum GPIODirection {
-	GPIO_WRITE_ONLY = 0,
-	GPIO_READ_WRITE = 1
-};
+enum GPIODirection { GPIO_WRITE_ONLY = 0, GPIO_READ_WRITE = 1 };
 
 DECL_BITFIELD(RTCControl, uint8_t);
 DECL_BIT(RTCControl, MinIRQ, 3);
 DECL_BIT(RTCControl, Hour24, 6);
 DECL_BIT(RTCControl, Poweroff, 7);
 
-enum RTCCommand {
-	RTC_RESET = 0,
-	RTC_DATETIME = 2,
-	RTC_FORCE_IRQ = 3,
-	RTC_CONTROL = 4,
-	RTC_TIME = 6
-};
+enum RTCCommand { RTC_RESET = 0, RTC_DATETIME = 2, RTC_FORCE_IRQ = 3, RTC_CONTROL = 4, RTC_TIME = 6 };
 
 DECL_BITFIELD(RTCCommandData, uint32_t);
 DECL_BITS(RTCCommandData, Magic, 0, 4);

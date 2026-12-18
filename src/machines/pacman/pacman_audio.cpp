@@ -49,14 +49,15 @@
 // file and arcade_arduino/DEVNOTES.md problem #7) -- pacman_audio_fill()
 // below runs in the board's audio ISR and must never execute from flash.
 #include "arch/arch.h"
-                   // RP2350, pico/platform.h refuses direct inclusion.
+// RP2350, pico/platform.h refuses direct inclusion.
 
 uint8_t pacman_wave_prom[PACMAN_WAVE_PROM_SIZE];
 
 #define WSG_CLOCK_HZ 96000UL   // 18.432MHz / 6 / 32 -- see header comment
-#define FRAC_BITS    8         // extra accumulator precision beyond the
-                                // real chip's 20-bit phase register
-#define POS_SHIFT    (15 + FRAC_BITS) // top 5 bits after the extra frac bits
+#define FRAC_BITS \
+	8         // extra accumulator precision beyond the
+								// real chip's 20-bit phase register
+#define POS_SHIFT (15 + FRAC_BITS) // top 5 bits after the extra frac bits
 
 // Output scale: each voice's raw sample is -8..7, times volume 0..15, so
 // one voice's contribution is roughly -120..105; three voices summed is
@@ -67,65 +68,64 @@ uint8_t pacman_wave_prom[PACMAN_WAVE_PROM_SIZE];
 // thing that can only really be judged on real hardware).
 #define OUTPUT_SCALE 48
 
-static pacman_system *g_system;
+static pacman_system* g_system;
 
-static void ARCADE_FAST_FUNC(pacman_audio_fill)(int32_t *out, int count) {
-    uint8_t regs[PACMAN_SOUND_REG_SIZE];
-    bool enabled;
+static void ARCADE_FAST_FUNC(pacman_audio_fill)(int32_t* out, int count) {
+	uint8_t regs[PACMAN_SOUND_REG_SIZE];
+	bool enabled;
 
-    uint32_t saved = hal_audio_enter_critical();
-    for (int i = 0; i < PACMAN_SOUND_REG_SIZE; i++) regs[i] = g_system->sound_regs[i];
-    enabled = g_system->sound_enable;
-    hal_audio_exit_critical(saved);
+	uint32_t saved = hal_audio_enter_critical();
+	for (int i = 0; i < PACMAN_SOUND_REG_SIZE; i++) regs[i] = g_system->sound_regs[i];
+	enabled = g_system->sound_enable;
+	hal_audio_exit_critical(saved);
 
-    if (!enabled) {
-        for (int i = 0; i < count; i++) out[i] = 0;
-        return;
-    }
+	if (!enabled) {
+		for (int i = 0; i < count; i++) out[i] = 0;
+		return;
+	}
 
-    static uint32_t phase[3] = {0, 0, 0};
+	static uint32_t phase[3] = {0, 0, 0};
 
-    uint8_t  waveform[3];
-    uint8_t  volume[3];
-    uint32_t step[3];
+	uint8_t waveform[3];
+	uint8_t volume[3];
+	uint32_t step[3];
 
-    waveform[0] = regs[0x05] & 0x07;
-    waveform[1] = regs[0x0A] & 0x07;
-    waveform[2] = regs[0x0F] & 0x07;
+	waveform[0] = regs[0x05] & 0x07;
+	waveform[1] = regs[0x0A] & 0x07;
+	waveform[2] = regs[0x0F] & 0x07;
 
-    volume[0] = regs[0x15] & 0x0F;
-    volume[1] = regs[0x1A] & 0x0F;
-    volume[2] = regs[0x1F] & 0x0F;
+	volume[0] = regs[0x15] & 0x0F;
+	volume[1] = regs[0x1A] & 0x0F;
+	volume[2] = regs[0x1F] & 0x0F;
 
-    uint32_t freq0 = (uint32_t)regs[0x10]
-        | ((uint32_t)regs[0x11] << 4) | ((uint32_t)regs[0x12] << 8)
-        | ((uint32_t)regs[0x13] << 12) | ((uint32_t)regs[0x14] << 16);
-    uint32_t freq1 = ((uint32_t)regs[0x16] << 4) | ((uint32_t)regs[0x17] << 8)
-        | ((uint32_t)regs[0x18] << 12) | ((uint32_t)regs[0x19] << 16);
-    uint32_t freq2 = ((uint32_t)regs[0x1B] << 4) | ((uint32_t)regs[0x1C] << 8)
-        | ((uint32_t)regs[0x1D] << 12) | ((uint32_t)regs[0x1E] << 16);
+	uint32_t freq0 = (uint32_t)regs[0x10] | ((uint32_t)regs[0x11] << 4) | ((uint32_t)regs[0x12] << 8) |
+	                 ((uint32_t)regs[0x13] << 12) | ((uint32_t)regs[0x14] << 16);
+	uint32_t freq1 = ((uint32_t)regs[0x16] << 4) | ((uint32_t)regs[0x17] << 8) | ((uint32_t)regs[0x18] << 12) |
+	                 ((uint32_t)regs[0x19] << 16);
+	uint32_t freq2 = ((uint32_t)regs[0x1B] << 4) | ((uint32_t)regs[0x1C] << 8) | ((uint32_t)regs[0x1D] << 12) |
+	                 ((uint32_t)regs[0x1E] << 16);
 
-    // step = frequency * (WSG_CLOCK_HZ / PACMAN_AUDIO_SAMPLE_RATE), scaled
-    // up by 2^FRAC_BITS for fixed-point precision. 64-bit intermediate
-    // avoids any overflow risk (frequency is at most 20 bits).
-    step[0] = (uint32_t)(((uint64_t)freq0 * WSG_CLOCK_HZ << FRAC_BITS) / PACMAN_AUDIO_SAMPLE_RATE);
-    step[1] = (uint32_t)(((uint64_t)freq1 * WSG_CLOCK_HZ << FRAC_BITS) / PACMAN_AUDIO_SAMPLE_RATE);
-    step[2] = (uint32_t)(((uint64_t)freq2 * WSG_CLOCK_HZ << FRAC_BITS) / PACMAN_AUDIO_SAMPLE_RATE);
+	// step = frequency * (WSG_CLOCK_HZ / PACMAN_AUDIO_SAMPLE_RATE), scaled
+	// up by 2^FRAC_BITS for fixed-point precision. 64-bit intermediate
+	// avoids any overflow risk (frequency is at most 20 bits).
+	step[0] = (uint32_t)(((uint64_t)freq0 * WSG_CLOCK_HZ << FRAC_BITS) / PACMAN_AUDIO_SAMPLE_RATE);
+	step[1] = (uint32_t)(((uint64_t)freq1 * WSG_CLOCK_HZ << FRAC_BITS) / PACMAN_AUDIO_SAMPLE_RATE);
+	step[2] = (uint32_t)(((uint64_t)freq2 * WSG_CLOCK_HZ << FRAC_BITS) / PACMAN_AUDIO_SAMPLE_RATE);
 
-    for (int i = 0; i < count; i++) {
-        int mix = 0;
-        for (int v = 0; v < 3; v++) {
-            phase[v] += step[v];
-            uint32_t pos = (phase[v] >> POS_SHIFT) & 0x1F;
-            int sample = (int)(pacman_wave_prom[(waveform[v] << 5) | pos] & 0x0F) - 8;
-            mix += sample * (int)volume[v];
-        }
-        int16_t s = (int16_t)(mix * OUTPUT_SCALE);
-        out[i] = ((int32_t)s << 16) | (uint16_t)s;
-    }
+	for (int i = 0; i < count; i++) {
+		int mix = 0;
+		for (int v = 0; v < 3; v++) {
+			phase[v] += step[v];
+			uint32_t pos = (phase[v] >> POS_SHIFT) & 0x1F;
+			int sample = (int)(pacman_wave_prom[(waveform[v] << 5) | pos] & 0x0F) - 8;
+			mix += sample * (int)volume[v];
+		}
+		int16_t s = (int16_t)(mix * OUTPUT_SCALE);
+		out[i] = ((int32_t)s << 16) | (uint16_t)s;
+	}
 }
 
-void pacman_audio_init(pacman_system *system) {
-    g_system = system;
-    hal_audio_set_fill_callback(pacman_audio_fill);
+void pacman_audio_init(pacman_system* system) {
+	g_system = system;
+	hal_audio_set_fill_callback(pacman_audio_fill);
 }

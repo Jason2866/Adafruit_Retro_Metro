@@ -105,7 +105,9 @@ void mCoreConfigCopyValue(struct mCoreConfig* config, const struct mCoreConfig* 
 void mCoreConfigMap(const struct mCoreConfig* config, struct mCoreOptions* opts);
 void mCoreConfigLoadDefaults(struct mCoreConfig* config, const struct mCoreOptions* opts);
 
-void mCoreConfigEnumerate(const struct mCoreConfig* config, const char* prefix, void (*handler)(const char* key, const char* value, enum mCoreConfigLevel type, void* user), void* user);
+void mCoreConfigEnumerate(const struct mCoreConfig* config, const char* prefix,
+                          void (*handler)(const char* key, const char* value, enum mCoreConfigLevel type, void* user),
+                          void* user);
 
 struct Configuration* mCoreConfigGetInput(struct mCoreConfig*);
 struct Configuration* mCoreConfigGetOverrides(struct mCoreConfig*);

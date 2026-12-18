@@ -16,11 +16,11 @@ extern "C" {
 
 // Probes the touch controller on the shared I2C bus (call after hal_display_init()).
 bool hal_touch_init(void);
-const char *hal_touch_last_error(void);
+const char* hal_touch_last_error(void);
 
 // Reads up to `max_points` active touch points in NATIVE panel coordinates.
 // Returns point count (0 if not touched, -1 on I2C error).
-int hal_touch_read(uint16_t *xs, uint16_t *ys, int max_points);
+int hal_touch_read(uint16_t* xs, uint16_t* ys, int max_points);
 
 #ifdef __cplusplus
 }

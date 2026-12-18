@@ -53,18 +53,15 @@ static void _waitOnInterrupt(struct mCoreThreadInternal* threadContext) {
 
 static void _pokeRequest(struct mCoreThreadInternal* threadContext) {
 	switch (threadContext->state) {
-	case mTHREAD_RUNNING:
-	case mTHREAD_PAUSED:
-	case mTHREAD_CRASHED:
-		threadContext->state = mTHREAD_REQUEST;
-		break;
-	case mTHREAD_INITIALIZED:
-	case mTHREAD_REQUEST:
-	case mTHREAD_INTERRUPTED:
-	case mTHREAD_INTERRUPTING:
-	case mTHREAD_EXITING:
-	case mTHREAD_SHUTDOWN:
-		break;
+		case mTHREAD_RUNNING:
+		case mTHREAD_PAUSED:
+		case mTHREAD_CRASHED: threadContext->state = mTHREAD_REQUEST; break;
+		case mTHREAD_INITIALIZED:
+		case mTHREAD_REQUEST:
+		case mTHREAD_INTERRUPTED:
+		case mTHREAD_INTERRUPTING:
+		case mTHREAD_EXITING:
+		case mTHREAD_SHUTDOWN: break;
 	}
 }
 
@@ -223,14 +220,12 @@ static THREAD_ENTRY _mCoreThreadRun(void* context) {
 #endif
 
 	struct mCore* core = threadContext->core;
-	struct mCoreCallbacks callbacks = {
-		.videoFrameStarted = _frameStarted,
-		.videoFrameEnded = _frameEnded,
-		.coreCrashed = _crashed,
-		.sleep = _coreSleep,
-		.shutdown = _coreShutdown,
-		.context = threadContext
-	};
+	struct mCoreCallbacks callbacks = {.videoFrameStarted = _frameStarted,
+	                                   .videoFrameEnded = _frameEnded,
+	                                   .coreCrashed = _crashed,
+	                                   .sleep = _coreSleep,
+	                                   .shutdown = _coreShutdown,
+	                                   .context = threadContext};
 	core->setSync(core, &threadContext->impl->sync);
 
 	struct mLogFilter filter;
@@ -339,7 +334,8 @@ static THREAD_ENTRY _mCoreThreadRun(void* context) {
 			}
 		}
 
-		impl->requested &= ~pendingRequests | mTHREAD_REQ_PAUSE | mTHREAD_REQ_WAIT | mTHREAD_REQ_CRASHED | mTHREAD_REQ_REWIND_EMPTY;
+		impl->requested &=
+			~pendingRequests | mTHREAD_REQ_PAUSE | mTHREAD_REQ_WAIT | mTHREAD_REQ_CRASHED | mTHREAD_REQ_REWIND_EMPTY;
 		pendingRequests = impl->requested;
 
 		if (impl->state == mTHREAD_REQUEST) {
@@ -401,7 +397,7 @@ static THREAD_ENTRY _mCoreThreadRun(void* context) {
 	MutexUnlock(&impl->stateMutex);
 
 	if (core->opts.rewindEnable) {
-		 mCoreRewindContextDeinit(&impl->rewind);
+		mCoreRewindContextDeinit(&impl->rewind);
 	}
 
 	if (threadContext->cleanCallback) {
@@ -693,9 +689,9 @@ void mCoreThreadSetRewinding(struct mCoreThread* threadContext, bool rewinding) 
 void mCoreThreadRewindParamsChanged(struct mCoreThread* threadContext) {
 	struct mCore* core = threadContext->core;
 	if (core->opts.rewindEnable && core->opts.rewindBufferCapacity > 0) {
-		 mCoreRewindContextInit(&threadContext->impl->rewind, core->opts.rewindBufferCapacity, true);
+		mCoreRewindContextInit(&threadContext->impl->rewind, core->opts.rewindBufferCapacity, true);
 	} else {
-		 mCoreRewindContextDeinit(&threadContext->impl->rewind);
+		mCoreRewindContextDeinit(&threadContext->impl->rewind);
 	}
 }
 
@@ -721,7 +717,7 @@ struct mCoreThread* mCoreThreadGet(void) {
 }
 
 static void _mCoreLog(struct mLogger* logger, int category, enum mLogLevel level, const char* format, va_list args) {
-	struct mThreadLogger* threadLogger = (struct mThreadLogger*) logger;
+	struct mThreadLogger* threadLogger = (struct mThreadLogger*)logger;
 	if (level == mLOG_FATAL) {
 		mCoreThreadMarkCrashed(threadLogger->p);
 	}

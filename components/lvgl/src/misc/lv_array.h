@@ -19,7 +19,7 @@ extern "C" {
  *********************/
 
 #ifndef LV_ARRAY_DEFAULT_CAPACITY
-#define LV_ARRAY_DEFAULT_CAPACITY  4
+#define LV_ARRAY_DEFAULT_CAPACITY 4
 #endif
 
 #ifndef LV_ARRAY_DEFAULT_SHRINK_RATIO
@@ -32,12 +32,12 @@ extern "C" {
 
 /** Description of a array*/
 typedef struct _lv_array_t {
-    uint8_t * data;
-    uint32_t size;
-    uint32_t capacity;
-    uint32_t element_size;
+	uint8_t* data;
+	uint32_t size;
+	uint32_t capacity;
+	uint32_t element_size;
 
-    bool inner_alloc; /* true: data is allocated by the array; false: data is allocated by the user */
+	bool inner_alloc; /* true: data is allocated by the array; false: data is allocated by the user */
 } lv_array_t;
 
 /**********************
@@ -50,7 +50,7 @@ typedef struct _lv_array_t {
  * @param capacity the initial capacity of the array
  * @param element_size the size of an element in bytes
  */
-lv_result_t lv_array_init(lv_array_t * array, uint32_t capacity, uint32_t element_size);
+lv_result_t lv_array_init(lv_array_t* array, uint32_t capacity, uint32_t element_size);
 
 /**
  * Init an array from a buffer.
@@ -61,7 +61,7 @@ lv_result_t lv_array_init(lv_array_t * array, uint32_t capacity, uint32_t elemen
  * @param capacity the initial capacity of the array
  * @param element_size the size of an element in bytes
  */
-void lv_array_init_from_buf(lv_array_t * array, void * buf, uint32_t capacity, uint32_t element_size);
+void lv_array_init_from_buf(lv_array_t* array, void* buf, uint32_t capacity, uint32_t element_size);
 
 /**
  * Resize the array to the given capacity.
@@ -69,22 +69,21 @@ void lv_array_init_from_buf(lv_array_t * array, void * buf, uint32_t capacity, u
  * @param array pointer to an `lv_array_t` variable
  * @param new_capacity the new capacity of the array
  */
-bool lv_array_resize(lv_array_t * array, uint32_t new_capacity);
+bool lv_array_resize(lv_array_t* array, uint32_t new_capacity);
 
 /**
  * Deinit the array, and free the allocated memory
  * @param array pointer to an `lv_array_t` variable to deinitialize
  */
-void lv_array_deinit(lv_array_t * array);
+void lv_array_deinit(lv_array_t* array);
 
 /**
  * Return how many elements are stored in the array.
  * @param array pointer to an `lv_array_t` variable
  * @return the number of elements stored in the array
  */
-static inline uint32_t lv_array_size(const lv_array_t * array)
-{
-    return array->size;
+static inline uint32_t lv_array_size(const lv_array_t* array) {
+	return array->size;
 }
 
 /**
@@ -92,9 +91,8 @@ static inline uint32_t lv_array_size(const lv_array_t * array)
  * @param array pointer to an `lv_array_t` variable
  * @return the capacity of the array
  */
-static inline uint32_t lv_array_capacity(const lv_array_t * array)
-{
-    return array->capacity;
+static inline uint32_t lv_array_capacity(const lv_array_t* array) {
+	return array->capacity;
 }
 
 /**
@@ -102,9 +100,8 @@ static inline uint32_t lv_array_capacity(const lv_array_t * array)
  * @param array pointer to an `lv_array_t` variable
  * @return true: array is empty; false: array is not empty
  */
-static inline bool lv_array_is_empty(const lv_array_t * array)
-{
-    return array->size == 0;
+static inline bool lv_array_is_empty(const lv_array_t* array) {
+	return array->size == 0;
 }
 
 /**
@@ -112,9 +109,8 @@ static inline bool lv_array_is_empty(const lv_array_t * array)
  * @param array pointer to an `lv_array_t` variable
  * @return true: array is full; false: array is not full
  */
-static inline bool lv_array_is_full(const lv_array_t * array)
-{
-    return array->size == array->capacity;
+static inline bool lv_array_is_full(const lv_array_t* array) {
+	return array->size == array->capacity;
 }
 
 /**
@@ -125,22 +121,21 @@ static inline bool lv_array_is_full(const lv_array_t * array)
  * @param target pointer to an `lv_array_t` variable to copy to
  * @param source pointer to an `lv_array_t` variable to copy from
  */
-void lv_array_copy(lv_array_t * target, const lv_array_t * source);
+void lv_array_copy(lv_array_t* target, const lv_array_t* source);
 
 /**
  * Remove all elements in array.
  * @param array pointer to an `lv_array_t` variable
  */
-static inline void lv_array_clear(lv_array_t * array)
-{
-    array->size = 0;
+static inline void lv_array_clear(lv_array_t* array) {
+	array->size = 0;
 }
 
 /**
  * Shrink the memory capacity of array if necessary.
  * @param array pointer to an `lv_array_t` variable
  */
-void lv_array_shrink(lv_array_t * array);
+void lv_array_shrink(lv_array_t* array);
 
 /**
  * Remove the element at the specified position in the array.
@@ -151,7 +146,7 @@ void lv_array_shrink(lv_array_t * array);
  * @param index the index of the element to remove
  * @return LV_RESULT_OK: success, otherwise: error
  */
-lv_result_t lv_array_remove(lv_array_t * array, uint32_t index);
+lv_result_t lv_array_remove(lv_array_t* array, uint32_t index);
 
 /**
  * Remove the element at the specified position in the array.
@@ -162,7 +157,7 @@ lv_result_t lv_array_remove(lv_array_t * array, uint32_t index);
  * @param index the index of the element to remove
  * @return LV_RESULT_OK: success, otherwise: error
  */
-lv_result_t lv_array_remove_unordered(lv_array_t * array, uint32_t index);
+lv_result_t lv_array_remove_unordered(lv_array_t* array, uint32_t index);
 
 /**
  * Remove from the array either a single element or a range of elements ([start, end)).
@@ -173,7 +168,7 @@ lv_result_t lv_array_remove_unordered(lv_array_t * array, uint32_t index);
  * @param end the index of the first element that is not to be removed
  * @return LV_RESULT_OK: success, otherwise: error
  */
-lv_result_t lv_array_erase(lv_array_t * array, uint32_t start, uint32_t end);
+lv_result_t lv_array_erase(lv_array_t* array, uint32_t start, uint32_t end);
 
 /**
  * Concatenate two arrays. Adds new elements from `other` to the end of `array`.
@@ -183,7 +178,7 @@ lv_result_t lv_array_erase(lv_array_t * array, uint32_t start, uint32_t end);
  * @param other pointer to source `lv_array_t` variable to concatenate
  * @return LV_RESULT_OK: success, LV_RESULT_INVALID: error (NULL pointer, size overflow, element size mismatch)
  */
-lv_result_t lv_array_concat(lv_array_t * array, const lv_array_t * other);
+lv_result_t lv_array_concat(lv_array_t* array, const lv_array_t* other);
 
 /**
  * Push back element. Adds a new element to the end of the array.
@@ -193,7 +188,7 @@ lv_result_t lv_array_concat(lv_array_t * array, const lv_array_t * other);
  * @param element pointer to the element to add. NULL to push an empty element.
  * @return LV_RESULT_OK: success, otherwise: error
  */
-lv_result_t lv_array_push_back(lv_array_t * array, const void * element);
+lv_result_t lv_array_push_back(lv_array_t* array, const void* element);
 
 /**
  * Assigns one content to the array, replacing its current content.
@@ -202,7 +197,7 @@ lv_result_t lv_array_push_back(lv_array_t * array, const void * element);
  * @param value pointer to the elements to add
  * @return LV_RESULT_OK on success or LV_RESULT_INVALID on error
  */
-lv_result_t lv_array_assign(lv_array_t * array, uint32_t index, const void * value);
+lv_result_t lv_array_assign(lv_array_t* array, uint32_t index, const void* value);
 
 /**
  * Returns a pointer to the element at position n in the array.
@@ -210,25 +205,23 @@ lv_result_t lv_array_assign(lv_array_t * array, uint32_t index, const void * val
  * @param index the index of the element to return
  * @return a pointer to the requested element, NULL if `index` is out of range
  */
-void * lv_array_at(const lv_array_t * array, uint32_t index);
+void* lv_array_at(const lv_array_t* array, uint32_t index);
 
 /**
  * Returns a pointer to the first element in the array.
  * @param array pointer to an `lv_array_t` variable
  * @return a pointer to the first element in the array
  */
-static inline void * lv_array_front(const lv_array_t * array)
-{
-    return lv_array_at(array, 0);
+static inline void* lv_array_front(const lv_array_t* array) {
+	return lv_array_at(array, 0);
 }
 
 /**
  * Returns a pointer to the last element in the array.
  * @param array pointer to an `lv_array_t` variable
  */
-static inline void * lv_array_back(const lv_array_t * array)
-{
-    return lv_array_at(array, lv_array_size(array) - 1);
+static inline void* lv_array_back(const lv_array_t* array) {
+	return lv_array_at(array, lv_array_size(array) - 1);
 }
 
 /**********************

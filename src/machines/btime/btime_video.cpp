@@ -140,8 +140,12 @@ RM_PSRAM_ARRAY(uint8_t, btime_bg_map, BTIME_BG_MAP_SIZE, );  // Retro_Metro: in 
 // default. See BTIME_PORT_PLAN.md section 5.7.
 // Kept as this game's existing API, now delegating to the shared
 // aspect correction so there is one switch for the whole project.
-void btime_video_set_aspect_stretch(bool enable) { av_geom_set_stretch(enable); }
-bool btime_video_get_aspect_stretch(void) { return av_geom_get_stretch(); }
+void btime_video_set_aspect_stretch(bool enable) {
+	av_geom_set_stretch(enable);
+}
+bool btime_video_get_aspect_stretch(void) {
+	return av_geom_get_stretch();
+}
 
 // --- palette -------------------------------------------------------------
 //
@@ -186,18 +190,18 @@ bool btime_video_get_aspect_stretch(void) { return av_geom_get_stretch(); }
 static uint16_t pal565[16];
 
 static inline uint16_t rgb565_from_palette_byte(uint8_t value) {
-    const uint8_t v = (uint8_t)~value; // "(inverted)" in the comment above
-    const uint8_t r3 = (uint8_t)(v & 0x07);
-    const uint8_t g3 = (uint8_t)((v >> 3) & 0x07);
-    const uint8_t b2 = (uint8_t)((v >> 6) & 0x03);
-    const uint8_t r8 = (uint8_t)((r3 << 5) | (r3 << 2) | (r3 >> 1)); // pal3bit
-    const uint8_t g8 = (uint8_t)((g3 << 5) | (g3 << 2) | (g3 >> 1)); // pal3bit
-    const uint8_t b8 = (uint8_t)((b2 << 6) | (b2 << 4) | (b2 << 2) | b2); // pal2bit
-    return (uint16_t)(((r8 & 0xF8) << 8) | ((g8 & 0xFC) << 3) | (b8 >> 3));
+	const uint8_t v = (uint8_t)~value; // "(inverted)" in the comment above
+	const uint8_t r3 = (uint8_t)(v & 0x07);
+	const uint8_t g3 = (uint8_t)((v >> 3) & 0x07);
+	const uint8_t b2 = (uint8_t)((v >> 6) & 0x03);
+	const uint8_t r8 = (uint8_t)((r3 << 5) | (r3 << 2) | (r3 >> 1)); // pal3bit
+	const uint8_t g8 = (uint8_t)((g3 << 5) | (g3 << 2) | (g3 >> 1)); // pal3bit
+	const uint8_t b8 = (uint8_t)((b2 << 6) | (b2 << 4) | (b2 << 2) | b2); // pal2bit
+	return (uint16_t)(((r8 & 0xF8) << 8) | ((g8 & 0xFC) << 3) | (b8 >> 3));
 }
 
 void btime_video_palette_write(uint8_t index, uint8_t value) {
-    if (index < 16) pal565[index] = rgb565_from_palette_byte(value);
+	if (index < 16) pal565[index] = rgb565_from_palette_byte(value);
 }
 
 // --- bit spread ----------------------------------------------------------
@@ -263,62 +267,61 @@ static uint8_t bg_px_T[64][16][16];     // [code][col][row]
 
 void btime_video_build_caches(void) {
 #if defined(ESP_PLATFORM)
-    if (!char_px) {
-        char_px   = (uint8_t (*)[8][8])   heap_caps_malloc(1024u * 8u * 8u, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-        char_px_T = (uint8_t (*)[8][8])   heap_caps_malloc(1024u * 8u * 8u, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-        bg_px     = (uint8_t (*)[16][16]) heap_caps_malloc(64u * 16u * 16u, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-        bg_px_T   = (uint8_t (*)[16][16]) heap_caps_malloc(64u * 16u * 16u, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-    }
+	if (!char_px) {
+		char_px = (uint8_t (*)[8][8])heap_caps_malloc(1024u * 8u * 8u, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+		char_px_T = (uint8_t (*)[8][8])heap_caps_malloc(1024u * 8u * 8u, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+		bg_px = (uint8_t (*)[16][16])heap_caps_malloc(64u * 16u * 16u, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+		bg_px_T = (uint8_t (*)[16][16])heap_caps_malloc(64u * 16u * 16u, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+	}
 #endif
-    for (int b = 0; b < 256; b++)
-        for (int j = 0; j < 8; j++)
-            spread[b][j] = (uint8_t)((b >> (7 - j)) & 1);
+	for (int b = 0; b < 256; b++)
+		for (int j = 0; j < 8; j++) spread[b][j] = (uint8_t)((b >> (7 - j)) & 1);
 
-    // Characters: gfx_8x8x3_planar, 8 bytes per plane per char, 1024 chars.
-    for (int code = 0; code < 1024; code++) {
-        for (int row = 0; row < 8; row++) {
-            const uint8_t *base = &btime_gfx1[code * 8 + row];
-            const uint8_t *s0 = spread[base[GFX1_PLANE0]];
-            const uint8_t *s1 = spread[base[GFX1_PLANE1]];
-            const uint8_t *s2 = spread[base[GFX1_PLANE2]];
-            for (int j = 0; j < 8; j++) {
-                const uint8_t pen = (uint8_t)((s2[j] << 2) | (s1[j] << 1) | s0[j]);
-                char_px[code][row][j]   = pen;
-                char_px_T[code][j][row] = pen;
-            }
-        }
-    }
+	// Characters: gfx_8x8x3_planar, 8 bytes per plane per char, 1024 chars.
+	for (int code = 0; code < 1024; code++) {
+		for (int row = 0; row < 8; row++) {
+			const uint8_t* base = &btime_gfx1[code * 8 + row];
+			const uint8_t* s0 = spread[base[GFX1_PLANE0]];
+			const uint8_t* s1 = spread[base[GFX1_PLANE1]];
+			const uint8_t* s2 = spread[base[GFX1_PLANE2]];
+			for (int j = 0; j < 8; j++) {
+				const uint8_t pen = (uint8_t)((s2[j] << 2) | (s1[j] << 1) | s0[j]);
+				char_px[code][row][j] = pen;
+				char_px_T[code][j][row] = pen;
+			}
+		}
+	}
 
-    // Background tiles: tile16layout over gfx2, 32 bytes per plane per tile,
-    // 64 tiles. Same left/right byte split as the sprites (see
-    // draw_sprite_row_at()): x 0..7 from byte 16+row, x 8..15 from byte row.
-    for (int code = 0; code < 64; code++) {
-        for (int row = 0; row < 16; row++) {
-            const uint32_t tile = (uint32_t)code * 32u + (uint32_t)row;
-            const uint8_t *lo = &btime_gfx2[tile + 16u];
-            const uint8_t *hi = &btime_gfx2[tile];
-            const uint8_t *l0 = spread[lo[GFX2_PLANE0]];
-            const uint8_t *l1 = spread[lo[GFX2_PLANE1]];
-            const uint8_t *l2 = spread[lo[GFX2_PLANE2]];
-            const uint8_t *h0 = spread[hi[GFX2_PLANE0]];
-            const uint8_t *h1 = spread[hi[GFX2_PLANE1]];
-            const uint8_t *h2 = spread[hi[GFX2_PLANE2]];
-            for (int j = 0; j < 8; j++) {
-                const uint8_t lp = (uint8_t)(BG_PEN_BASE + ((l2[j] << 2) | (l1[j] << 1) | l0[j]));
-                const uint8_t hp = (uint8_t)(BG_PEN_BASE + ((h2[j] << 2) | (h1[j] << 1) | h0[j]));
-                bg_px[code][row][j]         = lp;
-                bg_px[code][row][8 + j]     = hp;
-                bg_px_T[code][j][row]       = lp;
-                bg_px_T[code][8 + j][row]   = hp;
-            }
-        }
-    }
+	// Background tiles: tile16layout over gfx2, 32 bytes per plane per tile,
+	// 64 tiles. Same left/right byte split as the sprites (see
+	// draw_sprite_row_at()): x 0..7 from byte 16+row, x 8..15 from byte row.
+	for (int code = 0; code < 64; code++) {
+		for (int row = 0; row < 16; row++) {
+			const uint32_t tile = (uint32_t)code * 32u + (uint32_t)row;
+			const uint8_t* lo = &btime_gfx2[tile + 16u];
+			const uint8_t* hi = &btime_gfx2[tile];
+			const uint8_t* l0 = spread[lo[GFX2_PLANE0]];
+			const uint8_t* l1 = spread[lo[GFX2_PLANE1]];
+			const uint8_t* l2 = spread[lo[GFX2_PLANE2]];
+			const uint8_t* h0 = spread[hi[GFX2_PLANE0]];
+			const uint8_t* h1 = spread[hi[GFX2_PLANE1]];
+			const uint8_t* h2 = spread[hi[GFX2_PLANE2]];
+			for (int j = 0; j < 8; j++) {
+				const uint8_t lp = (uint8_t)(BG_PEN_BASE + ((l2[j] << 2) | (l1[j] << 1) | l0[j]));
+				const uint8_t hp = (uint8_t)(BG_PEN_BASE + ((h2[j] << 2) | (h1[j] << 1) | h0[j]));
+				bg_px[code][row][j] = lp;
+				bg_px[code][row][8 + j] = hp;
+				bg_px_T[code][j][row] = lp;
+				bg_px_T[code][8 + j][row] = hp;
+			}
+		}
+	}
 
-    // Palette RAM powers up as whatever the game writes; until it does,
-    // every pen is the inverted-zero colour (white). Build the initial
-    // table from the reset state so a frame rendered before the game
-    // touches palette RAM shows something rather than uninitialised memory.
-    for (int i = 0; i < 16; i++) pal565[i] = rgb565_from_palette_byte(0);
+	// Palette RAM powers up as whatever the game writes; until it does,
+	// every pen is the inverted-zero colour (white). Build the initial
+	// table from the reset state so a frame rendered before the game
+	// touches palette RAM shows something rather than uninitialised memory.
+	for (int i = 0; i < 16; i++) pal565[i] = rgb565_from_palette_byte(0);
 }
 
 // --- one raster row ------------------------------------------------------
@@ -342,37 +345,34 @@ static uint8_t pen_row[BTIME_RASTER];
 //     32 * cx + (31 - (raw_y >> 3))          flipped
 // and the character row drawn there is (raw_y & 7), or 7 - (raw_y & 7) when
 // flipped (transpen is passed flipy = flip_screen()).
-BTIME_VRAMFUNC static void draw_chars_row(const btime_system *s, uint32_t raw_y,
-                           bool transparent) {
-    const bool flip = s->flip_screen;
-    const uint32_t cy  = raw_y >> 3;
-    const uint32_t sub = raw_y & 7u;
-    const uint32_t char_row = flip ? (7u - sub) : sub;
+BTIME_VRAMFUNC static void draw_chars_row(const btime_system* s, uint32_t raw_y, bool transparent) {
+	const bool flip = s->flip_screen;
+	const uint32_t cy = raw_y >> 3;
+	const uint32_t sub = raw_y & 7u;
+	const uint32_t char_row = flip ? (7u - sub) : sub;
 
-    for (uint32_t cx = 0; cx < 32; cx++) {
-        const uint16_t offs = flip ? (uint16_t)(32u * cx + (31u - cy))
-                                   : (uint16_t)(32u * (31u - cx) + cy);
-        const uint16_t code = (uint16_t)(s->videoram[offs] |
-                                        ((s->colorram[offs] & 3u) << 8));
+	for (uint32_t cx = 0; cx < 32; cx++) {
+		const uint16_t offs = flip ? (uint16_t)(32u * cx + (31u - cy)) : (uint16_t)(32u * (31u - cx) + cy);
+		const uint16_t code = (uint16_t)(s->videoram[offs] | ((s->colorram[offs] & 3u) << 8));
 
-        const uint8_t *src = char_px[code][char_row];
-        uint8_t *out = &pen_row[cx * 8u];
+		const uint8_t* src = char_px[code][char_row];
+		uint8_t* out = &pen_row[cx * 8u];
 
-        // The common case by far -- background off, so chars are opaque and
-        // unflipped -- is a straight 8-byte copy.
-        if (!transparent && !flip) {
-            memcpy(out, src, 8);
-        } else if (!flip) {
-            for (uint32_t j = 0; j < 8; j++)
-                if (src[j]) out[j] = src[j];
-        } else {
-            for (uint32_t j = 0; j < 8; j++) {
-                const uint8_t pen = src[j];
-                if (transparent && pen == 0) continue;
-                out[7u - j] = pen;
-            }
-        }
-    }
+		// The common case by far -- background off, so chars are opaque and
+		// unflipped -- is a straight 8-byte copy.
+		if (!transparent && !flip) {
+			memcpy(out, src, 8);
+		} else if (!flip) {
+			for (uint32_t j = 0; j < 8; j++)
+				if (src[j]) out[j] = src[j];
+		} else {
+			for (uint32_t j = 0; j < 8; j++) {
+				const uint8_t pen = src[j];
+				if (transparent && pen == 0) continue;
+				out[7u - j] = pen;
+			}
+		}
+	}
 }
 
 // draw_sprites(), btime.cpp:683, called by screen_update_btime() as
@@ -400,71 +400,70 @@ BTIME_VRAMFUNC static void draw_chars_row(const btime_system *s, uint32_t raw_y,
 // to reproduce the hardware's wraparound. With x = 240 - value, a value
 // above 239 gives a negative coordinate, which is exactly when the wrap
 // copy becomes the visible one.
-BTIME_VRAMFUNC static void draw_sprite_row_at(uint16_t code, int x, int sub_row,
-                               bool flipx) {
-    // Sprite row extraction, from tile16layout: 16x16, 3 planes at
-    // RGN_FRAC{2,1,0}/3, xoffs { STEP8(16*8,1), STEP8(0,1) },
-    // yoffs STEP16(0,8), 32 bytes per tile. Working the bit offsets through:
-    //     x  0..7  <- byte [plane + code*32 + 16 + row], bits 7..0
-    //     x  8..15 <- byte [plane + code*32 +      row], bits 7..0
-    const uint32_t tile = code * 32u + (uint32_t)sub_row;
-    const uint8_t *lo = &btime_gfx1[tile + 16u]; // left half  (x 0..7)
-    const uint8_t *hi = &btime_gfx1[tile];       // right half (x 8..15)
+BTIME_VRAMFUNC static void draw_sprite_row_at(uint16_t code, int x, int sub_row, bool flipx) {
+	// Sprite row extraction, from tile16layout: 16x16, 3 planes at
+	// RGN_FRAC{2,1,0}/3, xoffs { STEP8(16*8,1), STEP8(0,1) },
+	// yoffs STEP16(0,8), 32 bytes per tile. Working the bit offsets through:
+	//     x  0..7  <- byte [plane + code*32 + 16 + row], bits 7..0
+	//     x  8..15 <- byte [plane + code*32 +      row], bits 7..0
+	const uint32_t tile = code * 32u + (uint32_t)sub_row;
+	const uint8_t* lo = &btime_gfx1[tile + 16u]; // left half  (x 0..7)
+	const uint8_t* hi = &btime_gfx1[tile];       // right half (x 8..15)
 
-    const uint8_t *l0 = spread[lo[GFX1_PLANE0]];
-    const uint8_t *l1 = spread[lo[GFX1_PLANE1]];
-    const uint8_t *l2 = spread[lo[GFX1_PLANE2]];
-    const uint8_t *h0 = spread[hi[GFX1_PLANE0]];
-    const uint8_t *h1 = spread[hi[GFX1_PLANE1]];
-    const uint8_t *h2 = spread[hi[GFX1_PLANE2]];
+	const uint8_t* l0 = spread[lo[GFX1_PLANE0]];
+	const uint8_t* l1 = spread[lo[GFX1_PLANE1]];
+	const uint8_t* l2 = spread[lo[GFX1_PLANE2]];
+	const uint8_t* h0 = spread[hi[GFX1_PLANE0]];
+	const uint8_t* h1 = spread[hi[GFX1_PLANE1]];
+	const uint8_t* h2 = spread[hi[GFX1_PLANE2]];
 
-    for (uint32_t j = 0; j < 16; j++) {
-        uint8_t pen;
-        if (j < 8) pen = (uint8_t)((l2[j] << 2) | (l1[j] << 1) | l0[j]);
-        else {
-            const uint32_t k = j - 8u;
-            pen = (uint8_t)((h2[k] << 2) | (h1[k] << 1) | h0[k]);
-        }
-        if (pen == 0) continue; // transpen 0
+	for (uint32_t j = 0; j < 16; j++) {
+		uint8_t pen;
+		if (j < 8) pen = (uint8_t)((l2[j] << 2) | (l1[j] << 1) | l0[j]);
+		else {
+			const uint32_t k = j - 8u;
+			pen = (uint8_t)((h2[k] << 2) | (h1[k] << 1) | h0[k]);
+		}
+		if (pen == 0) continue; // transpen 0
 
-        const int px = x + (int)(flipx ? (15u - j) : j);
-        if (px < 0 || px >= BTIME_RASTER) continue;
-        pen_row[px] = pen;
-    }
+		const int px = x + (int)(flipx ? (15u - j) : j);
+		if (px < 0 || px >= BTIME_RASTER) continue;
+		pen_row[px] = pen;
+	}
 }
 
-BTIME_VRAMFUNC static void draw_sprites_row(const btime_system *s, uint32_t raw_y) {
-    const bool flip = s->flip_screen;
+BTIME_VRAMFUNC static void draw_sprites_row(const btime_system* s, uint32_t raw_y) {
+	const bool flip = s->flip_screen;
 
-    for (int i = 0; i < 8; i++) {
-        const uint16_t offs = (uint16_t)(i * 4 * 0x20);
-        const uint8_t attr = s->videoram[offs];
-        if (!(attr & 0x01)) continue;
+	for (int i = 0; i < 8; i++) {
+		const uint16_t offs = (uint16_t)(i * 4 * 0x20);
+		const uint8_t attr = s->videoram[offs];
+		if (!(attr & 0x01)) continue;
 
-        int x = 240 - s->videoram[offs + 3 * 0x20];
-        int y = 240 - s->videoram[offs + 2 * 0x20];
-        bool flipx = (attr & 0x04) != 0;
-        bool flipy = (attr & 0x02) != 0;
+		int x = 240 - s->videoram[offs + 3 * 0x20];
+		int y = 240 - s->videoram[offs + 2 * 0x20];
+		bool flipx = (attr & 0x04) != 0;
+		bool flipy = (attr & 0x02) != 0;
 
-        if (flip) {
-            x = 240 - x;
-            y = 240 - y; // + sprite_y_adjust_flip_screen, which is 0 here
-            flipx = !flipx;
-            flipy = !flipy;
-        }
-        y = y - 1; // sprite_y_adjust
+		if (flip) {
+			x = 240 - x;
+			y = 240 - y; // + sprite_y_adjust_flip_screen, which is 0 here
+			flipx = !flipx;
+			flipy = !flipy;
+		}
+		y = y - 1; // sprite_y_adjust
 
-        const uint16_t code = s->videoram[offs + 0x20];
+		const uint16_t code = s->videoram[offs + 0x20];
 
-        // The sprite itself, then the wraparound copy.
-        for (int pass = 0; pass < 2; pass++) {
-            const int sy = (pass == 0) ? y : y + (flip ? -256 : 256);
-            const int rel = (int)raw_y - sy;
-            if (rel < 0 || rel > 15) continue;
-            const int sub_row = flipy ? (15 - rel) : rel;
-            draw_sprite_row_at(code, x, sub_row, flipx);
-        }
-    }
+		// The sprite itself, then the wraparound copy.
+		for (int pass = 0; pass < 2; pass++) {
+			const int sy = (pass == 0) ? y : y + (flip ? -256 : 256);
+			const int rel = (int)raw_y - sy;
+			if (rel < 0 || rel > 15) continue;
+			const int sub_row = flipy ? (15 - rel) : rel;
+			draw_sprite_row_at(code, x, sub_row, flipx);
+		}
+	}
 }
 
 // draw_background(), btime.cpp:728, plus the page-list construction in
@@ -495,80 +494,80 @@ BTIME_VRAMFUNC static void draw_sprites_row(const btime_system *s, uint32_t raw_
 // Row-oriented: y depends only on (offs % 16), so exactly 16 of a page's
 // 256 tiles touch any given row -- iterate the 16 columns rather than all
 // 256 cells and test.
-BTIME_VRAMFUNC static void draw_background_row(const btime_system *s, uint32_t raw_y) {
-    const bool flip = s->flip_screen;
+BTIME_VRAMFUNC static void draw_background_row(const btime_system* s, uint32_t raw_y) {
+	const bool flip = s->flip_screen;
 
-    uint8_t tmap[4];
-    {
-        uint8_t start = flip ? 0u : 1u;
-        for (int i = 0; i < 4; i++) {
-            tmap[i] = (uint8_t)(start | (s->bnj_scroll0 & 0x04));
-            start = (uint8_t)((start + 1) & 0x03);
-        }
-    }
+	uint8_t tmap[4];
+	{
+		uint8_t start = flip ? 0u : 1u;
+		for (int i = 0; i < 4; i++) {
+			tmap[i] = (uint8_t)(start | (s->bnj_scroll0 & 0x04));
+			start = (uint8_t)((start + 1) & 0x03);
+		}
+	}
 
-    // Which (offs % 16) lands on this row, and which tile row shows there.
-    const uint32_t row16 = raw_y >> 4;
-    const uint32_t m       = flip ? (15u - row16) : row16;
-    const uint32_t sub     = raw_y & 15u;
-    const uint32_t tile_row = flip ? (15u - sub) : sub;
+	// Which (offs % 16) lands on this row, and which tile row shows there.
+	const uint32_t row16 = raw_y >> 4;
+	const uint32_t m = flip ? (15u - row16) : row16;
+	const uint32_t sub = raw_y & 15u;
+	const uint32_t tile_row = flip ? (15u - sub) : sub;
 
-    int scroll = -(int)((s->bnj_scroll0 & 0x03u) << 8);
-    for (int i = 0; i < 5; i++, scroll += 256) {
-        if (scroll > 256) break;
-        if (scroll < -256) continue;
-        const uint32_t tileoffset = (uint32_t)tmap[i & 3] * 0x100u;
+	int scroll = -(int)((s->bnj_scroll0 & 0x03u) << 8);
+	for (int i = 0; i < 5; i++, scroll += 256) {
+		if (scroll > 256) break;
+		if (scroll < -256) continue;
+		const uint32_t tileoffset = (uint32_t)tmap[i & 3] * 0x100u;
 
-        for (uint32_t col = 0; col < 16; col++) {
-            const uint32_t offs = col * 16u + m;
-            // MAME's x is 240 - (16 * (offs / 16) + scroll) - 1, and with
-            // offs = col*16 + m the (offs / 16) term is exactly col.
-            int x = 240 - (int)(16u * col) - scroll - 1;
-            if (flip) x = 240 - x;
+		for (uint32_t col = 0; col < 16; col++) {
+			const uint32_t offs = col * 16u + m;
+			// MAME's x is 240 - (16 * (offs / 16) + scroll) - 1, and with
+			// offs = col*16 + m the (offs / 16) term is exactly col.
+			int x = 240 - (int)(16u * col) - scroll - 1;
+			if (flip) x = 240 - x;
 
-            const uint8_t code = btime_bg_map[tileoffset + offs] & 0x3F;
-            const uint8_t *src = bg_px[code][tile_row];
+			const uint8_t code = btime_bg_map[tileoffset + offs] & 0x3F;
+			const uint8_t* src = bg_px[code][tile_row];
 
-            // Clip the 16-pixel span ONCE rather than bounds-checking every
-            // pixel: most tiles are fully on-raster, and the two at the
-            // edges are the only ones that need trimming.
-            if (!flip) {
-                int j0 = 0, j1 = 16;
-                if (x < 0) j0 = -x;
-                if (x + 16 > BTIME_RASTER) j1 = BTIME_RASTER - x;
-                // THE GUARD IS LOAD-BEARING. A tile can be entirely off the
-                // raster (the page loop deliberately walks one copy past
-                // each edge for wraparound), and then j1 < j0. The previous
-                // per-pixel loop simply did not execute; a memcpy of
-                // (j1 - j0) underflows size_t and segfaults instantly --
-                // which is exactly what it did, on the first run after this
-                // was optimised into a copy.
-                if (j1 > j0)
-                    // Opaque, and the pen base is already baked into the
-                    // cache, so this is a plain copy.
-                    memcpy(&pen_row[x + j0], &src[j0], (size_t)(j1 - j0));
-            } else {
-                for (uint32_t j = 0; j < 16; j++) {
-                    const int px = x + (int)(15u - j);
-                    if (px < 0 || px >= BTIME_RASTER) continue;
-                    pen_row[px] = src[j];
-                }
-            }
-        }
-    }
+			// Clip the 16-pixel span ONCE rather than bounds-checking every
+			// pixel: most tiles are fully on-raster, and the two at the
+			// edges are the only ones that need trimming.
+			if (!flip) {
+				int j0 = 0, j1 = 16;
+				if (x < 0) j0 = -x;
+				if (x + 16 > BTIME_RASTER) j1 = BTIME_RASTER - x;
+				// THE GUARD IS LOAD-BEARING. A tile can be entirely off the
+				// raster (the page loop deliberately walks one copy past
+				// each edge for wraparound), and then j1 < j0. The previous
+				// per-pixel loop simply did not execute; a memcpy of
+				// (j1 - j0) underflows size_t and segfaults instantly --
+				// which is exactly what it did, on the first run after this
+				// was optimised into a copy.
+				if (j1 > j0)
+					// Opaque, and the pen base is already baked into the
+					// cache, so this is a plain copy.
+					memcpy(&pen_row[x + j0], &src[j0], (size_t)(j1 - j0));
+			} else {
+				for (uint32_t j = 0; j < 16; j++) {
+					const int px = x + (int)(15u - j);
+					if (px < 0 || px >= BTIME_RASTER) continue;
+					pen_row[px] = src[j];
+				}
+			}
+		}
+	}
 }
 
 // One raster row, in the hardware's own draw order.
-BTIME_VRAMFUNC static void render_native_row(const btime_system *s, uint32_t raw_y) {
-    if (s->bnj_scroll0 & 0x10) {
-        // The background is opaque and covers the row, so no clear is
-        // needed -- but only when it is actually enabled.
-        draw_background_row(s, raw_y);
-        draw_chars_row(s, raw_y, true);   // transparency = true
-    } else {
-        draw_chars_row(s, raw_y, false);  // opaque
-    }
-    draw_sprites_row(s, raw_y);
+BTIME_VRAMFUNC static void render_native_row(const btime_system* s, uint32_t raw_y) {
+	if (s->bnj_scroll0 & 0x10) {
+		// The background is opaque and covers the row, so no clear is
+		// needed -- but only when it is actually enabled.
+		draw_background_row(s, raw_y);
+		draw_chars_row(s, raw_y, true);   // transparency = true
+	} else {
+		draw_chars_row(s, raw_y, false);  // opaque
+	}
+	draw_sprites_row(s, raw_y);
 }
 
 // --- column renderer -----------------------------------------------------
@@ -590,38 +589,35 @@ static uint8_t pen_col[BTIME_RASTER];
 // draw_chars_row()'s transpose. There the destination is cx*8 + j
 // (unflipped) or cx*8 + 7 - j (flipped), so inverting for a fixed raw_x
 // gives one cell column and one pixel column, then all 32 cell rows.
-BTIME_VRAMFUNC static void draw_chars_col(const btime_system *s, uint32_t raw_x,
-                                          bool transparent) {
-    const bool flip = s->flip_screen;
-    const uint32_t cx = raw_x >> 3;
-    const uint32_t jj = raw_x & 7u;
-    const uint32_t j  = flip ? (7u - jj) : jj;
+BTIME_VRAMFUNC static void draw_chars_col(const btime_system* s, uint32_t raw_x, bool transparent) {
+	const bool flip = s->flip_screen;
+	const uint32_t cx = raw_x >> 3;
+	const uint32_t jj = raw_x & 7u;
+	const uint32_t j = flip ? (7u - jj) : jj;
 
-    for (uint32_t cy = 0; cy < 32; cy++) {
-        const uint16_t offs = flip ? (uint16_t)(32u * cx + (31u - cy))
-                                   : (uint16_t)(32u * (31u - cx) + cy);
-        const uint16_t code = (uint16_t)(s->videoram[offs] |
-                                        ((s->colorram[offs] & 3u) << 8));
+	for (uint32_t cy = 0; cy < 32; cy++) {
+		const uint16_t offs = flip ? (uint16_t)(32u * cx + (31u - cy)) : (uint16_t)(32u * (31u - cx) + cy);
+		const uint16_t code = (uint16_t)(s->videoram[offs] | ((s->colorram[offs] & 3u) << 8));
 
-        // char_px_T is column-major, so the 8 pens down this cell are
-        // CONTIGUOUS -- the same 8-byte copy draw_chars_row() makes, which
-        // is the whole reason that cache exists.
-        const uint8_t *src = char_px_T[code][j];
-        uint8_t *out = &pen_col[cy * 8u];
+		// char_px_T is column-major, so the 8 pens down this cell are
+		// CONTIGUOUS -- the same 8-byte copy draw_chars_row() makes, which
+		// is the whole reason that cache exists.
+		const uint8_t* src = char_px_T[code][j];
+		uint8_t* out = &pen_col[cy * 8u];
 
-        if (!transparent && !flip) {
-            memcpy(out, src, 8);
-        } else if (!flip) {
-            for (uint32_t k = 0; k < 8; k++)
-                if (src[k]) out[k] = src[k];
-        } else {
-            for (uint32_t k = 0; k < 8; k++) {
-                const uint8_t pen = src[7u - k];
-                if (transparent && pen == 0) continue;
-                out[k] = pen;
-            }
-        }
-    }
+		if (!transparent && !flip) {
+			memcpy(out, src, 8);
+		} else if (!flip) {
+			for (uint32_t k = 0; k < 8; k++)
+				if (src[k]) out[k] = src[k];
+		} else {
+			for (uint32_t k = 0; k < 8; k++) {
+				const uint8_t pen = src[7u - k];
+				if (transparent && pen == 0) continue;
+				out[k] = pen;
+			}
+		}
+	}
 }
 
 // draw_background_row()'s transpose. Same five pages and sixteen tile
@@ -629,118 +625,115 @@ BTIME_VRAMFUNC static void draw_chars_col(const btime_system *s, uint32_t raw_x,
 // one that does gives the pixel column `j`, and then all 16 row bands of
 // 16 sub-rows are walked. Pages are processed in the same order so a later
 // one still overwrites an earlier -- this layer is opaque.
-BTIME_VRAMFUNC static void draw_background_col(const btime_system *s, uint32_t raw_x) {
-    const bool flip = s->flip_screen;
+BTIME_VRAMFUNC static void draw_background_col(const btime_system* s, uint32_t raw_x) {
+	const bool flip = s->flip_screen;
 
-    uint8_t tmap[4];
-    {
-        uint8_t start = flip ? 0u : 1u;
-        for (int i = 0; i < 4; i++) {
-            tmap[i] = (uint8_t)(start | (s->bnj_scroll0 & 0x04));
-            start = (uint8_t)((start + 1) & 0x03);
-        }
-    }
+	uint8_t tmap[4];
+	{
+		uint8_t start = flip ? 0u : 1u;
+		for (int i = 0; i < 4; i++) {
+			tmap[i] = (uint8_t)(start | (s->bnj_scroll0 & 0x04));
+			start = (uint8_t)((start + 1) & 0x03);
+		}
+	}
 
-    int scroll = -(int)((s->bnj_scroll0 & 0x03u) << 8);
-    for (int i = 0; i < 5; i++, scroll += 256) {
-        if (scroll > 256) break;
-        if (scroll < -256) continue;
-        const uint32_t tileoffset = (uint32_t)tmap[i & 3] * 0x100u;
+	int scroll = -(int)((s->bnj_scroll0 & 0x03u) << 8);
+	for (int i = 0; i < 5; i++, scroll += 256) {
+		if (scroll > 256) break;
+		if (scroll < -256) continue;
+		const uint32_t tileoffset = (uint32_t)tmap[i & 3] * 0x100u;
 
-        for (uint32_t col = 0; col < 16; col++) {
-            int x = 240 - (int)(16u * col) - scroll - 1;
-            if (flip) x = 240 - x;
+		for (uint32_t col = 0; col < 16; col++) {
+			int x = 240 - (int)(16u * col) - scroll - 1;
+			if (flip) x = 240 - x;
 
-            const int d = (int)raw_x - x;          // position within the tile
-            if (d < 0 || d >= 16) continue;        // this tile misses the column
-            const uint32_t j = flip ? (uint32_t)(15 - d) : (uint32_t)d;
+			const int d = (int)raw_x - x;          // position within the tile
+			if (d < 0 || d >= 16) continue;        // this tile misses the column
+			const uint32_t j = flip ? (uint32_t)(15 - d) : (uint32_t)d;
 
-            for (uint32_t row16 = 0; row16 < 16; row16++) {
-                const uint32_t m    = flip ? (15u - row16) : row16;
-                const uint32_t offs = col * 16u + m;
-                const uint8_t code  = btime_bg_map[tileoffset + offs] & 0x3F;
+			for (uint32_t row16 = 0; row16 < 16; row16++) {
+				const uint32_t m = flip ? (15u - row16) : row16;
+				const uint32_t offs = col * 16u + m;
+				const uint8_t code = btime_bg_map[tileoffset + offs] & 0x3F;
 
-                // Column-major, so this is the 16-byte copy
-                // draw_background_row() makes. Opaque, pen base baked in.
-                const uint8_t *src = bg_px_T[code][j];
-                uint8_t *out = &pen_col[row16 * 16u];
-                if (!flip) {
-                    memcpy(out, src, 16);
-                } else {
-                    for (uint32_t sub = 0; sub < 16; sub++)
-                        out[sub] = src[15u - sub];
-                }
-            }
-        }
-    }
+				// Column-major, so this is the 16-byte copy
+				// draw_background_row() makes. Opaque, pen base baked in.
+				const uint8_t* src = bg_px_T[code][j];
+				uint8_t* out = &pen_col[row16 * 16u];
+				if (!flip) {
+					memcpy(out, src, 16);
+				} else {
+					for (uint32_t sub = 0; sub < 16; sub++) out[sub] = src[15u - sub];
+				}
+			}
+		}
+	}
 }
 
 // One pixel of a sprite, by (row, column) -- the per-pixel form of
 // draw_sprite_row_at()'s bit-spread. Same plane layout and same
 // left/right-half byte split.
 BTIME_VRAMFUNC static inline uint8_t sprite_pixel(uint16_t code, int sub_row, uint32_t j) {
-    const uint32_t tile = code * 32u + (uint32_t)sub_row;
-    const uint8_t *b = (j < 8u) ? &btime_gfx1[tile + 16u] : &btime_gfx1[tile];
-    const uint32_t k = (j < 8u) ? j : j - 8u;
-    return (uint8_t)((spread[b[GFX1_PLANE2]][k] << 2) |
-                     (spread[b[GFX1_PLANE1]][k] << 1) |
-                      spread[b[GFX1_PLANE0]][k]);
+	const uint32_t tile = code * 32u + (uint32_t)sub_row;
+	const uint8_t* b = (j < 8u) ? &btime_gfx1[tile + 16u] : &btime_gfx1[tile];
+	const uint32_t k = (j < 8u) ? j : j - 8u;
+	return (uint8_t)((spread[b[GFX1_PLANE2]][k] << 2) | (spread[b[GFX1_PLANE1]][k] << 1) | spread[b[GFX1_PLANE0]][k]);
 }
 
 // draw_sprites_row()'s transpose: the x overlap is tested once per sprite
 // instead of per row, then all 16 rows of the matching column are written.
 // Both wraparound passes are kept, in the same order.
-BTIME_VRAMFUNC static void draw_sprites_col(const btime_system *s, uint32_t raw_x) {
-    const bool flip = s->flip_screen;
+BTIME_VRAMFUNC static void draw_sprites_col(const btime_system* s, uint32_t raw_x) {
+	const bool flip = s->flip_screen;
 
-    for (int i = 0; i < 8; i++) {
-        const uint16_t offs = (uint16_t)(i * 4 * 0x20);
-        const uint8_t attr = s->videoram[offs];
-        if (!(attr & 0x01)) continue;
+	for (int i = 0; i < 8; i++) {
+		const uint16_t offs = (uint16_t)(i * 4 * 0x20);
+		const uint8_t attr = s->videoram[offs];
+		if (!(attr & 0x01)) continue;
 
-        int x = 240 - s->videoram[offs + 3 * 0x20];
-        int y = 240 - s->videoram[offs + 2 * 0x20];
-        bool flipx = (attr & 0x04) != 0;
-        bool flipy = (attr & 0x02) != 0;
+		int x = 240 - s->videoram[offs + 3 * 0x20];
+		int y = 240 - s->videoram[offs + 2 * 0x20];
+		bool flipx = (attr & 0x04) != 0;
+		bool flipy = (attr & 0x02) != 0;
 
-        if (flip) {
-            x = 240 - x;
-            y = 240 - y;
-            flipx = !flipx;
-            flipy = !flipy;
-        }
-        y = y - 1;
+		if (flip) {
+			x = 240 - x;
+			y = 240 - y;
+			flipx = !flipx;
+			flipy = !flipy;
+		}
+		y = y - 1;
 
-        const int d = (int)raw_x - x;
-        if (d < 0 || d >= 16) continue;            // sprite misses this column
-        const uint32_t j = flipx ? (uint32_t)(15 - d) : (uint32_t)d;
+		const int d = (int)raw_x - x;
+		if (d < 0 || d >= 16) continue;            // sprite misses this column
+		const uint32_t j = flipx ? (uint32_t)(15 - d) : (uint32_t)d;
 
-        const uint16_t code = s->videoram[offs + 0x20];
+		const uint16_t code = s->videoram[offs + 0x20];
 
-        for (int pass = 0; pass < 2; pass++) {
-            const int sy = (pass == 0) ? y : y + (flip ? -256 : 256);
-            for (int rel = 0; rel < 16; rel++) {
-                const int ry = sy + rel;
-                if (ry < 0 || ry >= BTIME_RASTER) continue;
-                const int sub_row = flipy ? (15 - rel) : rel;
-                const uint8_t pen = sprite_pixel(code, sub_row, j);
-                if (pen == 0) continue;            // transpen 0
-                pen_col[ry] = pen;
-            }
-        }
-    }
+		for (int pass = 0; pass < 2; pass++) {
+			const int sy = (pass == 0) ? y : y + (flip ? -256 : 256);
+			for (int rel = 0; rel < 16; rel++) {
+				const int ry = sy + rel;
+				if (ry < 0 || ry >= BTIME_RASTER) continue;
+				const int sub_row = flipy ? (15 - rel) : rel;
+				const uint8_t pen = sprite_pixel(code, sub_row, j);
+				if (pen == 0) continue;            // transpen 0
+				pen_col[ry] = pen;
+			}
+		}
+	}
 }
 
 // One raster column, in the hardware's own draw order -- the same order
 // render_native_row() uses.
-BTIME_VRAMFUNC static void render_native_column(const btime_system *s, uint32_t raw_x) {
-    if (s->bnj_scroll0 & 0x10) {
-        draw_background_col(s, raw_x);
-        draw_chars_col(s, raw_x, true);   // transparency = true
-    } else {
-        draw_chars_col(s, raw_x, false);  // opaque
-    }
-    draw_sprites_col(s, raw_x);
+BTIME_VRAMFUNC static void render_native_column(const btime_system* s, uint32_t raw_x) {
+	if (s->bnj_scroll0 & 0x10) {
+		draw_background_col(s, raw_x);
+		draw_chars_col(s, raw_x, true);   // transparency = true
+	} else {
+		draw_chars_col(s, raw_x, false);  // opaque
+	}
+	draw_sprites_col(s, raw_x);
 }
 
 // --- output --------------------------------------------------------------
@@ -778,207 +771,202 @@ BTIME_VRAMFUNC static void render_native_column(const btime_system *s, uint32_t 
 // must not be lost to it (DEVNOTES #80). `pen` is the game's own
 // transparency, which is what makes this test meaningful rather than a
 // comparison against black.
-BTIME_VRAMFUNC static void emit_yoko_col(uint16_t *buf, bool reverse) {
-    const uint8_t *vis = &pen_col[BTIME_FIRST_VISIBLE_LINE];
-    const uint8_t *rep = av_yoko.rep;
-    const uint32_t n    = av_yoko.src_n;
-    const uint32_t x0   = av_yoko.x0;
-    const uint32_t x1   = av_yoko.x1;
-    const uint32_t last = n - 1u;
+BTIME_VRAMFUNC static void emit_yoko_col(uint16_t* buf, bool reverse) {
+	const uint8_t* vis = &pen_col[BTIME_FIRST_VISIBLE_LINE];
+	const uint8_t* rep = av_yoko.rep;
+	const uint32_t n = av_yoko.src_n;
+	const uint32_t x0 = av_yoko.x0;
+	const uint32_t x1 = av_yoko.x1;
+	const uint32_t last = n - 1u;
 
-    // 1:1 FAST PATH -- the aspect correction is off on this game (see
-    // btime_machine.cpp), so this is what actually ships. Two pixels per
-    // 32-bit store, unrolled by four, exactly as emit_tate_row() does:
-    // BTIME_GAME_HEIGHT is 240 and x0 is 40, so `buf + x0` is 4-byte
-    // aligned and 240 divides by 4. Without this, yoko cost ~400us a frame
-    // more than tate for identical output, which on this game's headroom
-    // was the difference between clean and red lines in the busy attract
-    // scenes (DEVNOTES #81).
-    if (av_yoko.col_1to1) {
-        uint32_t *out32 = (uint32_t *)(buf + x0);
-        if (!reverse) {
-            for (uint32_t i = 0; i < (uint32_t)BTIME_GAME_HEIGHT / 4u; i++) {
-                const uint32_t c = i * 4u;
-                out32[i * 2u + 0] = (uint32_t)pal565[vis[c + 0]] |
-                                    ((uint32_t)pal565[vis[c + 1]] << 16);
-                out32[i * 2u + 1] = (uint32_t)pal565[vis[c + 2]] |
-                                    ((uint32_t)pal565[vis[c + 3]] << 16);
-            }
-        } else {
-            for (uint32_t i = 0; i < (uint32_t)BTIME_GAME_HEIGHT / 4u; i++) {
-                const int c = (int)(i * 4u);
-                out32[i * 2u + 0] = (uint32_t)pal565[vis[last - (uint32_t)c]] |
-                                    ((uint32_t)pal565[vis[last - (uint32_t)(c + 1)]] << 16);
-                out32[i * 2u + 1] = (uint32_t)pal565[vis[last - (uint32_t)(c + 2)]] |
-                                    ((uint32_t)pal565[vis[last - (uint32_t)(c + 3)]] << 16);
-            }
-        }
-        for (uint32_t i = 0;  i < x0;              i++) buf[i] = 0;
-        for (uint32_t i = x1; i < HAL_VIDEO_WIDTH; i++) buf[i] = 0;
-        return;
-    }
+	// 1:1 FAST PATH -- the aspect correction is off on this game (see
+	// btime_machine.cpp), so this is what actually ships. Two pixels per
+	// 32-bit store, unrolled by four, exactly as emit_tate_row() does:
+	// BTIME_GAME_HEIGHT is 240 and x0 is 40, so `buf + x0` is 4-byte
+	// aligned and 240 divides by 4. Without this, yoko cost ~400us a frame
+	// more than tate for identical output, which on this game's headroom
+	// was the difference between clean and red lines in the busy attract
+	// scenes (DEVNOTES #81).
+	if (av_yoko.col_1to1) {
+		uint32_t* out32 = (uint32_t*)(buf + x0);
+		if (!reverse) {
+			for (uint32_t i = 0; i < (uint32_t)BTIME_GAME_HEIGHT / 4u; i++) {
+				const uint32_t c = i * 4u;
+				out32[i * 2u + 0] = (uint32_t)pal565[vis[c + 0]] | ((uint32_t)pal565[vis[c + 1]] << 16);
+				out32[i * 2u + 1] = (uint32_t)pal565[vis[c + 2]] | ((uint32_t)pal565[vis[c + 3]] << 16);
+			}
+		} else {
+			for (uint32_t i = 0; i < (uint32_t)BTIME_GAME_HEIGHT / 4u; i++) {
+				const int c = (int)(i * 4u);
+				out32[i * 2u + 0] =
+					(uint32_t)pal565[vis[last - (uint32_t)c]] | ((uint32_t)pal565[vis[last - (uint32_t)(c + 1)]] << 16);
+				out32[i * 2u + 1] = (uint32_t)pal565[vis[last - (uint32_t)(c + 2)]] |
+				                    ((uint32_t)pal565[vis[last - (uint32_t)(c + 3)]] << 16);
+			}
+		}
+		for (uint32_t i = 0; i < x0; i++) buf[i] = 0;
+		for (uint32_t i = x1; i < HAL_VIDEO_WIDTH; i++) buf[i] = 0;
+		return;
+	}
 
-    uint32_t x = x0;
-    for (uint32_t s = 0; s < n; s++) {
-        const uint8_t pen = reverse ? vis[last - s] : vis[s];
-        const uint32_t r = rep[s];
-        if (r) { buf[x] = pal565[pen]; x += r; }
-        else if (pen) { buf[x] = pal565[pen]; }
-    }
+	uint32_t x = x0;
+	for (uint32_t s = 0; s < n; s++) {
+		const uint8_t pen = reverse ? vis[last - s] : vis[s];
+		const uint32_t r = rep[s];
+		if (r) {
+			buf[x] = pal565[pen];
+			x += r;
+		} else if (pen) {
+			buf[x] = pal565[pen];
+		}
+	}
 
-    for (uint32_t i = 0;  i < x0;              i++) buf[i] = 0;
-    for (uint32_t i = x1; i < HAL_VIDEO_WIDTH; i++) buf[i] = 0;
+	for (uint32_t i = 0; i < x0; i++) buf[i] = 0;
+	for (uint32_t i = x1; i < HAL_VIDEO_WIDTH; i++) buf[i] = 0;
 }
 
-BTIME_VRAMFUNC static void emit_tate_row(uint16_t *buf, bool reverse) {
-    const uint8_t *vis = &pen_row[BTIME_FIRST_VISIBLE_LINE]; // raw x 8..247
+BTIME_VRAMFUNC static void emit_tate_row(uint16_t* buf, bool reverse) {
+	const uint8_t* vis = &pen_row[BTIME_FIRST_VISIBLE_LINE]; // raw x 8..247
 
-    // The `reverse` test is hoisted OUT of these loops rather than
-    // evaluated per pixel, and the pen values are used unmasked: every
-    // writer into pen_row produces 0-7 (chars, sprites) or 8-15 (the
-    // background cache, base baked in), so the values are already in range
-    // and an `& 0x0F` per pixel would be 320 wasted operations per scanline.
-    if (!av_tate.col_1to1) {
-        // Aspect-corrected: the raster's 240 columns spread over all 320
-        // canvas columns. SOURCE-driven, not destination-driven -- walking
-        // the 320 outputs and indexing back through av_tate.col[] is a
-        // dependent load pair per pixel and measured 2.3ms a frame more
-        // than the 1:1 path, which this game cannot afford (DEVNOTES #81).
-        // Here each of the 240 raster samples is read once and written to
-        // its one or two canvas columns.
-        //
-        // The second store is what removes the branch: a sample covering
-        // one column writes one pixel too far and the next iteration
-        // overwrites it. The final overspill lands at x1, which the border
-        // clear below mops up.
-        // WIDE-STORE, two canvas pixels per 32-bit store -- the same trick
-        // the 1:1 path below has always used, now available to the
-        // upsampled path because 240->320 is "every 3rd source pixel
-        // doubled" and so lands 3 source pixels onto exactly 2 words. The
-        // per-pixel scalar version this replaces is what made the aspect
-        // correction cost 1,712us a frame and put this game over its frame
-        // budget (DEVNOTES #88/#89).
-        //
-        // The paletted form matters: passing pen indices and the palette
-        // keeps the lookup inside the emit's own loop. Converting pen_row
-        // to a uint16 row first, so a plain av_emit_row_wide() could be
-        // used, would add a whole extra pass over the raster and cost more
-        // than the wide store saves.
-        if (!reverse) av_emit_row_wide_pal(buf, vis, pal565, &av_tate);
-        else          av_emit_row_wide_pal_rev(buf, vis, pal565, &av_tate);
+	// The `reverse` test is hoisted OUT of these loops rather than
+	// evaluated per pixel, and the pen values are used unmasked: every
+	// writer into pen_row produces 0-7 (chars, sprites) or 8-15 (the
+	// background cache, base baked in), so the values are already in range
+	// and an `& 0x0F` per pixel would be 320 wasted operations per scanline.
+	if (!av_tate.col_1to1) {
+		// Aspect-corrected: the raster's 240 columns spread over all 320
+		// canvas columns. SOURCE-driven, not destination-driven -- walking
+		// the 320 outputs and indexing back through av_tate.col[] is a
+		// dependent load pair per pixel and measured 2.3ms a frame more
+		// than the 1:1 path, which this game cannot afford (DEVNOTES #81).
+		// Here each of the 240 raster samples is read once and written to
+		// its one or two canvas columns.
+		//
+		// The second store is what removes the branch: a sample covering
+		// one column writes one pixel too far and the next iteration
+		// overwrites it. The final overspill lands at x1, which the border
+		// clear below mops up.
+		// WIDE-STORE, two canvas pixels per 32-bit store -- the same trick
+		// the 1:1 path below has always used, now available to the
+		// upsampled path because 240->320 is "every 3rd source pixel
+		// doubled" and so lands 3 source pixels onto exactly 2 words. The
+		// per-pixel scalar version this replaces is what made the aspect
+		// correction cost 1,712us a frame and put this game over its frame
+		// budget (DEVNOTES #88/#89).
+		//
+		// The paletted form matters: passing pen indices and the palette
+		// keeps the lookup inside the emit's own loop. Converting pen_row
+		// to a uint16 row first, so a plain av_emit_row_wide() could be
+		// used, would add a whole extra pass over the raster and cost more
+		// than the wide store saves.
+		if (!reverse) av_emit_row_wide_pal(buf, vis, pal565, &av_tate);
+		else av_emit_row_wide_pal_rev(buf, vis, pal565, &av_tate);
 
-        for (uint32_t i = 0; i < av_tate.x0; i++) buf[i] = 0;
-        for (uint32_t i = av_tate.x1; i < HAL_VIDEO_WIDTH; i++) buf[i] = 0;
-        return;
-    }
+		for (uint32_t i = 0; i < av_tate.x0; i++) buf[i] = 0;
+		for (uint32_t i = av_tate.x1; i < HAL_VIDEO_WIDTH; i++) buf[i] = 0;
+		return;
+	}
 
-    for (uint32_t col = 0; col < av_tate.x0; col++) buf[col] = 0; // left bar
-    uint16_t *out = buf + av_tate.x0;
-    if (!reverse) {
-        // Two pixels per 32-bit store. av_tate.x0 is 40 here and the buffer
-        // is 16-bit, so `out` is 4-byte aligned and this is safe; it halves
-        // the store count into the DVI scanline buffer, which matters more
-        // than it looks because Core 1's DVI DMA is hammering the same
-        // SRAM. Unrolled by 4 pixels (240 divides exactly) to cut loop
-        // overhead as well. Only valid while the column map is an identity
-        // shift, which is what the branch above tests.
-        uint32_t *out32 = (uint32_t *)out;
-        for (uint32_t i = 0; i < BTIME_GAME_WIDTH / 4u; i++) {
-            const uint32_t c = i * 4u;
-            out32[i * 2u + 0] = (uint32_t)pal565[vis[c + 0]] |
-                                ((uint32_t)pal565[vis[c + 1]] << 16);
-            out32[i * 2u + 1] = (uint32_t)pal565[vis[c + 2]] |
-                                ((uint32_t)pal565[vis[c + 3]] << 16);
-        }
-    } else {
-        // The SAME two-pixels-per-32-bit-store trick as the forward path.
-        // It used to be a plain per-pixel loop, which made rotation 3 cost
-        // ~600us a frame more than rotation 1 for identical output -- and on
-        // this game's ~1.1ms of headroom that was the difference between
-        // clean and red lines during the busy attract scenes (DEVNOTES #81).
-        // A reversed read is still a sequential read; there was never a
-        // reason for the slow path.
-        uint32_t *out32 = (uint32_t *)out;
-        const uint8_t *rev = vis + BTIME_GAME_WIDTH - 1u;
-        for (uint32_t i = 0; i < BTIME_GAME_WIDTH / 4u; i++) {
-            const int c = (int)(i * 4u);
-            out32[i * 2u + 0] = (uint32_t)pal565[rev[-c]] |
-                                ((uint32_t)pal565[rev[-(c + 1)]] << 16);
-            out32[i * 2u + 1] = (uint32_t)pal565[rev[-(c + 2)]] |
-                                ((uint32_t)pal565[rev[-(c + 3)]] << 16);
-        }
-    }
-    for (uint32_t col = av_tate.x1; col < HAL_VIDEO_WIDTH; col++)
-        buf[col] = 0; // right bar
+	for (uint32_t col = 0; col < av_tate.x0; col++) buf[col] = 0; // left bar
+	uint16_t* out = buf + av_tate.x0;
+	if (!reverse) {
+		// Two pixels per 32-bit store. av_tate.x0 is 40 here and the buffer
+		// is 16-bit, so `out` is 4-byte aligned and this is safe; it halves
+		// the store count into the DVI scanline buffer, which matters more
+		// than it looks because Core 1's DVI DMA is hammering the same
+		// SRAM. Unrolled by 4 pixels (240 divides exactly) to cut loop
+		// overhead as well. Only valid while the column map is an identity
+		// shift, which is what the branch above tests.
+		uint32_t* out32 = (uint32_t*)out;
+		for (uint32_t i = 0; i < BTIME_GAME_WIDTH / 4u; i++) {
+			const uint32_t c = i * 4u;
+			out32[i * 2u + 0] = (uint32_t)pal565[vis[c + 0]] | ((uint32_t)pal565[vis[c + 1]] << 16);
+			out32[i * 2u + 1] = (uint32_t)pal565[vis[c + 2]] | ((uint32_t)pal565[vis[c + 3]] << 16);
+		}
+	} else {
+		// The SAME two-pixels-per-32-bit-store trick as the forward path.
+		// It used to be a plain per-pixel loop, which made rotation 3 cost
+		// ~600us a frame more than rotation 1 for identical output -- and on
+		// this game's ~1.1ms of headroom that was the difference between
+		// clean and red lines during the busy attract scenes (DEVNOTES #81).
+		// A reversed read is still a sequential read; there was never a
+		// reason for the slow path.
+		uint32_t* out32 = (uint32_t*)out;
+		const uint8_t* rev = vis + BTIME_GAME_WIDTH - 1u;
+		for (uint32_t i = 0; i < BTIME_GAME_WIDTH / 4u; i++) {
+			const int c = (int)(i * 4u);
+			out32[i * 2u + 0] = (uint32_t)pal565[rev[-c]] | ((uint32_t)pal565[rev[-(c + 1)]] << 16);
+			out32[i * 2u + 1] = (uint32_t)pal565[rev[-(c + 2)]] | ((uint32_t)pal565[rev[-(c + 3)]] << 16);
+		}
+	}
+	for (uint32_t col = av_tate.x1; col < HAL_VIDEO_WIDTH; col++) buf[col] = 0; // right bar
 }
 
-BTIME_VRAMFUNC void btime_video_render_scanline(const btime_system *s, uint32_t dvi_y,
-                                 uint16_t *buf) {
-    const bool mir = s->mirror_x;
+BTIME_VRAMFUNC void btime_video_render_scanline(const btime_system* s, uint32_t dvi_y, uint16_t* buf) {
+	const bool mir = s->mirror_x;
 
-    switch (s->rotation) {
+	switch (s->rotation) {
 
-    case 0: {
-        // Landscape: this scanline IS a raster column. av_yoko.row picks
-        // which one -- 1:1 here, since this game's long axis is 240 and so
-        // are the canvas rows, the only game in the project where that
-        // holds -- and av_yoko.col maps canvas columns onto the short axis.
-        //
-        // The `(W-1) - dy` reversal is NOT cosmetic: a 90-degree rotation
-        // must reverse exactly one axis relative to tate (case 1, which
-        // does not), or the result is a mirror image (DEVNOTES #21).
-        render_native_column(s, BTIME_FIRST_VISIBLE_LINE +
-                                (uint32_t)(BTIME_GAME_WIDTH - 1) - av_yoko.row[dvi_y]);
-        emit_yoko_col(buf, mir);
-        break;
-    }
+		case 0: {
+			// Landscape: this scanline IS a raster column. av_yoko.row picks
+			// which one -- 1:1 here, since this game's long axis is 240 and so
+			// are the canvas rows, the only game in the project where that
+			// holds -- and av_yoko.col maps canvas columns onto the short axis.
+			//
+			// The `(W-1) - dy` reversal is NOT cosmetic: a 90-degree rotation
+			// must reverse exactly one axis relative to tate (case 1, which
+			// does not), or the result is a mirror image (DEVNOTES #21).
+			render_native_column(s, BTIME_FIRST_VISIBLE_LINE + (uint32_t)(BTIME_GAME_WIDTH - 1) - av_yoko.row[dvi_y]);
+			emit_yoko_col(buf, mir);
+			break;
+		}
 
-    case 1: {
-        // 90 deg CCW (tate, the default). Burger Time's raster is 240 rows
-        // against 240 canvas rows, so av_tate.row is 1:1 here with no
-        // letterbox -- the only game in the project where that is true.
-        if (dvi_y < av_tate.y0 || dvi_y >= av_tate.y1) {
-            memset(buf, 0, HAL_VIDEO_WIDTH * sizeof(uint16_t));
-            return;
-        }
-        uint32_t row = av_tate.row[dvi_y];
-        if (mir) row = (uint32_t)(BTIME_GAME_HEIGHT - 1) - row;
-        render_native_row(s, BTIME_FIRST_VISIBLE_LINE + row);
-        emit_tate_row(buf, false);
-        break;
-    }
+		case 1: {
+			// 90 deg CCW (tate, the default). Burger Time's raster is 240 rows
+			// against 240 canvas rows, so av_tate.row is 1:1 here with no
+			// letterbox -- the only game in the project where that is true.
+			if (dvi_y < av_tate.y0 || dvi_y >= av_tate.y1) {
+				memset(buf, 0, HAL_VIDEO_WIDTH * sizeof(uint16_t));
+				return;
+			}
+			uint32_t row = av_tate.row[dvi_y];
+			if (mir) row = (uint32_t)(BTIME_GAME_HEIGHT - 1) - row;
+			render_native_row(s, BTIME_FIRST_VISIBLE_LINE + row);
+			emit_tate_row(buf, false);
+			break;
+		}
 
-    case 2: {
-        // 180 deg: case 0 with BOTH axes reversed relative to it, so the
-        // column index is deliberately the *un*-reversed raw value and the
-        // emit direction flips.
-        render_native_column(s, BTIME_FIRST_VISIBLE_LINE + av_yoko.row[dvi_y]);
-        emit_yoko_col(buf, !mir);
-        break;
-    }
+		case 2: {
+			// 180 deg: case 0 with BOTH axes reversed relative to it, so the
+			// column index is deliberately the *un*-reversed raw value and the
+			// emit direction flips.
+			render_native_column(s, BTIME_FIRST_VISIBLE_LINE + av_yoko.row[dvi_y]);
+			emit_yoko_col(buf, !mir);
+			break;
+		}
 
-    case 3: {
-        // 90 deg CW: the other tate, reversing both the scanline order and
-        // the within-scanline order relative to case 1.
-        if (dvi_y < av_tate.y0 || dvi_y >= av_tate.y1) {
-            memset(buf, 0, HAL_VIDEO_WIDTH * sizeof(uint16_t));
-            return;
-        }
-        const uint32_t r   = av_tate.row[dvi_y];
-        const uint32_t row = mir ? r : (uint32_t)(BTIME_GAME_HEIGHT - 1) - r;
-        render_native_row(s, BTIME_FIRST_VISIBLE_LINE + row);
-        emit_tate_row(buf, true);
-        break;
-    }
+		case 3: {
+			// 90 deg CW: the other tate, reversing both the scanline order and
+			// the within-scanline order relative to case 1.
+			if (dvi_y < av_tate.y0 || dvi_y >= av_tate.y1) {
+				memset(buf, 0, HAL_VIDEO_WIDTH * sizeof(uint16_t));
+				return;
+			}
+			const uint32_t r = av_tate.row[dvi_y];
+			const uint32_t row = mir ? r : (uint32_t)(BTIME_GAME_HEIGHT - 1) - r;
+			render_native_row(s, BTIME_FIRST_VISIBLE_LINE + row);
+			emit_tate_row(buf, true);
+			break;
+		}
 
-    default: break;
-    }
+		default: break;
+	}
 }
 
 void btime_draw_error_frame(uint16_t color) {
-    for (uint32_t i = 0; i < HAL_VIDEO_HEIGHT; i++) {
-        uint16_t *buf = hal_video_acquire_scanline();
-        for (uint32_t x = 0; x < HAL_VIDEO_WIDTH; x++) buf[x] = color;
-        hal_video_submit_scanline(buf);
-    }
+	for (uint32_t i = 0; i < HAL_VIDEO_HEIGHT; i++) {
+		uint16_t* buf = hal_video_acquire_scanline();
+		for (uint32_t x = 0; x < HAL_VIDEO_WIDTH; x++) buf[x] = color;
+		hal_video_submit_scanline(buf);
+	}
 }

@@ -30,17 +30,17 @@ extern "C" {
 #endif
 
 bool hal_blit_init(void);
-const char *hal_blit_last_error(void);
+const char* hal_blit_last_error(void);
 
 // The part (sx, sy, sw, sh) of an RGB565 picture `src_w` x `src_h` pixels
 // (stride src_w) onto the landscape rectangle (dx, dy, dw, dh) of `dst`,
 // scaled to fit (nearest neighbour, in steps of 1/16) and rotated to the
 // panel. Blocks until done.
-bool hal_blit_rgb565(const uint16_t *src, uint16_t src_w, uint16_t src_h, uint16_t sx, uint16_t sy, uint16_t sw,
-                     uint16_t sh, uint16_t *dst, uint16_t dx, uint16_t dy, uint16_t dw, uint16_t dh);
+bool hal_blit_rgb565(const uint16_t* src, uint16_t src_w, uint16_t src_h, uint16_t sx, uint16_t sy, uint16_t sw,
+                     uint16_t sh, uint16_t* dst, uint16_t dx, uint16_t dy, uint16_t dw, uint16_t dh);
 
 // The landscape rectangle (x, y, w, h) of `dst` filled with one RGB565 color.
-bool hal_blit_fill(uint16_t *dst, uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t color);
+bool hal_blit_fill(uint16_t* dst, uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t color);
 
 #ifdef __cplusplus
 }

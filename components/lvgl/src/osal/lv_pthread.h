@@ -28,17 +28,17 @@ extern "C" {
  *      TYPEDEFS
  **********************/
 typedef struct {
-    pthread_t thread;
-    void (*callback)(void *);
-    void * user_data;
+	pthread_t thread;
+	void (*callback)(void*);
+	void* user_data;
 } lv_thread_t;
 
 typedef pthread_mutex_t lv_mutex_t;
 
 typedef struct {
-    pthread_mutex_t mutex;
-    pthread_cond_t cond;
-    bool v;
+	pthread_mutex_t mutex;
+	pthread_cond_t cond;
+	bool v;
 } lv_thread_sync_t;
 
 /**********************

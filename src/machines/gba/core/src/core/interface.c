@@ -11,47 +11,41 @@
 DEFINE_VECTOR(mCoreCallbacksList, struct mCoreCallbacks);
 
 static void _rtcGenericSample(struct mRTCSource* source) {
-	struct mRTCGenericSource* rtc = (struct mRTCGenericSource*) source;
+	struct mRTCGenericSource* rtc = (struct mRTCGenericSource*)source;
 	switch (rtc->override) {
-	default:
-		if (rtc->custom->sample) {
-			return rtc->custom->sample(rtc->custom);
-		}
-		break;
-	case RTC_NO_OVERRIDE:
-	case RTC_FIXED:
-	case RTC_FAKE_EPOCH:
-	case RTC_WALLCLOCK_OFFSET:
-		break;
+		default:
+			if (rtc->custom->sample) {
+				return rtc->custom->sample(rtc->custom);
+			}
+			break;
+		case RTC_NO_OVERRIDE:
+		case RTC_FIXED:
+		case RTC_FAKE_EPOCH:
+		case RTC_WALLCLOCK_OFFSET: break;
 	}
 }
 
 static time_t _rtcGenericCallback(struct mRTCSource* source) {
-	struct mRTCGenericSource* rtc = (struct mRTCGenericSource*) source;
+	struct mRTCGenericSource* rtc = (struct mRTCGenericSource*)source;
 	switch (rtc->override) {
-	default:
-		if (rtc->custom->unixTime) {
-			return rtc->custom->unixTime(rtc->custom);
-		}
-		// Fall through
-	case RTC_NO_OVERRIDE:
-		return time(0);
-	case RTC_FIXED:
-		return rtc->value / 1000LL;
-	case RTC_FAKE_EPOCH:
-		return (rtc->value + rtc->p->frameCounter(rtc->p) * (rtc->p->frameCycles(rtc->p) * 1000LL) / rtc->p->frequency(rtc->p)) / 1000LL;
-	case RTC_WALLCLOCK_OFFSET:
-		return time(0) + rtc->value / 1000LL;
+		default:
+			if (rtc->custom->unixTime) {
+				return rtc->custom->unixTime(rtc->custom);
+			}
+			// Fall through
+		case RTC_NO_OVERRIDE: return time(0);
+		case RTC_FIXED: return rtc->value / 1000LL;
+		case RTC_FAKE_EPOCH:
+			return (rtc->value +
+			        rtc->p->frameCounter(rtc->p) * (rtc->p->frameCycles(rtc->p) * 1000LL) / rtc->p->frequency(rtc->p)) /
+			       1000LL;
+		case RTC_WALLCLOCK_OFFSET: return time(0) + rtc->value / 1000LL;
 	}
 }
 
 static void _rtcGenericSerialize(struct mRTCSource* source, struct mStateExtdataItem* item) {
-	struct mRTCGenericSource* rtc = (struct mRTCGenericSource*) source;
-	struct mRTCGenericState state = {
-		.type = rtc->override,
-		.padding = 0,
-		.value = rtc->value
-	};
+	struct mRTCGenericSource* rtc = (struct mRTCGenericSource*)source;
+	struct mRTCGenericState state = {.type = rtc->override, .padding = 0, .value = rtc->value};
 	void* data;
 	if (rtc->override >= RTC_CUSTOM_START && rtc->custom->serialize) {
 		rtc->custom->serialize(rtc->custom, item);
@@ -73,9 +67,9 @@ static void _rtcGenericSerialize(struct mRTCSource* source, struct mStateExtdata
 }
 
 static bool _rtcGenericDeserialize(struct mRTCSource* source, const struct mStateExtdataItem* item) {
-	struct mRTCGenericSource* rtc = (struct mRTCGenericSource*) source;
+	struct mRTCGenericSource* rtc = (struct mRTCGenericSource*)source;
 	struct mRTCGenericState* state = item->data;
-	if (!state || item->size < (ssize_t) sizeof(*state)) {
+	if (!state || item->size < (ssize_t)sizeof(*state)) {
 		return false;
 	}
 	if (state->type >= RTC_CUSTOM_START) {
@@ -85,11 +79,7 @@ static bool _rtcGenericDeserialize(struct mRTCSource* source, const struct mStat
 		if (rtc->custom->deserialize) {
 			uint8_t* oldData = item->data;
 			oldData += sizeof(*state);
-			struct mStateExtdataItem fakeItem = {
-				.size = item->size - sizeof(*state),
-				.data = oldData,
-				.clean = NULL
-			};
+			struct mStateExtdataItem fakeItem = {.size = item->size - sizeof(*state), .data = oldData, .clean = NULL};
 			if (!rtc->custom->deserialize(rtc->custom, &fakeItem)) {
 				return false;
 			}
@@ -111,14 +101,14 @@ void mRTCGenericSourceInit(struct mRTCGenericSource* rtc, struct mCore* core) {
 }
 
 static void _mRumbleIntegratorReset(struct mRumble* rumble, bool enable) {
-	struct mRumbleIntegrator* integrator = (struct mRumbleIntegrator*) rumble;
+	struct mRumbleIntegrator* integrator = (struct mRumbleIntegrator*)rumble;
 	integrator->state = enable;
 	integrator->timeOn = 0;
 	integrator->totalTime = 0;
 }
 
 static void _mRumbleIntegratorSetRumble(struct mRumble* rumble, bool enable, uint32_t sinceLast) {
-	struct mRumbleIntegrator* integrator = (struct mRumbleIntegrator*) rumble;
+	struct mRumbleIntegrator* integrator = (struct mRumbleIntegrator*)rumble;
 
 	if (integrator->state) {
 		integrator->timeOn += sinceLast;
@@ -132,11 +122,11 @@ static void _mRumbleIntegratorIntegrate(struct mRumble* rumble, uint32_t period)
 		return;
 	}
 
-	struct mRumbleIntegrator* integrator = (struct mRumbleIntegrator*) rumble;
+	struct mRumbleIntegrator* integrator = (struct mRumbleIntegrator*)rumble;
 	if (integrator->state) {
 		integrator->timeOn += period - integrator->totalTime;
 	}
-	integrator->setRumble(integrator, fminf(integrator->timeOn / (float) period, 1.0f));
+	integrator->setRumble(integrator, fminf(integrator->timeOn / (float)period, 1.0f));
 
 	integrator->totalTime = 0;
 	integrator->timeOn = 0;

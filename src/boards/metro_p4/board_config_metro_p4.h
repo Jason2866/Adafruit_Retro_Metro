@@ -27,12 +27,12 @@
 
 // ---- DSI connector -------------------------------------------------------
 // The 22-pin DSI connector carries two data lanes.
-#define METRO_P4_DSI_RESET     20
-#define METRO_P4_DSI_LANES     2
+#define METRO_P4_DSI_RESET 20
+#define METRO_P4_DSI_LANES 2
 
 // Power for the MIPI D-PHY: the P4's on-chip LDO_VO3 at 2.5 V, as in
 // Espressif's reference design. Confirmed on hardware (DEVNOTES #7).
-#define METRO_P4_DSI_PHY_LDO_CHAN       3
+#define METRO_P4_DSI_PHY_LDO_CHAN 3
 #define METRO_P4_DSI_PHY_LDO_VOLTAGE_MV 2500
 
 // ---- microSD (4-bit SDMMC, slot 0, GPIO39-44) ----------------------------
@@ -46,25 +46,25 @@
 // The board has no fixed audio pins; the P4 GPIO matrix can route I2S to any
 // GPIO. Chosen to leave D0/D1 (header UART) free and keep D13 (LED) last.
 #define METRO_P4_I2S_BCLK 2  // D2
-#define METRO_P4_I2S_LRC  3  // D3
-#define METRO_P4_I2S_DIN  4  // D4
+#define METRO_P4_I2S_LRC 3  // D3
+#define METRO_P4_I2S_DIN 4  // D4
 
 // ---- ESP32-C6 co-processor: -----------
 // SPI over the traces wired for SDIO (P4 GPIO -> C6 IO, from the schematic):
-#define METRO_P4_C6_SCK    34  // SDIO CLK -> C6 IO19 (a P4 strapping pin; the C6 only reads it)
-#define METRO_P4_C6_MOSI   36  // SDIO CMD -> C6 IO18 (a P4 strapping pin; the C6 only reads it)
-#define METRO_P4_C6_MISO   31  // SDIO D0  <- C6 IO20
-#define METRO_P4_C6_READY  30  // SDIO D1  <- C6 IO21: low when it can take a command
-#define METRO_P4_C6_CS     28  // SDIO D3  -> C6 IO23: held low at reset for Bluetooth
+#define METRO_P4_C6_SCK 34  // SDIO CLK -> C6 IO19 (a P4 strapping pin; the C6 only reads it)
+#define METRO_P4_C6_MOSI 36  // SDIO CMD -> C6 IO18 (a P4 strapping pin; the C6 only reads it)
+#define METRO_P4_C6_MISO 31  // SDIO D0  <- C6 IO20
+#define METRO_P4_C6_READY 30  // SDIO D1  <- C6 IO21: low when it can take a command
+#define METRO_P4_C6_CS 28  // SDIO D3  -> C6 IO23: held low at reset for Bluetooth
 #define METRO_P4_C6_ENABLE 47  // C6 EN (10K pull-up): low resets it
-#define METRO_P4_C6_BOOT   46  // C6 IO9 (10K pull-up): low at reset for its ROM loader
+#define METRO_P4_C6_BOOT 46  // C6 IO9 (10K pull-up): low at reset for its ROM loader
 
 // ---- USB host (USB-A, high-speed OTG) ------------------------------------
 #define METRO_P4_USB_HOST_POWER 14  // software-controlled VBUS for the USB-A port
 
 // ---- Misc ----------------------------------------------------------------
 #define METRO_P4_NEOPIXEL 23
-#define METRO_P4_LED      13
+#define METRO_P4_LED 13
 #define METRO_P4_BOOT_BTN 35
 
 #endif  // BOARD_CONFIG_METRO_P4_H

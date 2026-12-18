@@ -31,7 +31,7 @@ extern "C" {
  * GLOBAL PROTOTYPES
  **********************/
 
-lv_indev_t * lv_wayland_pointer_axis_create(void);
+lv_indev_t* lv_wayland_pointer_axis_create(void);
 
 /**
  * Obtains the input device of the encoder
@@ -39,7 +39,7 @@ lv_indev_t * lv_wayland_pointer_axis_create(void);
  * @param display Reference to the LVGL display associated to the window
  * @return The input device
  */
-lv_indev_t * lv_wayland_get_pointeraxis(lv_display_t * display);
+lv_indev_t* lv_wayland_get_pointeraxis(lv_display_t* display);
 
 /**********************
  *      MACROS

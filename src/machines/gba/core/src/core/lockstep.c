@@ -25,12 +25,12 @@ void mLockstepDeinit(struct mLockstep* lockstep) {
 
 #ifndef DISABLE_THREADING
 static void mLockstepThreadUserSleep(struct mLockstepUser* user) {
-	struct mLockstepThreadUser* lockstep = (struct mLockstepThreadUser*) user;
+	struct mLockstepThreadUser* lockstep = (struct mLockstepThreadUser*)user;
 	mCoreThreadWaitFromThread(lockstep->thread);
 }
 
 static void mLockstepThreadUserWake(struct mLockstepUser* user) {
-	struct mLockstepThreadUser* lockstep = (struct mLockstepThreadUser*) user;
+	struct mLockstepThreadUser* lockstep = (struct mLockstepThreadUser*)user;
 	mCoreThreadStopWaiting(lockstep->thread);
 }
 

@@ -38,14 +38,12 @@
 #define FC 0x10
 #define FL 0x0F /* low unused portion of flags */
 
-typedef union
-{
+typedef union {
 	uint8_t b[2];
 	uint16_t w;
 } gb_cpu_reg_t;
 
-typedef struct
-{
+typedef struct {
 	gb_cpu_reg_t pc, sp, bc, de, hl, af;
 	unsigned timer, div;
 	unsigned ime, ima;
@@ -54,8 +52,8 @@ typedef struct
 	unsigned disassemble;
 } gb_cpu_t;
 
-gb_cpu_t *gb_cpu_init(void);
+gb_cpu_t* gb_cpu_init(void);
 void gb_cpu_reset(bool hard);
-int  gb_cpu_emulate(int cycles);
+int gb_cpu_emulate(int cycles);
 void gb_cpu_burn(int cycles);
 void gb_cpu_disassemble(unsigned a, int c);

@@ -24,82 +24,70 @@
 
 #include "../nes/nes.h"
 
-static struct
-{
-    uint16 enabled;
-    uint16 counter;
+static struct {
+	uint16 enabled;
+	uint16 counter;
 } irq;
 
 
-static void map_irq_reset(void)
-{
-    /* Turn off IRQs */
-    irq.enabled = false;
-    irq.counter = 0x0000;
+static void map_irq_reset(void) {
+	/* Turn off IRQs */
+	irq.enabled = false;
+	irq.counter = 0x0000;
 }
 
-static void map_hblank(nes_t *nes)
-{
-    /* Increment the counter if it is enabled and check for strike */
-    if (irq.enabled)
-    {
-        irq.counter += nes->cycles_per_scanline;
+static void map_hblank(nes_t* nes) {
+	/* Increment the counter if it is enabled and check for strike */
+	if (irq.enabled) {
+		irq.counter += nes->cycles_per_scanline;
 
-        /* IRQ is triggered after 24576 M2 cycles */
-        if (irq.counter >= 0x6000)
-        {
-            nes6502_irq();
-            map_irq_reset();
-        }
-    }
+		/* IRQ is triggered after 24576 M2 cycles */
+		if (irq.counter >= 0x6000) {
+			nes6502_irq();
+			map_irq_reset();
+		}
+	}
 }
 
-static void map_write(uint32 address, uint8 value)
-{
-    switch (address & 0x03)
-    {
-        /* Register 0: Select ROM page at $6000-$7FFF */
-        case 0x00:
-            mmc_bankrom(8, 0x6000, value & 0x0F);
-            break;
+static void map_write(uint32 address, uint8 value) {
+	switch (address & 0x03) {
+		/* Register 0: Select ROM page at $6000-$7FFF */
+		case 0x00: mmc_bankrom(8, 0x6000, value & 0x0F); break;
 
-        /* Register 1: mirroring */
-        case 0x01:
-            if (value & 0x08) ppu_setmirroring(PPU_MIRROR_HORI);
-            else              ppu_setmirroring(PPU_MIRROR_VERT);
-            break;
+		/* Register 1: mirroring */
+		case 0x01:
+			if (value & 0x08) ppu_setmirroring(PPU_MIRROR_HORI);
+			else ppu_setmirroring(PPU_MIRROR_VERT);
+			break;
 
-        /* Register 2: IRQ */
-        case 0x02:
-            if (value & 0x02) irq.enabled = true;
-            else              map_irq_reset();
-            break;
+		/* Register 2: IRQ */
+		case 0x02:
+			if (value & 0x02) irq.enabled = true;
+			else map_irq_reset();
+			break;
 
-        /* Register 3: unused */
-        default:
-            break;
-    }
+		/* Register 3: unused */
+		default: break;
+	}
 }
 
-static void map_init(rom_t *cart)
-{
-    mmc_bankrom(8, 0x8000, 0x0C);
-    mmc_bankrom(8, 0xA000, 0x0D);
-    mmc_bankrom(8, 0xC000, 0x0E);
-    mmc_bankrom(8, 0xE000, 0x0F);
-    map_irq_reset();
+static void map_init(rom_t* cart) {
+	mmc_bankrom(8, 0x8000, 0x0C);
+	mmc_bankrom(8, 0xA000, 0x0D);
+	mmc_bankrom(8, 0xC000, 0x0E);
+	mmc_bankrom(8, 0xE000, 0x0F);
+	map_irq_reset();
 }
 
 
-mapintf_t map42_intf =
-{
-    .number     = 42,
-    .name       = "Baby Mario (bootleg)",
-    .init       = map_init,
-    .vblank     = NULL,
-    .hblank     = map_hblank,
-    .get_state  = NULL,
-    .set_state  = NULL,
-    .mem_read   = {},
-    .mem_write  = {{0xE000, 0xFFFF, map_write}},
+mapintf_t map42_intf = {
+	.number = 42,
+	.name = "Baby Mario (bootleg)",
+	.init = map_init,
+	.vblank = NULL,
+	.hblank = map_hblank,
+	.get_state = NULL,
+	.set_state = NULL,
+	.mem_read = {},
+	.mem_write = {{0xE000, 0xFFFF, map_write}},
 };

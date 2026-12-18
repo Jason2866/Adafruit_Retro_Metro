@@ -20,9 +20,9 @@
 extern "C" {
 #endif
 
-void *port_alloc_sram(size_t bytes);
-void *port_alloc_psram(size_t bytes);
-void  port_alloc_free(void *p);
+void* port_alloc_sram(size_t bytes);
+void* port_alloc_psram(size_t bytes);
+void port_alloc_free(void* p);
 
 #ifdef __cplusplus
 }

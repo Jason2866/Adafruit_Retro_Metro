@@ -36,10 +36,10 @@ extern "C" {
 #endif
 
 typedef struct nema_buffer_t_ {
-    int       size;                 /**< Size of buffer */
-    int       fd;                   /**< File Descriptor of buffer */
-    void     *base_virt;            /**< Virtual address of buffer */
-    uintptr_t base_phys;            /**< Physical address of buffer */
+	int size;                 /**< Size of buffer */
+	int fd;                   /**< File Descriptor of buffer */
+	void* base_virt;            /**< Virtual address of buffer */
+	uintptr_t base_phys;            /**< Physical address of buffer */
 } nema_buffer_t;
 
 /** \brief Initialize system. Implementor defined. Called in nema_init()
@@ -118,7 +118,7 @@ nema_buffer_t nema_buffer_create_pool(int pool, int size);
  * \return Virtual pointer of the buffer (same as in bo->base_virt)
  *
  */
-void *nema_buffer_map(nema_buffer_t *bo);
+void* nema_buffer_map(nema_buffer_t* bo);
 
 /** \brief Unmaps buffer
  *
@@ -126,7 +126,7 @@ void *nema_buffer_map(nema_buffer_t *bo);
  * \return void
  *
  */
-void nema_buffer_unmap(nema_buffer_t *bo);
+void nema_buffer_unmap(nema_buffer_t* bo);
 
 /** \brief Destroy/deallocate buffer
  *
@@ -134,7 +134,7 @@ void nema_buffer_unmap(nema_buffer_t *bo);
  * \return void
  *
  */
-void nema_buffer_destroy(nema_buffer_t *bo);
+void nema_buffer_destroy(nema_buffer_t* bo);
 
 /** \brief Get physical (GPU) base address of a given buffer
  *
@@ -142,7 +142,7 @@ void nema_buffer_destroy(nema_buffer_t *bo);
  * \return Physical base address of a given buffer
  *
  */
-uintptr_t nema_buffer_phys(nema_buffer_t *bo);
+uintptr_t nema_buffer_phys(nema_buffer_t* bo);
 
 /** \brief Write-back buffer from cache to main memory
  *
@@ -150,7 +150,7 @@ uintptr_t nema_buffer_phys(nema_buffer_t *bo);
  * \return void
  *
  */
-void nema_buffer_flush(nema_buffer_t * bo);
+void nema_buffer_flush(nema_buffer_t* bo);
 
 /** \brief Allocate memory for CPU to use (typically, standard malloc() is called)
  *
@@ -159,7 +159,7 @@ void nema_buffer_flush(nema_buffer_t * bo);
  * \see nema_host_free()
  *
  */
-void *nema_host_malloc(size_t size);
+void* nema_host_malloc(size_t size);
 
 /** \brief Free memory previously allocated with nema_host_malloc()
  *
@@ -168,13 +168,13 @@ void *nema_host_malloc(size_t size);
  * \see nema_host_malloc()
  *
  */
-void  nema_host_free(void *ptr );
+void nema_host_free(void* ptr);
 
 /** \private */
 typedef struct nema_ringbuffer_t_ {
-    nema_buffer_t bo;
-    int      offset;    //number of 32-bit entries
-    int	     last_submission_id;
+	nema_buffer_t bo;
+	int offset;    //number of 32-bit entries
+	int last_submission_id;
 } nema_ringbuffer_t;
 
 
@@ -188,12 +188,12 @@ typedef struct nema_ringbuffer_t_ {
  *
  */
 /** \private */
-int nema_rb_init(nema_ringbuffer_t *rb, int reset);
+int nema_rb_init(nema_ringbuffer_t* rb, int reset);
 
-#define MUTEX_RB     0
+#define MUTEX_RB 0
 #define MUTEX_MALLOC 1
-#define MUTEX_FLUSH  2
-#define MUTEX_MAX    2
+#define MUTEX_FLUSH 2
+#define MUTEX_MAX 2
 
 /** \brief Mutex Lock for multiple processes/threads
  *

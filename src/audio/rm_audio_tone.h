@@ -27,7 +27,7 @@ extern "C" {
 
 // Frame `frame`'s samples at `rate` Hz into `out` (at most `cap`). Returns
 // how many: 533 or 534 at 32 kHz, 0 once the chime is over.
-uint32_t rm_audio_test_tone_frame(uint32_t frame, uint32_t rate, int16_t *out, uint32_t cap);
+uint32_t rm_audio_test_tone_frame(uint32_t frame, uint32_t rate, int16_t* out, uint32_t cap);
 
 #ifdef __cplusplus
 }

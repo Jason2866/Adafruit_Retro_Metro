@@ -5,21 +5,21 @@
 
 #if defined(_MSC_VER)
 
-#define FORCE_INLINE	__forceinline
+#define FORCE_INLINE __forceinline
 
 #include <stdlib.h>
 
-#define ROTL32(x,y)	_rotl(x,y)
+#define ROTL32(x, y) _rotl(x, y)
 
 #else
 
-#define	FORCE_INLINE inline __attribute__((always_inline))
+#define FORCE_INLINE inline __attribute__((always_inline))
 
 static inline uint32_t rotl32(uint32_t x, int8_t r) {
 	return (x << r) | (x >> (32 - r));
 }
 
-#define	ROTL32(x, y) rotl32(x, y)
+#define ROTL32(x, y) rotl32(x, y)
 
 #endif
 
@@ -29,8 +29,8 @@ static inline uint32_t rotl32(uint32_t x, int8_t r) {
 
 static FORCE_INLINE uint32_t getblock32(const uint32_t* p, ssize_t i) {
 	uint32_t ret;
-	if (((uintptr_t) p) & 3) {
-		const uint8_t* bp = (const uint8_t*) &p[i];
+	if (((uintptr_t)p) & 3) {
+		const uint8_t* bp = (const uint8_t*)&p[i];
 		ret = bp[0];
 		ret |= bp[1] << 8;
 		ret |= bp[2] << 16;
@@ -57,7 +57,7 @@ static FORCE_INLINE uint32_t fmix32(uint32_t h) {
 //-----------------------------------------------------------------------------
 
 uint32_t hash32(const void* key, size_t len, uint32_t seed) {
-	const uint8_t* data = (const uint8_t*) key;
+	const uint8_t* data = (const uint8_t*)key;
 	const int nblocks = len / 4;
 
 	uint32_t h1 = seed;
@@ -90,19 +90,19 @@ uint32_t hash32(const void* key, size_t len, uint32_t seed) {
 
 	uint32_t k1 = 0;
 
-	switch(len & 3) {
-	case 3:
-		k1 ^= tail[2] << 16;
-		// Fall through
-	case 2:
-		k1 ^= tail[1] << 8;
-		// Fall through
-	case 1:
-		k1 ^= tail[0];
-		k1 *= c1;
-		k1 = ROTL32(k1, 15);
-		k1 *= c2;
-		h1 ^= k1;
+	switch (len & 3) {
+		case 3:
+			k1 ^= tail[2] << 16;
+			// Fall through
+		case 2:
+			k1 ^= tail[1] << 8;
+			// Fall through
+		case 1:
+			k1 ^= tail[0];
+			k1 *= c1;
+			k1 = ROTL32(k1, 15);
+			k1 *= c2;
+			h1 ^= k1;
 	};
 
 	//----------

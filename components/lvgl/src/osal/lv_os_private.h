@@ -51,11 +51,11 @@ extern "C" {
  *      TYPEDEFS
  **********************/
 typedef enum {
-    LV_THREAD_PRIO_LOWEST,
-    LV_THREAD_PRIO_LOW,
-    LV_THREAD_PRIO_MID,
-    LV_THREAD_PRIO_HIGH,
-    LV_THREAD_PRIO_HIGHEST,
+	LV_THREAD_PRIO_LOWEST,
+	LV_THREAD_PRIO_LOW,
+	LV_THREAD_PRIO_MID,
+	LV_THREAD_PRIO_HIGH,
+	LV_THREAD_PRIO_HIGHEST,
 } lv_thread_prio_t;
 
 /**********************
@@ -96,86 +96,85 @@ uint32_t lv_os_get_proc_idle_percent(void);
  * @param user_data     arbitrary data, will be available in the callback @nullable
  * @return              LV_RESULT_OK: success; LV_RESULT_INVALID: failure
  */
-lv_result_t lv_thread_init(lv_thread_t * thread, const char * const name,
-                           lv_thread_prio_t prio, void (*callback)(void *), size_t stack_size,
-                           void * user_data);
+lv_result_t lv_thread_init(lv_thread_t* thread, const char* const name, lv_thread_prio_t prio, void (*callback)(void*),
+                           size_t stack_size, void* user_data);
 
 /**
  * Delete a thread
  * @param thread        the thread to delete
  * @return              LV_RESULT_OK: success; LV_RESULT_INVALID: failure
  */
-lv_result_t lv_thread_delete(lv_thread_t * thread);
+lv_result_t lv_thread_delete(lv_thread_t* thread);
 
 /**
  * Create a mutex
  * @param mutex         a variable in which the thread will be stored
  * @return              LV_RESULT_OK: success; LV_RESULT_INVALID: failure
  */
-lv_result_t lv_mutex_init(lv_mutex_t * mutex);
+lv_result_t lv_mutex_init(lv_mutex_t* mutex);
 
 /**
  * Lock a mutex
  * @param mutex         the mutex to lock
  * @return              LV_RESULT_OK: success; LV_RESULT_INVALID: failure
  */
-lv_result_t lv_mutex_lock(lv_mutex_t * mutex);
+lv_result_t lv_mutex_lock(lv_mutex_t* mutex);
 
 /**
  * Lock a mutex from interrupt
  * @param mutex         the mutex to lock
  * @return              LV_RESULT_OK: success; LV_RESULT_INVALID: failure
  */
-lv_result_t lv_mutex_lock_isr(lv_mutex_t * mutex);
+lv_result_t lv_mutex_lock_isr(lv_mutex_t* mutex);
 
 /**
  * Unlock a mutex
  * @param mutex         the mutex to unlock
  * @return              LV_RESULT_OK: success; LV_RESULT_INVALID: failure
  */
-lv_result_t lv_mutex_unlock(lv_mutex_t * mutex);
+lv_result_t lv_mutex_unlock(lv_mutex_t* mutex);
 
 /**
  * Delete a mutex
  * @param mutex         the mutex to delete
  * @return              LV_RESULT_OK: success; LV_RESULT_INVALID: failure
  */
-lv_result_t lv_mutex_delete(lv_mutex_t * mutex);
+lv_result_t lv_mutex_delete(lv_mutex_t* mutex);
 
 /**
  * Create a thread synchronization object
  * @param sync          a variable in which the sync will be stored
  * @return              LV_RESULT_OK: success; LV_RESULT_INVALID: failure
  */
-lv_result_t lv_thread_sync_init(lv_thread_sync_t * sync);
+lv_result_t lv_thread_sync_init(lv_thread_sync_t* sync);
 
 /**
  * Wait for a "signal" on a sync object
  * @param sync      a sync object
  * @return          LV_RESULT_OK: success; LV_RESULT_INVALID: failure
  */
-lv_result_t lv_thread_sync_wait(lv_thread_sync_t * sync);
+lv_result_t lv_thread_sync_wait(lv_thread_sync_t* sync);
 
 /**
  * Send a wake-up signal to a sync object
  * @param sync      a sync object
  * @return          LV_RESULT_OK: success; LV_RESULT_INVALID: failure
  */
-lv_result_t lv_thread_sync_signal(lv_thread_sync_t * sync);
+lv_result_t lv_thread_sync_signal(lv_thread_sync_t* sync);
 
 /**
  * Send a wake-up signal to a sync object from interrupt
  * @param sync      a sync object
  * @return          LV_RESULT_OK: success; LV_RESULT_INVALID: failure
  */
-lv_result_t lv_thread_sync_signal_isr(lv_thread_sync_t * sync);
+lv_result_t lv_thread_sync_signal_isr(lv_thread_sync_t* sync);
 
 /**
  * Delete a sync object
  * @param sync      a sync object to delete
  * @return          LV_RESULT_OK: success; LV_RESULT_INVALID: failure
  */
-lv_result_t lv_thread_sync_delete(lv_thread_sync_t * sync);
+lv_result_t lv_thread_sync_delete(lv_thread_sync_t* sync);
 
 #else
 
@@ -185,82 +184,70 @@ lv_result_t lv_thread_sync_delete(lv_thread_sync_t * sync);
  * optimizations and avoid the call overhead of the OS API to ensure no performance penalty.
  */
 
-static inline lv_result_t lv_thread_init(lv_thread_t * thread, const char * const name, lv_thread_prio_t prio,
-                                         void (*callback)(void *), size_t stack_size, void * user_data)
-{
-    LV_UNUSED(thread);
-    LV_UNUSED(name);
-    LV_UNUSED(callback);
-    LV_UNUSED(prio);
-    LV_UNUSED(stack_size);
-    LV_UNUSED(user_data);
-    return LV_RESULT_INVALID;
+static inline lv_result_t lv_thread_init(lv_thread_t* thread, const char* const name, lv_thread_prio_t prio,
+                                         void (*callback)(void*), size_t stack_size, void* user_data) {
+	LV_UNUSED(thread);
+	LV_UNUSED(name);
+	LV_UNUSED(callback);
+	LV_UNUSED(prio);
+	LV_UNUSED(stack_size);
+	LV_UNUSED(user_data);
+	return LV_RESULT_INVALID;
 }
 
-static inline lv_result_t lv_thread_delete(lv_thread_t * thread)
-{
-    LV_UNUSED(thread);
-    return LV_RESULT_INVALID;
+static inline lv_result_t lv_thread_delete(lv_thread_t* thread) {
+	LV_UNUSED(thread);
+	return LV_RESULT_INVALID;
 }
 
-static inline lv_result_t lv_mutex_init(lv_mutex_t * mutex)
-{
-    LV_UNUSED(mutex);
-    return LV_RESULT_OK;
+static inline lv_result_t lv_mutex_init(lv_mutex_t* mutex) {
+	LV_UNUSED(mutex);
+	return LV_RESULT_OK;
 }
 
-static inline lv_result_t lv_mutex_lock(lv_mutex_t * mutex)
-{
-    LV_UNUSED(mutex);
-    return LV_RESULT_OK;
+static inline lv_result_t lv_mutex_lock(lv_mutex_t* mutex) {
+	LV_UNUSED(mutex);
+	return LV_RESULT_OK;
 }
 
-static inline lv_result_t lv_mutex_lock_isr(lv_mutex_t * mutex)
-{
-    LV_UNUSED(mutex);
-    return LV_RESULT_OK;
+static inline lv_result_t lv_mutex_lock_isr(lv_mutex_t* mutex) {
+	LV_UNUSED(mutex);
+	return LV_RESULT_OK;
 }
 
-static inline lv_result_t lv_mutex_unlock(lv_mutex_t * mutex)
-{
-    LV_UNUSED(mutex);
-    return LV_RESULT_OK;
+static inline lv_result_t lv_mutex_unlock(lv_mutex_t* mutex) {
+	LV_UNUSED(mutex);
+	return LV_RESULT_OK;
 }
 
-static inline lv_result_t lv_mutex_delete(lv_mutex_t * mutex)
-{
-    LV_UNUSED(mutex);
-    return LV_RESULT_OK;
+static inline lv_result_t lv_mutex_delete(lv_mutex_t* mutex) {
+	LV_UNUSED(mutex);
+	return LV_RESULT_OK;
 }
 
-static inline lv_result_t lv_thread_sync_init(lv_thread_sync_t * sync)
-{
-    LV_UNUSED(sync);
-    return LV_RESULT_INVALID;
+static inline lv_result_t lv_thread_sync_init(lv_thread_sync_t* sync) {
+	LV_UNUSED(sync);
+	return LV_RESULT_INVALID;
 }
 
-static inline lv_result_t lv_thread_sync_wait(lv_thread_sync_t * sync)
-{
-    LV_UNUSED(sync);
-    return LV_RESULT_INVALID;
+static inline lv_result_t lv_thread_sync_wait(lv_thread_sync_t* sync) {
+	LV_UNUSED(sync);
+	return LV_RESULT_INVALID;
 }
 
-static inline lv_result_t lv_thread_sync_signal(lv_thread_sync_t * sync)
-{
-    LV_UNUSED(sync);
-    return LV_RESULT_INVALID;
+static inline lv_result_t lv_thread_sync_signal(lv_thread_sync_t* sync) {
+	LV_UNUSED(sync);
+	return LV_RESULT_INVALID;
 }
 
-static inline lv_result_t lv_thread_sync_signal_isr(lv_thread_sync_t * sync)
-{
-    LV_UNUSED(sync);
-    return LV_RESULT_INVALID;
+static inline lv_result_t lv_thread_sync_signal_isr(lv_thread_sync_t* sync) {
+	LV_UNUSED(sync);
+	return LV_RESULT_INVALID;
 }
 
-static inline lv_result_t lv_thread_sync_delete(lv_thread_sync_t * sync)
-{
-    LV_UNUSED(sync);
-    return LV_RESULT_INVALID;
+static inline lv_result_t lv_thread_sync_delete(lv_thread_sync_t* sync) {
+	LV_UNUSED(sync);
+	return LV_RESULT_INVALID;
 }
 
 #endif /*LV_USE_OS != LV_OS_NONE*/

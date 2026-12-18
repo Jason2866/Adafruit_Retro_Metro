@@ -42,9 +42,8 @@ extern "C" {
  * @param buf_size          size of a buffer in bytes (must be at least as large as the screen)
  * @return                  a display object initialized and registered on the LVGL runtime
  */
-lv_display_t * lv_nxp_display_elcdif_create_direct(LCDIF_Type * base, const elcdif_rgb_mode_config_t * config,
-                                                   void * frame_buffer1,
-                                                   void * frame_buffer2, size_t buf_size);
+lv_display_t* lv_nxp_display_elcdif_create_direct(LCDIF_Type* base, const elcdif_rgb_mode_config_t* config,
+                                                  void* frame_buffer1, void* frame_buffer2, size_t buf_size);
 
 
 /**
@@ -58,9 +57,8 @@ lv_display_t * lv_nxp_display_elcdif_create_direct(LCDIF_Type * base, const elcd
 * @param buf_size          size of a buffer in bytes
 * @return                  a display object initialized and registered on the LVGL runtime
 */
-lv_display_t * lv_nxp_display_elcdif_create_partial(LCDIF_Type * base, const elcdif_rgb_mode_config_t * config,
-                                                    void * frame_buffer1,
-                                                    void * frame_buffer2, size_t buf_size);
+lv_display_t* lv_nxp_display_elcdif_create_partial(LCDIF_Type* base, const elcdif_rgb_mode_config_t* config,
+                                                   void* frame_buffer1, void* frame_buffer2, size_t buf_size);
 
 /**
  * Call this function on the LCD Interrupt Service Routine
@@ -71,7 +69,7 @@ lv_display_t * lv_nxp_display_elcdif_create_partial(LCDIF_Type * base, const elc
  * @note: the parameter disp is typically the return value after
  *        `lv_nxp_display_elcdif_create_direct` has been successfully executed
  */
-void lv_nxp_display_elcdif_event_handler(const lv_display_t * disp);
+void lv_nxp_display_elcdif_event_handler(const lv_display_t* disp);
 /**********************
  *      MACROS
  **********************/

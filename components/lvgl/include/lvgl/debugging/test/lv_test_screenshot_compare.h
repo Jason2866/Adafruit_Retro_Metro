@@ -28,23 +28,23 @@ extern "C" {
  * Return value of `lv_test_screenshot_compare`
  */
 typedef enum {
-    /**
+	/**
      * The screenshot is different than the reference image
      */
-    LV_TEST_SCREENSHOT_RESULT_FAILED,
+	LV_TEST_SCREENSHOT_RESULT_FAILED,
 
-    /**
+	/**
      * The screenshot is the same as the reference image.
      * It is also returned if `LV_TEST_SCREENSHOT_CREATE_REFERENCE_IMAGE` is enabled
      * and the reference image was missing.
      */
-    LV_TEST_SCREENSHOT_RESULT_PASSED,
+	LV_TEST_SCREENSHOT_RESULT_PASSED,
 
-    /**
+	/**
      * If `LV_TEST_SCREENSHOT_CREATE_REFERENCE_IMAGE` is not enabled
      * and the reference image is missing.
      */
-    LV_TEST_SCREENSHOT_RESULT_NO_REFERENCE_IMAGE,
+	LV_TEST_SCREENSHOT_RESULT_NO_REFERENCE_IMAGE,
 
 } lv_test_screenshot_result_t;
 
@@ -64,7 +64,7 @@ typedef enum {
  * @note            This function assumes that the default display is the test display that was created by
  *                  `lv_test_display_create()`
  */
-lv_test_screenshot_result_t lv_test_screenshot_compare(const char * fn_ref);
+lv_test_screenshot_result_t lv_test_screenshot_compare(const char* fn_ref);
 
 
 /**
@@ -72,7 +72,7 @@ lv_test_screenshot_result_t lv_test_screenshot_compare(const char * fn_ref);
  * but uses its current content. (lv_refr_now(NULL) might be called earlier)
  * @param fn_ref    reference image path
  */
-lv_test_screenshot_result_t lv_test_screenshot_compare_core(const char * fn_ref);
+lv_test_screenshot_result_t lv_test_screenshot_compare_core(const char* fn_ref);
 
 /**********************
  *      MACROS

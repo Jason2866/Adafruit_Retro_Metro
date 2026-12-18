@@ -38,92 +38,92 @@ extern "C" {
 #endif
 
 typedef struct _img_obj_ {
-    nema_buffer_t bo;
-    uint16_t w;
-    uint16_t h;
-    int      stride;
-    uint32_t color;
-    uint8_t  format;
-    uint8_t  sampling_mode; // NEMA_FILTER*
+	nema_buffer_t bo;
+	uint16_t w;
+	uint16_t h;
+	int stride;
+	uint32_t color;
+	uint8_t format;
+	uint8_t sampling_mode; // NEMA_FILTER*
 } img_obj_t;
 
 typedef img_obj_t nema_img_obj_t;
 
 typedef enum {
-    NEMA_NOTEX  = -1,    /**< No Texture */
-    NEMA_TEX0   =  0,    /**< Texture 0 */
-    NEMA_TEX1   =  1,    /**< Texture 1 */
-    NEMA_TEX2   =  2,    /**< Texture 2 */
-    NEMA_TEX3   =  3,    /**< Texture 3 */
-    NEMA_TEXMAX =  4     /**< Enum max value */
+	NEMA_NOTEX = -1,    /**< No Texture */
+	NEMA_TEX0 = 0,    /**< Texture 0 */
+	NEMA_TEX1 = 1,    /**< Texture 1 */
+	NEMA_TEX2 = 2,    /**< Texture 2 */
+	NEMA_TEX3 = 3,    /**< Texture 3 */
+	NEMA_TEXMAX = 4     /**< Enum max value */
 } nema_tex_t;
 
-#define NEMA_RGBX8888   0x00U  /**< RGBX8888 */
-#define NEMA_RGBA8888   0x01U  /**< RGBA8888 */
-#define NEMA_XRGB8888   0x02U  /**< XRGB8888 */
-#define NEMA_ARGB8888   0x03U  /**< ARGB8888 */
-#define NEMA_RGB565     0x04U  /**< RGBA5650 */
-#define NEMA_RGBA5650   0x04U  /**< RGBA5650 */
-#define NEMA_RGBA5551   0x05U  /**< RGBA5551 */
-#define NEMA_RGBA4444   0x06U  /**< RGBA4444 */
-#define NEMA_RGBA0800   0x07U  /**< RGBA0800 (Available if HW enabled - check HW manual) */
-#define NEMA_A8         0x08U  /**< RGBA0008 */
-#define NEMA_RGBA0008   0x08U  /**< RGBA0008 */
-#define NEMA_L8         0x09U  /**< L8       */
-#define NEMA_L1         0x0BU  /**< L1       (source only) */
-#define NEMA_BW1        0x0CU  /**< A1       (source only) */
-#define NEMA_A1         0x0CU  /**< A1       (source only) */
-#define NEMA_UYVY       0x0DU  /**< UYVY     */
-#define NEMA_ABGR8888   0x0EU  /**< ABGR8888 */
-#define NEMA_XBGR8888   0x0FU  /**< XBGR8888 */
-#define NEMA_BGRA8888   0x10U  /**< BGRA     */
-#define NEMA_BGRX8888   0x11U  /**< BGRX     */
-#define NEMA_TSC4       0x12U  /**< TSC4     */
-#define NEMA_BGRA5650   0x13U  /**< BGRA5650 (Available if HW enabled - check HW manual) */
-#define NEMA_BGR565     0x13U  /**< BGRA5650 (Available if HW enabled - check HW manual) */
-#define NEMA_TSC6       0x16U  /**< TSC6     */
-#define NEMA_TSC6A      0x17U  /**< TSC6A    */
-#define NEMA_RV         0x18U  /**< RV       */
-#define NEMA_GU         0x19U  /**< GU       */
-#define NEMA_BY         0x1AU  /**< BY       */
-#define NEMA_YUV        0x1BU  /**< YUV      */
-#define NEMA_Z24_8      0x1cU  /**< Z24_8    */
-#define NEMA_Z16        0x1dU  /**< Z16      */
-#define NEMA_UV         0x1eU  /**< UV       */
-#define NEMA_A1LE       0x27U  /**< A1LE     (source only) */
-#define NEMA_A2LE       0x28U  /**< A2LE     (source only) */
-#define NEMA_A4LE       0x29U  /**< A4LE     (source only) */
-#define NEMA_L1LE       0x2AU  /**< L1LE     (source only) */
-#define NEMA_L2LE       0x2BU  /**< L2LE     (source only) */
-#define NEMA_L4LE       0x2CU  /**< L4LE     (source only) */
-#define NEMA_A2         0x30U  /**< A2       (source only) */
-#define NEMA_L2         0x31U  /**< L2       (source only) */
-#define NEMA_A4         0x34U  /**< A4       (source only) */
-#define NEMA_L4         0x35U  /**< L4       (source only) */
-#define NEMA_RGBA3320   0x38U  /**< RGBA3320 */
-#define NEMA_RGB332     0x38U  /**< RGBA3320 */
-#define NEMA_BGR24      0x39U  /**< BGR24    */
-#define NEMA_RGB24      0x3CU  /**< RGB24    */
-#define NEMA_RV10       0x3DU  /**< RV-10bit (Available if HW enabled - check HW manual*/
-#define NEMA_GU10       0x3EU  /**< GU-10bit (Available if HW enabled - check HW manual*/
-#define NEMA_BY10       0x3FU  /**< BY-10bit (Available if HW enabled - check HW manual*/
-#define NEMA_RGBA2222   0x40U  /**< RGBA2222 (Available if HW enabled - check HW manual) */
-#define NEMA_ABGR2222   0x41U  /**< ABGR2222 (Available if HW enabled - check HW manual) */
-#define NEMA_BGRA2222   0x42U  /**< BGRA2222 (Available if HW enabled - check HW manual) */
-#define NEMA_ARGB2222   0x43U  /**< ARGB2222 (Available if HW enabled - check HW manual) */
-#define NEMA_AL88       0x44U  /**< AL88     (Available if HW enabled - check HW manual) */
-#define NEMA_AL44       0x45U  /**< AL44     (Available if HW enabled - check HW manual) */
-#define NEMA_ARGB1555   0x46U  /**< ARGB1555 (Available if HW enabled - check HW manual) */
-#define NEMA_ARGB4444   0x47U  /**< ARGB4444 (Available if HW enabled - check HW manual) */
-#define NEMA_BGRA5551   0x48U  /**< BGRA5551 (Available if HW enabled - check HW manual) */
-#define NEMA_ABGR1555   0x49U  /**< ABGR1555 (Available if HW enabled - check HW manual) */
-#define NEMA_BGRA4444   0x4aU  /**< BGRA4444 (Available if HW enabled - check HW manual) */
-#define NEMA_ABGR4444   0x4bU  /**< ABGR4444 (Available if HW enabled - check HW manual) */
-#define NEMA_TSC12      0x4cU  /**< TSC12    (Available if HW enabled - check HW manual) */
-#define NEMA_TSC12A     0x4dU  /**< TSC12A   (Available if HW enabled - check HW manual) */
-#define NEMA_TSC6AP     0x4eU  /**< TSC6AP   (Available if HW enabled - check HW manual) */
+#define NEMA_RGBX8888 0x00U  /**< RGBX8888 */
+#define NEMA_RGBA8888 0x01U  /**< RGBA8888 */
+#define NEMA_XRGB8888 0x02U  /**< XRGB8888 */
+#define NEMA_ARGB8888 0x03U  /**< ARGB8888 */
+#define NEMA_RGB565 0x04U  /**< RGBA5650 */
+#define NEMA_RGBA5650 0x04U  /**< RGBA5650 */
+#define NEMA_RGBA5551 0x05U  /**< RGBA5551 */
+#define NEMA_RGBA4444 0x06U  /**< RGBA4444 */
+#define NEMA_RGBA0800 0x07U  /**< RGBA0800 (Available if HW enabled - check HW manual) */
+#define NEMA_A8 0x08U  /**< RGBA0008 */
+#define NEMA_RGBA0008 0x08U  /**< RGBA0008 */
+#define NEMA_L8 0x09U  /**< L8       */
+#define NEMA_L1 0x0BU  /**< L1       (source only) */
+#define NEMA_BW1 0x0CU  /**< A1       (source only) */
+#define NEMA_A1 0x0CU  /**< A1       (source only) */
+#define NEMA_UYVY 0x0DU  /**< UYVY     */
+#define NEMA_ABGR8888 0x0EU  /**< ABGR8888 */
+#define NEMA_XBGR8888 0x0FU  /**< XBGR8888 */
+#define NEMA_BGRA8888 0x10U  /**< BGRA     */
+#define NEMA_BGRX8888 0x11U  /**< BGRX     */
+#define NEMA_TSC4 0x12U  /**< TSC4     */
+#define NEMA_BGRA5650 0x13U  /**< BGRA5650 (Available if HW enabled - check HW manual) */
+#define NEMA_BGR565 0x13U  /**< BGRA5650 (Available if HW enabled - check HW manual) */
+#define NEMA_TSC6 0x16U  /**< TSC6     */
+#define NEMA_TSC6A 0x17U  /**< TSC6A    */
+#define NEMA_RV 0x18U  /**< RV       */
+#define NEMA_GU 0x19U  /**< GU       */
+#define NEMA_BY 0x1AU  /**< BY       */
+#define NEMA_YUV 0x1BU  /**< YUV      */
+#define NEMA_Z24_8 0x1cU  /**< Z24_8    */
+#define NEMA_Z16 0x1dU  /**< Z16      */
+#define NEMA_UV 0x1eU  /**< UV       */
+#define NEMA_A1LE 0x27U  /**< A1LE     (source only) */
+#define NEMA_A2LE 0x28U  /**< A2LE     (source only) */
+#define NEMA_A4LE 0x29U  /**< A4LE     (source only) */
+#define NEMA_L1LE 0x2AU  /**< L1LE     (source only) */
+#define NEMA_L2LE 0x2BU  /**< L2LE     (source only) */
+#define NEMA_L4LE 0x2CU  /**< L4LE     (source only) */
+#define NEMA_A2 0x30U  /**< A2       (source only) */
+#define NEMA_L2 0x31U  /**< L2       (source only) */
+#define NEMA_A4 0x34U  /**< A4       (source only) */
+#define NEMA_L4 0x35U  /**< L4       (source only) */
+#define NEMA_RGBA3320 0x38U  /**< RGBA3320 */
+#define NEMA_RGB332 0x38U  /**< RGBA3320 */
+#define NEMA_BGR24 0x39U  /**< BGR24    */
+#define NEMA_RGB24 0x3CU  /**< RGB24    */
+#define NEMA_RV10 0x3DU  /**< RV-10bit (Available if HW enabled - check HW manual*/
+#define NEMA_GU10 0x3EU  /**< GU-10bit (Available if HW enabled - check HW manual*/
+#define NEMA_BY10 0x3FU  /**< BY-10bit (Available if HW enabled - check HW manual*/
+#define NEMA_RGBA2222 0x40U  /**< RGBA2222 (Available if HW enabled - check HW manual) */
+#define NEMA_ABGR2222 0x41U  /**< ABGR2222 (Available if HW enabled - check HW manual) */
+#define NEMA_BGRA2222 0x42U  /**< BGRA2222 (Available if HW enabled - check HW manual) */
+#define NEMA_ARGB2222 0x43U  /**< ARGB2222 (Available if HW enabled - check HW manual) */
+#define NEMA_AL88 0x44U  /**< AL88     (Available if HW enabled - check HW manual) */
+#define NEMA_AL44 0x45U  /**< AL44     (Available if HW enabled - check HW manual) */
+#define NEMA_ARGB1555 0x46U  /**< ARGB1555 (Available if HW enabled - check HW manual) */
+#define NEMA_ARGB4444 0x47U  /**< ARGB4444 (Available if HW enabled - check HW manual) */
+#define NEMA_BGRA5551 0x48U  /**< BGRA5551 (Available if HW enabled - check HW manual) */
+#define NEMA_ABGR1555 0x49U  /**< ABGR1555 (Available if HW enabled - check HW manual) */
+#define NEMA_BGRA4444 0x4aU  /**< BGRA4444 (Available if HW enabled - check HW manual) */
+#define NEMA_ABGR4444 0x4bU  /**< ABGR4444 (Available if HW enabled - check HW manual) */
+#define NEMA_TSC12 0x4cU  /**< TSC12    (Available if HW enabled - check HW manual) */
+#define NEMA_TSC12A 0x4dU  /**< TSC12A   (Available if HW enabled - check HW manual) */
+#define NEMA_TSC6AP 0x4eU  /**< TSC6AP   (Available if HW enabled - check HW manual) */
 
-#define NEMA_DITHER     0x80U  /**< Nema Dithering */
+#define NEMA_DITHER 0x80U  /**< Nema Dithering */
 #define NEMA_FORMAT_MASK 0x7FU /**< Format Mask */
 
 typedef uint32_t nema_tex_format_t;
@@ -132,51 +132,51 @@ typedef uint32_t nema_tex_format_t;
 
 // Texture Unit Parameters
 //-----------------------------------------------------------------------------------------
-    // Filtering - 0:0
-    //----------------------
-#define NEMA_FILTER_PS  0x00U /**< Point Sampling. */
-#define NEMA_FILTER_BL  0x01U /**< Bilinear filtering. */
+// Filtering - 0:0
+//----------------------
+#define NEMA_FILTER_PS 0x00U /**< Point Sampling. */
+#define NEMA_FILTER_BL 0x01U /**< Bilinear filtering. */
 
-    // Wrapping Mode 3:2
-    //----------------------
-#define NEMA_TEX_CLAMP  (0x00U)    /**< Clamp */
-#define NEMA_TEX_REPEAT (0x01U<<2) /**< Repeat */
-#define NEMA_TEX_BORDER (0x02U<<2) /**< Border */
-#define NEMA_TEX_MIRROR (0x03U<<2) /**< Mirror */
+	// Wrapping Mode 3:2
+	//----------------------
+#define NEMA_TEX_CLAMP (0x00U)    /**< Clamp */
+#define NEMA_TEX_REPEAT (0x01U << 2) /**< Repeat */
+#define NEMA_TEX_BORDER (0x02U << 2) /**< Border */
+#define NEMA_TEX_MIRROR (0x03U << 2) /**< Mirror */
 
-    // Texture Coordinates Ordering 4:4
-    //----------------------
+	// Texture Coordinates Ordering 4:4
+	//----------------------
 #define NEMA_TEX_MORTON_ORDER (0x10U)
 
-    // Texture Coordinates Format 6:5
-    //----------------------
-#define NEMA_TEX_RANGE_0_1   (0x1U<<5)  /**< Interpolated Coordinates range: 0-1 */
-#define NEMA_TEX_LEFT_HANDED (0x1U<<6)  /**< (0,0) is bottom left corner */
+// Texture Coordinates Format 6:5
+//----------------------
+#define NEMA_TEX_RANGE_0_1 (0x1U << 5)  /**< Interpolated Coordinates range: 0-1 */
+#define NEMA_TEX_LEFT_HANDED (0x1U << 6)  /**< (0,0) is bottom left corner */
 
 typedef uint8_t nema_tex_mode_t;
 
 // Triangle Culling
 //-----------------------------------------------------------------------------------------
 typedef enum {
-    NEMA_CULL_NONE = 0      , /**< Disable Triangle/Quadrilateral Culling */
-    NEMA_CULL_CW   = (1U<<28),   /**< Cull clockwise Triangles/Quadrilaterals */
-    NEMA_CULL_CCW  = (1U<<29),  /**< Cull anti-clockwise Triangles/Quadrilaterals */
-    NEMA_CULL_ALL  = NEMA_CULL_CW | NEMA_CULL_CCW   /**< Cull all */
+	NEMA_CULL_NONE = 0, /**< Disable Triangle/Quadrilateral Culling */
+	NEMA_CULL_CW = (1U << 28),   /**< Cull clockwise Triangles/Quadrilaterals */
+	NEMA_CULL_CCW = (1U << 29),  /**< Cull anti-clockwise Triangles/Quadrilaterals */
+	NEMA_CULL_ALL = NEMA_CULL_CW | NEMA_CULL_CCW   /**< Cull all */
 } nema_tri_cull_t;
 
 // Rotation Modes
 //-----------------------------------------------------------------------------------------------------------------------
 
-#define NEMA_ROT_000_CCW  (0x0U) /**< No rotation */
-#define NEMA_ROT_090_CCW  (0x1U) /**< Rotate  90 degrees counter-clockwise */
-#define NEMA_ROT_180_CCW  (0x2U) /**< Rotate 180 degrees counter-clockwise */
-#define NEMA_ROT_270_CCW  (0x3U) /**< Rotate 270 degrees counter-clockwise */
-#define NEMA_ROT_000_CW   (0x0U) /**< No rotation */
-#define NEMA_ROT_270_CW   (0x1U) /**< Rotate 270 degrees clockwise */
-#define NEMA_ROT_180_CW   (0x2U) /**< Rotate 180 degrees clockwise */
-#define NEMA_ROT_090_CW   (0x3U) /**< Rotate  90 degrees clockwise */
-#define NEMA_MIR_VERT     (0x4U) /**< Mirror Vertically */
-#define NEMA_MIR_HOR      (0x8U)  /**< Mirror Horizontally */
+#define NEMA_ROT_000_CCW (0x0U) /**< No rotation */
+#define NEMA_ROT_090_CCW (0x1U) /**< Rotate  90 degrees counter-clockwise */
+#define NEMA_ROT_180_CCW (0x2U) /**< Rotate 180 degrees counter-clockwise */
+#define NEMA_ROT_270_CCW (0x3U) /**< Rotate 270 degrees counter-clockwise */
+#define NEMA_ROT_000_CW (0x0U) /**< No rotation */
+#define NEMA_ROT_270_CW (0x1U) /**< Rotate 270 degrees clockwise */
+#define NEMA_ROT_180_CW (0x2U) /**< Rotate 180 degrees clockwise */
+#define NEMA_ROT_090_CW (0x3U) /**< Rotate  90 degrees clockwise */
+#define NEMA_MIR_VERT (0x4U) /**< Mirror Vertically */
+#define NEMA_MIR_HOR (0x8U)  /**< Mirror Horizontally */
 
 
 /** \brief Check if a known GPU is present
@@ -199,9 +199,8 @@ int nema_checkGPUPresence(void);
  * \param wrap_mode  Wrap/Repeat mode to be used. When using 'repeat' or 'mirror', texture dimensions must be a power of two. Otherwise the behavior is undefined.
  *
  */
-void nema_bind_tex(nema_tex_t texid, uintptr_t addr_gpu,
-                   uint32_t width, uint32_t height,
-                   nema_tex_format_t format, int32_t stride, nema_tex_mode_t wrap_mode);
+void nema_bind_tex(nema_tex_t texid, uintptr_t addr_gpu, uint32_t width, uint32_t height, nema_tex_format_t format,
+                   int32_t stride, nema_tex_mode_t wrap_mode);
 
 /** \brief Set Texture Mapping default color
  *
@@ -267,7 +266,7 @@ uint32_t nema_enable_aa_flags(uint32_t aa);
  * \param maxy y coordinate of the lower right corner of the dirty region
  *
  */
-void nema_get_dirty_region(int *minx, int *miny, int *maxx, int *maxy);
+void nema_get_dirty_region(int* minx, int* miny, int* maxx, int* maxy);
 
 /** \brief Clear dirty region information - runs via the bound command-list
  * Available only on Nema|P and Nema|PVG GPUs.
@@ -302,7 +301,7 @@ void nema_tri_cull(nema_tri_cull_t cull);
  * \return Pixel size in bytes
  *
  */
-int nema_format_size (nema_tex_format_t format);
+int nema_format_size(nema_tex_format_t format);
 
 /** \brief Return stride in bytes
  *
@@ -335,10 +334,7 @@ int nema_texture_size(nema_tex_format_t format, nema_tex_mode_t wrap_mode, int w
  * \return RGBA value
  *
  */
-uint32_t nema_rgba(unsigned char R,
-                   unsigned char G,
-                   unsigned char B,
-                   unsigned char A);
+uint32_t nema_rgba(unsigned char R, unsigned char G, unsigned char B, unsigned char A);
 
 /** \brief Premultiply RGB channels with Alpha channel
  *
@@ -377,9 +373,8 @@ int nema_reinit(void);
  * \param wrap_mode  Wrap/Repeat mode to be used. When using 'repeat' or 'mirror', texture dimensions must be a power of two. Otherwise the behavior is undefined.
  *
  */
-void nema_bind_src_tex(uintptr_t baseaddr_phys,
-                       uint32_t width, uint32_t height,
-                       nema_tex_format_t format, int32_t stride, nema_tex_mode_t mode);
+void nema_bind_src_tex(uintptr_t baseaddr_phys, uint32_t width, uint32_t height, nema_tex_format_t format,
+                       int32_t stride, nema_tex_mode_t mode);
 
 /** \brief Program Texture Unit with a background texture ((NEMA_TEX2)
  *
@@ -391,9 +386,8 @@ void nema_bind_src_tex(uintptr_t baseaddr_phys,
  * \param wrap_mode  Wrap/Repeat mode to be used. When using 'repeat' or 'mirror', texture dimensions must be a power of two. Otherwise the behavior is undefined.
  *
  */
-void nema_bind_src2_tex(uintptr_t baseaddr_phys,
-                       uint32_t width, uint32_t height,
-                       nema_tex_format_t format, int32_t stride, nema_tex_mode_t mode);
+void nema_bind_src2_tex(uintptr_t baseaddr_phys, uint32_t width, uint32_t height, nema_tex_format_t format,
+                        int32_t stride, nema_tex_mode_t mode);
 
 /** \brief Program Texture Unit with a destination texture (NEMA_TEX0)
  *
@@ -404,9 +398,8 @@ void nema_bind_src2_tex(uintptr_t baseaddr_phys,
  * \param stride Texture stride. If negative, it's calculated internally.
  *
  */
-void nema_bind_dst_tex(uintptr_t baseaddr_phys,
-                        uint32_t width, uint32_t height,
-                        nema_tex_format_t format, int32_t stride);
+void nema_bind_dst_tex(uintptr_t baseaddr_phys, uint32_t width, uint32_t height, nema_tex_format_t format,
+                       int32_t stride);
 
 /** \brief Program Texture Unit with a lut/palette texture (NEMA_TEX2) and index texture (NEMA_TEX1_)
  *
@@ -422,11 +415,9 @@ void nema_bind_dst_tex(uintptr_t baseaddr_phys,
  * \param palette_format lut/palette texture format
  *
  */
-void nema_bind_lut_tex( uintptr_t baseaddr_phys,
-                        uint32_t width, uint32_t height,
-                        nema_tex_format_t format, int32_t stride, nema_tex_mode_t mode,
-                        uintptr_t palette_baseaddr_phys,
-                        nema_tex_format_t palette_format);
+void nema_bind_lut_tex(uintptr_t baseaddr_phys, uint32_t width, uint32_t height, nema_tex_format_t format,
+                       int32_t stride, nema_tex_mode_t mode, uintptr_t palette_baseaddr_phys,
+                       nema_tex_format_t palette_format);
 
 /** \brief Bind Depth Buffer
  *
@@ -435,8 +426,7 @@ void nema_bind_lut_tex( uintptr_t baseaddr_phys,
  * \param height Buffer hight
  *
  */
-void nema_bind_depth_buffer(uintptr_t baseaddr_phys,
-                             uint32_t width, uint32_t height);
+void nema_bind_depth_buffer(uintptr_t baseaddr_phys, uint32_t width, uint32_t height);
 
 /** \private */
 // -------------------------------- DEPTH --------------------------------------
@@ -444,11 +434,8 @@ void nema_set_depth(float start, float dx, float dy);
 
 // ------------------------------ GRADIENT -------------------------------------
 /** \private */
-void nema_set_gradient(float r_init, float g_init, float b_init, float a_init,
-                       float r_dx, float r_dy,
-                       float g_dx, float g_dy,
-                       float b_dx, float b_dy,
-                       float a_dx, float a_dy);
+void nema_set_gradient(float r_init, float g_init, float b_init, float a_init, float r_dx, float r_dy, float g_dx,
+                       float g_dy, float b_dx, float b_dy, float a_dx, float a_dy);
 
 // ------------------------------- DRAWING -------------------------------------
 /** \brief Clear destination texture with color
@@ -493,9 +480,7 @@ void nema_draw_line(int x0, int y0, int x1, int y1, uint32_t rgba8888);
  * \see nema_rgba()
  *
  */
-void
-nema_draw_line_aa(float x0, float y0, float x1, float y1, float w,
-                  uint32_t rgba8888);
+void nema_draw_line_aa(float x0, float y0, float x1, float y1, float w, uint32_t rgba8888);
 
 /** \brief Draw a colored circle with 1 pixel width
  *
@@ -661,7 +646,8 @@ void nema_fill_rect_f(float x, float y, float w, float h, uint32_t rgba8888);
  * \see nema_rgba()
  *
  */
-void nema_fill_quad_f(float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3, uint32_t rgba8888);
+void nema_fill_quad_f(float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3,
+                      uint32_t rgba8888);
 
 
 /** \brief Fill a triangle with color (float coordinates)
@@ -688,7 +674,7 @@ void nema_fill_triangle_f(float x0, float y0, float x1, float y1, float x2, floa
  * \see nema_set_blend_fill()
  *
  */
-void nema_blit (int x, int y);
+void nema_blit(int x, int y);
 
 
 /** \brief Blit source texture to destination texture with rounded corners
@@ -699,7 +685,7 @@ void nema_blit (int x, int y);
  * \see nema_set_blend_fill()
  *
  */
-void nema_blit_rounded (int x, int y, int r);
+void nema_blit_rounded(int x, int y, int r);
 
 /** \brief Blit source texture to destination's specified rectangle (crop or wrap when needed)
  *
@@ -710,7 +696,7 @@ void nema_blit_rounded (int x, int y, int r);
  * \see nema_set_blend_blit()
  *
  */
-void nema_blit_rect (int x, int y, int w, int h);
+void nema_blit_rect(int x, int y, int w, int h);
 
 /** \brief Blit part of a source texture to destination's specified rectangle (crop or wrap when needed)
  *
@@ -752,8 +738,7 @@ void nema_blit_rect_fit(int x, int y, int w, int h);
  * \see nema_set_blend_blit()
  *
  */
-void nema_blit_subrect_fit( int dst_x, int dst_y, int dst_w, int dst_h,
-                            int src_x, int src_y, int src_w, int src_h);
+void nema_blit_subrect_fit(int dst_x, int dst_y, int dst_w, int dst_h, int src_x, int src_y, int src_w, int src_h);
 
 /** \brief Rotate around pivot point and Blit source texture.
  *
@@ -765,8 +750,7 @@ void nema_blit_subrect_fit( int dst_x, int dst_y, int dst_w, int dst_h,
  * \see nema_set_blend_blit()
  *
  */
-void nema_blit_rotate_pivot( float cx, float cy,
-                             float px, float py, float degrees_cw );
+void nema_blit_rotate_pivot(float cx, float cy, float px, float py, float degrees_cw);
 
 /** \brief Rotate and Blit source texture to destination.
  *
@@ -790,10 +774,7 @@ void nema_blit_rotate(int x, int y, uint32_t rotation);
  * \see nema_set_blend_blit()
  *
  */
-void nema_blit_rotate_partial(int sx, int sy,
-                              int sw, int sh,
-                              int x,  int y,
-                              uint32_t rotation);
+void nema_blit_rotate_partial(int sx, int sy, int sw, int sh, int x, int y, uint32_t rotation);
 
 
 /** \brief Blit source texture to destination. Fit texture to specified triangle.
@@ -813,9 +794,7 @@ void nema_blit_rotate_partial(int sx, int sy,
  * \see nema_set_blend_blit()
  *
  */
-void nema_blit_tri_fit (float dx0, float dy0, int v0,
-                        float dx1, float dy1, int v1,
-                        float dx2, float dy2, int v2);
+void nema_blit_tri_fit(float dx0, float dy0, int v0, float dx1, float dy1, int v1, float dx2, float dy2, int v2);
 
 /** \brief Blit a triangular part of the source tecture to a triangular destination area
  *
@@ -837,13 +816,8 @@ void nema_blit_tri_fit (float dx0, float dy0, int v0,
  * \see nema_set_blend_blit()
  *
  */
-void nema_blit_tri_uv  (float dx0, float dy0, float dw0,
-                        float dx1, float dy1, float dw1,
-                        float dx2, float dy2, float dw2,
-                        float sx0, float sy0,
-                        float sx1, float sy1,
-                        float sx2, float sy2
-                        );
+void nema_blit_tri_uv(float dx0, float dy0, float dw0, float dx1, float dy1, float dw1, float dx2, float dy2, float dw2,
+                      float sx0, float sy0, float sx1, float sy1, float sx2, float sy2);
 
 /** \brief Blit source texture to destination. Fit texture to specified quadrilateral.
  *
@@ -859,10 +833,7 @@ void nema_blit_tri_uv  (float dx0, float dy0, float dw0,
  * \see nema_blit_subrect_quad_fit()
  *
  */
-void nema_blit_quad_fit (float dx0, float dy0,
-                         float dx1, float dy1,
-                         float dx2, float dy2,
-                         float dx3, float dy3);
+void nema_blit_quad_fit(float dx0, float dy0, float dx1, float dy1, float dx2, float dy2, float dx3, float dy3);
 
 /** \brief Blit source texture to destination. Fit rectangulare area of texture to specified quadrilateral.
  *
@@ -882,12 +853,8 @@ void nema_blit_quad_fit (float dx0, float dy0,
  * \see nema_blit_quad_fit()
  *
  */
-void nema_blit_subrect_quad_fit(float dx0, float dy0,
-                                float dx1, float dy1,
-                                float dx2, float dy2,
-                                float dx3, float dy3,
-                                int sx, int sy,
-                                int sw, int sh);
+void nema_blit_subrect_quad_fit(float dx0, float dy0, float dx1, float dy1, float dx2, float dy2, float dx3, float dy3,
+                                int sx, int sy, int sw, int sh);
 
 /** \brief Blit source texture to destination. Use the matrix provided by the user.
  *
@@ -903,12 +870,8 @@ void nema_blit_subrect_quad_fit(float dx0, float dy0,
  * \see nema_set_blend_blit()
  *
  */
-void nema_blit_quad_m(float dx0, float dy0,
-                      float dx1, float dy1,
-                      float dx2, float dy2,
-                      float dx3, float dy3, nema_matrix3x3_t m);
-
-
+void nema_blit_quad_m(float dx0, float dy0, float dx1, float dy1, float dx2, float dy2, float dx3, float dy3,
+                      nema_matrix3x3_t m);
 
 
 /** \brief Enable breakpoints
@@ -931,7 +894,7 @@ void nema_brk_disable(void);
  * \return Breakpoint ID
  *
  */
-int  nema_brk_add(void);
+int nema_brk_add(void);
 
 /** \brief Add a breakpoint to the current Command List
  *
@@ -939,7 +902,7 @@ int  nema_brk_add(void);
  * \return ID of reached Breakpoint
  *
  */
-int  nema_brk_wait(int brk_id);
+int nema_brk_wait(int brk_id);
 
 /** \brief Instruct the GPU to resume execution
  *

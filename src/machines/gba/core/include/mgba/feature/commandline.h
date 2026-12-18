@@ -55,11 +55,14 @@ struct mGraphicsOpts {
 	bool fullscreen;
 };
 
-void usage(const char* arg0, const char* prologue, const char* epilogue, const struct mSubParser* subparsers, int nSubparsers);
+void usage(const char* arg0, const char* prologue, const char* epilogue, const struct mSubParser* subparsers,
+           int nSubparsers);
 void version(const char* arg0);
 
-bool mArgumentsParse(struct mArguments* args, int argc, char* const* argv, struct mSubParser* subparsers, int nSubparsers);
-void mArgumentsApply(const struct mArguments* args, struct mSubParser* subparsers, int nSubparsers, struct mCoreConfig* config);
+bool mArgumentsParse(struct mArguments* args, int argc, char* const* argv, struct mSubParser* subparsers,
+                     int nSubparsers);
+void mArgumentsApply(const struct mArguments* args, struct mSubParser* subparsers, int nSubparsers,
+                     struct mCoreConfig* config);
 bool mArgumentsApplyDebugger(const struct mArguments*, struct mCore*, struct mDebugger*);
 void mArgumentsApplyFileLoads(const struct mArguments*, struct mCore*);
 void mArgumentsDeinit(struct mArguments* args);

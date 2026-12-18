@@ -24,33 +24,26 @@
 #include "../nes/nes.h"
 
 
-static void map_write(uint32 address, uint8 value)
-{
-    mmc_bankrom(32, 0x8000, value & 0xF);
+static void map_write(uint32 address, uint8 value) {
+	mmc_bankrom(32, 0x8000, value & 0xF);
 
-    if (value & 0x10)
-       ppu_setmirroring(PPU_MIRROR_SCR1);
-    else
-       ppu_setmirroring(PPU_MIRROR_SCR0);
+	if (value & 0x10) ppu_setmirroring(PPU_MIRROR_SCR1);
+	else ppu_setmirroring(PPU_MIRROR_SCR0);
 }
 
-static void map_init(rom_t *cart)
-{
-    map_write(0x8000, 0);
+static void map_init(rom_t* cart) {
+	map_write(0x8000, 0);
 }
 
 
-mapintf_t map7_intf =
-{
-    .number     = 7,
-    .name       = "AOROM",
-    .init       = map_init,
-    .vblank     = NULL,
-    .hblank     = NULL,
-    .get_state  = NULL,
-    .set_state  = NULL,
-    .mem_read   = {},
-    .mem_write  = {
-        { 0x8000, 0xFFFF, map_write }
-    },
+mapintf_t map7_intf = {
+	.number = 7,
+	.name = "AOROM",
+	.init = map_init,
+	.vblank = NULL,
+	.hblank = NULL,
+	.get_state = NULL,
+	.set_state = NULL,
+	.mem_read = {},
+	.mem_write = {{0x8000, 0xFFFF, map_write}},
 };

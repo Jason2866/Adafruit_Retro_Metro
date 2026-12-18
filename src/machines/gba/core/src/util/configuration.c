@@ -43,7 +43,7 @@ static int _iniRead(void* configuration, const char* section, const char* key, c
 static void _keyHandler(const char* key, void* value, void* user) {
 	char line[256];
 	struct VFile* vf = user;
-	size_t len = snprintf(line, sizeof(line), "%s=%s\n", key, (const char*) value);
+	size_t len = snprintf(line, sizeof(line), "%s=%s\n", key, (const char*)value);
 	if (len >= sizeof(line)) {
 		len = sizeof(line) - 1;
 	}
@@ -83,7 +83,8 @@ void ConfigurationDeinit(struct Configuration* configuration) {
 	HashTableDeinit(&configuration->root);
 }
 
-void ConfigurationSetValue(struct Configuration* configuration, const char* section, const char* key, const char* value) {
+void ConfigurationSetValue(struct Configuration* configuration, const char* section, const char* key,
+                           const char* value) {
 	struct Table* currentSection = &configuration->root;
 	if (section) {
 		currentSection = HashTableLookup(&configuration->sections, section);
@@ -110,13 +111,15 @@ void ConfigurationSetIntValue(struct Configuration* configuration, const char* s
 	ConfigurationSetValue(configuration, section, key, charValue);
 }
 
-void ConfigurationSetUIntValue(struct Configuration* configuration, const char* section, const char* key, unsigned value) {
+void ConfigurationSetUIntValue(struct Configuration* configuration, const char* section, const char* key,
+                               unsigned value) {
 	char charValue[12];
 	sprintf(charValue, "%u", value);
 	ConfigurationSetValue(configuration, section, key, charValue);
 }
 
-void ConfigurationSetFloatValue(struct Configuration* configuration, const char* section, const char* key, float value) {
+void ConfigurationSetFloatValue(struct Configuration* configuration, const char* section, const char* key,
+                                float value) {
 	char charValue[16];
 	ftostr_u(charValue, sizeof(charValue), value);
 	ConfigurationSetValue(configuration, section, key, charValue);
@@ -216,13 +219,15 @@ bool ConfigurationWriteVFile(const struct Configuration* configuration, struct V
 	return true;
 }
 
-void ConfigurationEnumerateSections(const struct Configuration* configuration, void (*handler)(const char* sectionName, void* user), void* user) {
-	struct ConfigurationSectionHandlerData handlerData = { handler, user };
+void ConfigurationEnumerateSections(const struct Configuration* configuration,
+                                    void (*handler)(const char* sectionName, void* user), void* user) {
+	struct ConfigurationSectionHandlerData handlerData = {handler, user};
 	HashTableEnumerate(&configuration->sections, _sectionEnumHandler, &handlerData);
 }
 
-void ConfigurationEnumerate(const struct Configuration* configuration, const char* section, void (*handler)(const char* key, const char* value, void* user), void* user) {
-	struct ConfigurationHandlerData handlerData = { handler, user };
+void ConfigurationEnumerate(const struct Configuration* configuration, const char* section,
+                            void (*handler)(const char* key, const char* value, void* user), void* user) {
+	struct ConfigurationHandlerData handlerData = {handler, user};
 	const struct Table* currentSection = &configuration->root;
 	if (section) {
 		currentSection = HashTableLookup(&configuration->sections, section);

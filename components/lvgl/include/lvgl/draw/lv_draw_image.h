@@ -27,76 +27,76 @@ extern "C" {
  **********************/
 
 struct _lv_draw_image_dsc_t {
-    lv_draw_dsc_base_t base;
+	lv_draw_dsc_base_t base;
 
-    /**The image source: pointer to `lv_image_dsc_t` or a path to a file*/
-    const void * src;
+	/**The image source: pointer to `lv_image_dsc_t` or a path to a file*/
+	const void* src;
 
-    /**The header of the image. Initialized internally in `lv_draw_image` */
-    lv_image_header_t header;
+	/**The header of the image. Initialized internally in `lv_draw_image` */
+	lv_image_header_t header;
 
-    /**Clip the corner of the image with this radius. Use `LV_RADIUS_CIRCLE` for max. radius */
-    int32_t clip_radius;
+	/**Clip the corner of the image with this radius. Use `LV_RADIUS_CIRCLE` for max. radius */
+	int32_t clip_radius;
 
-    /**The rotation of the image in 0.1 degree unit. E.g. 234 means 23.4° */
-    int32_t rotation;
+	/**The rotation of the image in 0.1 degree unit. E.g. 234 means 23.4° */
+	int32_t rotation;
 
-    /**Horizontal scale (zoom) of the image.
+	/**Horizontal scale (zoom) of the image.
      * 256 (LV_SCALE_NONE): means no zoom, 512 double size, 128 half size.*/
-    int32_t scale_x;
+	int32_t scale_x;
 
-    /**Same as `scale_y` but vertically*/
-    int32_t scale_y;
+	/**Same as `scale_y` but vertically*/
+	int32_t scale_y;
 
-    /**Parallelogram like transformation of the image horizontally in 0.1 degree unit. E.g. 456 means 45.6°.*/
-    int32_t skew_x;
+	/**Parallelogram like transformation of the image horizontally in 0.1 degree unit. E.g. 456 means 45.6°.*/
+	int32_t skew_x;
 
-    /**Same as `skew_x` but vertically*/
-    int32_t skew_y;
+	/**Same as `skew_x` but vertically*/
+	int32_t skew_y;
 
-    /**The pivot point of transformation (scale and rotation).
+	/**The pivot point of transformation (scale and rotation).
      * 0;0 is the top left corner of the image. Can be outside of the image too.*/
-    lv_point_t pivot;
+	lv_point_t pivot;
 
-    /**Mix this color to the images. In case of `LV_COLOR_FORMAT_A8` it will be the color of the visible pixels*/
-    lv_color_t recolor;
+	/**Mix this color to the images. In case of `LV_COLOR_FORMAT_A8` it will be the color of the visible pixels*/
+	lv_color_t recolor;
 
-    /**The intensity of recoloring. 0 means, no recolor, 255 means full cover (transparent pixels remain transparent)*/
-    lv_opa_t recolor_opa;
+	/**The intensity of recoloring. 0 means, no recolor, 255 means full cover (transparent pixels remain transparent)*/
+	lv_opa_t recolor_opa;
 
-    /**Opacity in 0...255 range.
+	/**Opacity in 0...255 range.
      * LV_OPA_TRANSP, LV_OPA_10, LV_OPA_20, .. LV_OPA_COVER can be used as well*/
-    lv_opa_t opa;
+	lv_opa_t opa;
 
-    /**Describes how to blend the pixels of the image to the background.
+	/**Describes how to blend the pixels of the image to the background.
      * See `lv_blend_mode_t` for more details.
      */
-    lv_blend_mode_t blend_mode : 4;
+	lv_blend_mode_t blend_mode : 4;
 
-    /**1: perform the transformation with anti-aliasing */
-    uint16_t antialias          : 1;
+	/**1: perform the transformation with anti-aliasing */
+	uint16_t antialias : 1;
 
-    /**If the image is smaller than the `image_area` field of `lv_draw_image_dsc_t`
+	/**If the image is smaller than the `image_area` field of `lv_draw_image_dsc_t`
      * tile the image (repeat is both horizontally and vertically) to fill the
      * `image_area` area*/
-    uint16_t tile               : 1;
+	uint16_t tile : 1;
 
-    const lv_image_colorkey_t * colorkey;
+	const lv_image_colorkey_t* colorkey;
 
-    /**Used internally to store some information about the palette or the color of A8 images*/
-    lv_draw_image_sup_t * sup;
+	/**Used internally to store some information about the palette or the color of A8 images*/
+	lv_draw_image_sup_t* sup;
 
-    /** Used to indicate the entire original, non-clipped area where the image is to be drawn.
+	/** Used to indicate the entire original, non-clipped area where the image is to be drawn.
      * This is important for:
      *  1. Layer rendering, where it might happen that only a smaller area of the layer is rendered and e.g.
      *     `clip_radius` needs to know what the original image was.
      *  2. Tiled images, where the target draw area is larger than the image to be tiled.
      */
-    lv_area_t image_area;
+	lv_area_t image_area;
 
-    /**Pointer to an A8 or L8 image descriptor to mask the image with.
+	/**Pointer to an A8 or L8 image descriptor to mask the image with.
      * The mask is always center aligned. */
-    const lv_image_dsc_t * bitmap_mask_src;
+	const lv_image_dsc_t* bitmap_mask_src;
 };
 
 /**
@@ -108,9 +108,9 @@ struct _lv_draw_image_dsc_t {
  * @param img_coords        the absolute coordinates of the image
  * @param clipped_img_area  the absolute clip coordinates
  */
-typedef void (*lv_draw_image_core_cb)(lv_draw_task_t * t, const lv_draw_image_dsc_t * draw_dsc,
-                                      const lv_image_decoder_dsc_t * decoder_dsc, lv_draw_image_sup_t * sup,
-                                      const lv_area_t * img_coords, const lv_area_t * clipped_img_area);
+typedef void (*lv_draw_image_core_cb)(lv_draw_task_t* t, const lv_draw_image_dsc_t* draw_dsc,
+                                      const lv_image_decoder_dsc_t* decoder_dsc, lv_draw_image_sup_t* sup,
+                                      const lv_area_t* img_coords, const lv_area_t* clipped_img_area);
 
 /**********************
  * GLOBAL PROTOTYPES
@@ -120,14 +120,14 @@ typedef void (*lv_draw_image_core_cb)(lv_draw_task_t * t, const lv_draw_image_ds
  * Initialize an image draw descriptor.
  * @param dsc       pointer to a draw descriptor
  */
-void lv_draw_image_dsc_init(lv_draw_image_dsc_t * dsc);
+void lv_draw_image_dsc_init(lv_draw_image_dsc_t* dsc);
 
 /**
  * Try to get an image draw descriptor from a draw task.
  * @param task      draw task
  * @return          the task's draw descriptor or NULL if the task is not of type LV_DRAW_TASK_TYPE_IMAGE
  */
-lv_draw_image_dsc_t * lv_draw_task_get_image_dsc(lv_draw_task_t * task);
+lv_draw_image_dsc_t* lv_draw_task_get_image_dsc(lv_draw_task_t* task);
 
 /**
  * Create an image draw task
@@ -138,7 +138,7 @@ lv_draw_image_dsc_t * lv_draw_task_get_image_dsc(lv_draw_task_t * task);
  *                      (if only a part of the image is rendered)
  *                      or can be larger (in case of tiled images).   .
  */
-void lv_draw_image(lv_layer_t * layer, const lv_draw_image_dsc_t * dsc, const lv_area_t * coords);
+void lv_draw_image(lv_layer_t* layer, const lv_draw_image_dsc_t* dsc, const lv_area_t* coords);
 
 /**
  * Create a draw task to blend a layer to another layer
@@ -148,7 +148,7 @@ void lv_draw_image(lv_layer_t * layer, const lv_draw_image_dsc_t * dsc, const lv
  * @note                `coords` can be small than the total widget area from which the layer is created
  *                      (if only a part of the widget was rendered to a layer)
  */
-void lv_draw_layer(lv_layer_t * layer, const lv_draw_image_dsc_t * dsc, const lv_area_t * coords);
+void lv_draw_layer(lv_layer_t* layer, const lv_draw_image_dsc_t* dsc, const lv_area_t* coords);
 
 /**
  * Get the type of an image source
@@ -158,7 +158,7 @@ void lv_draw_layer(lv_layer_t * layer, const lv_draw_image_dsc_t * dsc, const lv
  *  - or a symbol (e.g. LV_SYMBOL_CLOSE)
  * @return type of the image source LV_IMAGE_SRC_VARIABLE/FILE/SYMBOL/UNKNOWN
  */
-lv_image_src_t lv_image_src_get_type(const void * src);
+lv_image_src_t lv_image_src_get_type(const void* src);
 
 #ifdef __cplusplus
 } /*extern "C"*/

@@ -33,7 +33,8 @@ bool mUpdaterInit(struct mUpdaterContext*, const char* manifest);
 void mUpdaterDeinit(struct mUpdaterContext*);
 void mUpdaterGetPlatforms(const struct mUpdaterContext*, struct StringList* out);
 void mUpdaterGetUpdates(const struct mUpdaterContext*, const char* platform, struct Table* out);
-void mUpdaterGetUpdateForChannel(const struct mUpdaterContext*, const char* platform, const char* channel, struct mUpdate* out);
+void mUpdaterGetUpdateForChannel(const struct mUpdaterContext*, const char* platform, const char* channel,
+                                 struct mUpdate* out);
 const char* mUpdaterGetBucket(const struct mUpdaterContext*);
 void mUpdateRecord(struct mCoreConfig*, const char* prefix, const struct mUpdate*);
 bool mUpdateLoad(const struct mCoreConfig*, const char* prefix, struct mUpdate*);

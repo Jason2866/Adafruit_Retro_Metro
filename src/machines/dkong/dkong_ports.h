@@ -22,7 +22,7 @@ extern "C" {
 
 // Assigns system->cpu.{read_byte,write_byte,port_in,port_out,userdata}.
 // Call once (from dkong_init()) before running the CPU.
-void dkong_ports_wire(dkong_system *system);
+void dkong_ports_wire(dkong_system* system);
 
 #ifdef __cplusplus
 }

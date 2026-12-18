@@ -21,11 +21,8 @@ extern "C" {
 // Call once per frame with the CURRENT (already board-read) boolean level
 // for each control -- true means "active/pressed". rotate_button and
 // mirror_button are edge-detected internally.
-void dkong_input_update(dkong_system *system,
-                        bool coin, bool start1, bool start2,
-                        bool up, bool down, bool left, bool right,
-                        bool jump,
-                        bool rotate_button, bool mirror_button);
+void dkong_input_update(dkong_system* system, bool coin, bool start1, bool start2, bool up, bool down, bool left,
+                        bool right, bool jump, bool rotate_button, bool mirror_button);
 
 #ifdef __cplusplus
 }

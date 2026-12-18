@@ -18,24 +18,17 @@
 #include "CartF6.hxx"
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-CartridgeF6::CartridgeF6(const uint8_t* image, uint32_t size,
-                         const Settings& settings)
-  : CartridgeEnhanced(image, size, settings, 16384)
-{
-}
+CartridgeF6::CartridgeF6(const uint8_t* image, uint32_t size, const Settings& settings)
+	: CartridgeEnhanced(image, size, settings, 16384) {}
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-CartridgeF6::~CartridgeF6()
-{
-}
+CartridgeF6::~CartridgeF6() {}
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-bool CartridgeF6::checkSwitchBank(uint16_t address, uint8_t)
-{
-  if(address >= 0x1FF6 && address <= 0x1FF9)
-  {
-    bank(address - 0x1FF6);
-    return true;
-  }
-  return false;
+bool CartridgeF6::checkSwitchBank(uint16_t address, uint8_t) {
+	if (address >= 0x1FF6 && address <= 0x1FF9) {
+		bank(address - 0x1FF6);
+		return true;
+	}
+	return false;
 }

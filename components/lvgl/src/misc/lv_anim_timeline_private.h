@@ -27,29 +27,29 @@ struct _lv_anim_timeline_dsc_t;
 
 /*Data of anim_timeline*/
 struct _lv_anim_timeline_t {
-    /** Dynamically allocated anim dsc array*/
-    struct _lv_anim_timeline_dsc_t * anim_dsc;
+	/** Dynamically allocated anim dsc array*/
+	struct _lv_anim_timeline_dsc_t* anim_dsc;
 
-    /** The length of anim dsc array*/
-    uint32_t anim_dsc_cnt;
+	/** The length of anim dsc array*/
+	uint32_t anim_dsc_cnt;
 
-    /** Current time of the animation*/
-    uint32_t act_time;
+	/** Current time of the animation*/
+	uint32_t act_time;
 
-    /** Reverse playback*/
-    bool reverse;
+	/** Reverse playback*/
+	bool reverse;
 
-    /** Delay before starting the animation from any ends*/
-    uint32_t delay;
+	/** Delay before starting the animation from any ends*/
+	uint32_t delay;
 
-    /** Repeat count*/
-    uint32_t repeat_count;
+	/** Repeat count*/
+	uint32_t repeat_count;
 
-    /** Wait before repeat*/
-    uint32_t repeat_delay;
+	/** Wait before repeat*/
+	uint32_t repeat_delay;
 
-    /** For any custom data*/
-    void * user_data;
+	/** For any custom data*/
+	void* user_data;
 };
 
 /**********************

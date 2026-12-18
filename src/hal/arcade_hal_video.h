@@ -75,14 +75,14 @@ bool hal_video_init(void);
 
 // Acquire a scanline buffer to fill (blocks until one is free). The buffer
 // holds HAL_VIDEO_WIDTH RGB565 pixels; caller fills all of them.
-uint16_t *hal_video_acquire_scanline(void);
+uint16_t* hal_video_acquire_scanline(void);
 
 // Submit a filled scanline buffer for display. Callers must submit exactly
 // once per hal_video_acquire_scanline(), HAL_VIDEO_HEIGHT times per frame,
 // repeating forever. There is no separate "y" parameter:
 // the board backend tracks scan position internally from call order,
 // matching the reference clone's queue design.
-void hal_video_submit_scanline(uint16_t *buf);
+void hal_video_submit_scanline(uint16_t* buf);
 
 // Entry point for whatever execution context actually drives display
 // timing (e.g. the second core on an RP2350's HSTX/DVI peripheral). Never

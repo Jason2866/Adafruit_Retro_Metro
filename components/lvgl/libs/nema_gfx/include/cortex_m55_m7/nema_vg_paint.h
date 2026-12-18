@@ -44,14 +44,14 @@
 extern "C" {
 #endif
 
-#define  NEMA_VG_PAINT_COLOR        (0x00U) /**< Fill with color */
-#define  NEMA_VG_PAINT_FILL         (0x00U) /**< Deprecated - Fill with color (same as NEMA_VG_PAINT_COLOR) */
-#define  NEMA_VG_PAINT_GRAD_LINEAR  (0x01U) /**< Fill with linear gradient */
-#define  NEMA_VG_PAINT_TEXTURE      (0x02U) /**< Fill with texture */
-#define  NEMA_VG_PAINT_GRAD_RADIAL  (0x03U) /**< Fill with radial gradient */
-#define  NEMA_VG_PAINT_GRAD_CONICAL (0x04U) /**< Fill with conical gradient */
+#define NEMA_VG_PAINT_COLOR (0x00U) /**< Fill with color */
+#define NEMA_VG_PAINT_FILL (0x00U) /**< Deprecated - Fill with color (same as NEMA_VG_PAINT_COLOR) */
+#define NEMA_VG_PAINT_GRAD_LINEAR (0x01U) /**< Fill with linear gradient */
+#define NEMA_VG_PAINT_TEXTURE (0x02U) /**< Fill with texture */
+#define NEMA_VG_PAINT_GRAD_RADIAL (0x03U) /**< Fill with radial gradient */
+#define NEMA_VG_PAINT_GRAD_CONICAL (0x04U) /**< Fill with conical gradient */
 
-#define  NEMA_VG_PAINT_MAX_GRAD_STOPS (32) /**< Maximum gradient stops*/
+#define NEMA_VG_PAINT_MAX_GRAD_STOPS (32) /**< Maximum gradient stops*/
 
 /** \brief Create a paint object.
  *
@@ -103,13 +103,10 @@ void nema_vg_paint_lock_tran_to_path(NEMA_VG_PAINT_HANDLE paint, int locked);
  * \param sampling_mode Sampling mode. NEMA_TEX_BORDER defaults to NEMA_TEX_CLAMP
  *
  */
-void nema_vg_paint_set_grad_linear(NEMA_VG_PAINT_HANDLE paint,
-                                  NEMA_VG_GRAD_HANDLE grad,
-                                  float x0, float y0,
-                                  float x1, float y1,
-                                  nema_tex_mode_t sampling_mode);
+void nema_vg_paint_set_grad_linear(NEMA_VG_PAINT_HANDLE paint, NEMA_VG_GRAD_HANDLE grad, float x0, float y0, float x1,
+                                   float y1, nema_tex_mode_t sampling_mode);
 
- /** \brief Set the paint color
+/** \brief Set the paint color
  *
  * \param paint Pointer (handle) to paint object
  * \param rgba Color to be set, in rgba (hex 0xAABBGGRR) format
@@ -117,7 +114,7 @@ void nema_vg_paint_set_grad_linear(NEMA_VG_PAINT_HANDLE paint,
  */
 void nema_vg_paint_set_paint_color(NEMA_VG_PAINT_HANDLE paint, uint32_t rgba);
 
- /** \brief Set the paint opacity
+/** \brief Set the paint opacity
  *
  * \param paint Pointer (pointer) to paint object
  * \param opacity Opacity to be set, 1 is fully opaque and 0 is fully transparent
@@ -126,9 +123,10 @@ void nema_vg_paint_set_paint_color(NEMA_VG_PAINT_HANDLE paint, uint32_t rgba);
 void nema_vg_paint_set_opacity(NEMA_VG_PAINT_HANDLE paint, float opacity);
 
 /** \private */
-void nema_vg_paint_set_stroke_width(NEMA_VG_PAINT_HANDLE paint, float stroke_width) __attribute__ ((deprecated("This function is deprecated use nema_vg_stroke_set_width instead.")));
+void nema_vg_paint_set_stroke_width(NEMA_VG_PAINT_HANDLE paint, float stroke_width)
+	__attribute__((deprecated("This function is deprecated use nema_vg_stroke_set_width instead.")));
 
- /** \brief Set transformation matrix for texture
+/** \brief Set transformation matrix for texture
  *
  * \param paint Pointer (handle) to paint object
  * \param m 3x3 transformation matrix
@@ -136,7 +134,7 @@ void nema_vg_paint_set_stroke_width(NEMA_VG_PAINT_HANDLE paint, float stroke_wid
  */
 void nema_vg_paint_set_tex_matrix(NEMA_VG_PAINT_HANDLE paint, nema_matrix3x3_t m);
 
- /** \brief Set texture to paint object
+/** \brief Set texture to paint object
  *
  * \param paint Pointer (handle) to paint
  * \param text Pointer to texture image object
@@ -144,7 +142,7 @@ void nema_vg_paint_set_tex_matrix(NEMA_VG_PAINT_HANDLE paint, nema_matrix3x3_t m
  */
 void nema_vg_paint_set_tex(NEMA_VG_PAINT_HANDLE paint, nema_img_obj_t* tex);
 
- /** \brief Set Lut-based (look-up-table) texture to paint object. See Nema Pixpresso User Manual regarding Lut formats
+/** \brief Set Lut-based (look-up-table) texture to paint object. See Nema Pixpresso User Manual regarding Lut formats
  *
  * \param paint Pointer (handle) to paint object
  * \param lut_palette Pointer to the Palette of the Lut image object
@@ -162,9 +160,7 @@ void nema_vg_paint_set_lut_tex(NEMA_VG_PAINT_HANDLE paint, nema_img_obj_t* lut_p
  * \param sampling_mode Sampling mode
  *
  */
-void nema_vg_paint_set_grad_conical(NEMA_VG_PAINT_HANDLE paint,
-                                    NEMA_VG_GRAD_HANDLE grad,
-                                    float cx, float cy,
+void nema_vg_paint_set_grad_conical(NEMA_VG_PAINT_HANDLE paint, NEMA_VG_GRAD_HANDLE grad, float cx, float cy,
                                     nema_tex_mode_t sampling_mode);
 
 /** \brief Set radial gradient to paint object
@@ -177,12 +173,8 @@ void nema_vg_paint_set_grad_conical(NEMA_VG_PAINT_HANDLE paint,
  * \param sampling_mode Sampling mode
  *
  */
-void
-nema_vg_paint_set_grad_radial(NEMA_VG_PAINT_HANDLE paint,
-                              NEMA_VG_GRAD_HANDLE grad,
-                              float x0, float y0,
-                              float r,
-                              nema_tex_mode_t sampling_mode);
+void nema_vg_paint_set_grad_radial(NEMA_VG_PAINT_HANDLE paint, NEMA_VG_GRAD_HANDLE grad, float x0, float y0, float r,
+                                   nema_tex_mode_t sampling_mode);
 
 
 /** \brief Set radial gradient to paint object, with different horizontal and vertical radius
@@ -196,12 +188,8 @@ nema_vg_paint_set_grad_radial(NEMA_VG_PAINT_HANDLE paint,
  * \param sampling_mode Sampling mode
  *
  */
-void
-nema_vg_paint_set_grad_radial2(NEMA_VG_PAINT_HANDLE paint,
-                               NEMA_VG_GRAD_HANDLE grad,
-                               float x0, float y0,
-                               float rx, float ry,
-                               nema_tex_mode_t sampling_mode);
+void nema_vg_paint_set_grad_radial2(NEMA_VG_PAINT_HANDLE paint, NEMA_VG_GRAD_HANDLE grad, float x0, float y0, float rx,
+                                    float ry, nema_tex_mode_t sampling_mode);
 
 /** \brief Create gradient object
  *
@@ -215,8 +203,7 @@ nema_vg_grad_create(void);
  * \param grad Pointer to the gradient object
  *
  */
-void
-nema_vg_grad_destroy(NEMA_VG_GRAD_HANDLE grad);
+void nema_vg_grad_destroy(NEMA_VG_GRAD_HANDLE grad);
 
 /** \brief Set gradient parameters to a gradient object
  *
@@ -226,8 +213,7 @@ nema_vg_grad_destroy(NEMA_VG_GRAD_HANDLE grad);
  * \param colors Pointer to stop color values
  *
  */
-void
-nema_vg_grad_set(NEMA_VG_GRAD_HANDLE grad, int stops_count, float *stops, color_var_t* colors);
+void nema_vg_grad_set(NEMA_VG_GRAD_HANDLE grad, int stops_count, float* stops, color_var_t* colors);
 
 #ifdef __cplusplus
 }

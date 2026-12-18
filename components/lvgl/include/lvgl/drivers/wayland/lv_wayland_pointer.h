@@ -31,7 +31,7 @@ extern "C" {
  * GLOBAL PROTOTYPES
  **********************/
 
-lv_indev_t * lv_wayland_pointer_create(void);
+lv_indev_t* lv_wayland_pointer_create(void);
 
 /**
  * Obtains the input device of the mouse pointer
@@ -39,7 +39,7 @@ lv_indev_t * lv_wayland_pointer_create(void);
  * @param display Reference to the LVGL display associated to the window
  * @return The input device
  */
-lv_indev_t * lv_wayland_get_pointer(lv_display_t * display);
+lv_indev_t* lv_wayland_get_pointer(lv_display_t* display);
 
 /**********************
  *      MACROS

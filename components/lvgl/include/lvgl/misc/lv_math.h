@@ -24,7 +24,8 @@ extern "C" {
 
 #define LV_BEZIER_VAL_SHIFT 10 /**< log2(LV_BEZIER_VAL_MAX): used to normalize up scaled values*/
 #define LV_BEZIER_VAL_MAX (1L << LV_BEZIER_VAL_SHIFT) /**< Max time in Bezier functions (not [0..1] to use integers)*/
-#define LV_BEZIER_VAL_FLOAT(f) ((int32_t)((f) * LV_BEZIER_VAL_MAX)) /**< Convert const float number cubic-bezier values to fix-point value*/
+#define LV_BEZIER_VAL_FLOAT(f) \
+	((int32_t)((f) * LV_BEZIER_VAL_MAX)) /**< Convert const float number cubic-bezier values to fix-point value*/
 
 /** Align up value x to align, align must be a power of two */
 #define LV_ALIGN_UP(x, align) (((x) + ((align) - 1)) & ~((align) - 1))
@@ -37,8 +38,8 @@ extern "C" {
  **********************/
 
 typedef struct {
-    uint16_t i;
-    uint16_t f;
+	uint16_t i;
+	uint16_t f;
 } lv_sqrt_res_t;
 
 /**********************
@@ -95,7 +96,7 @@ uint16_t lv_atan2(int x, int y);
  * If root < 256: mask = 0x800
  * Else: mask = 0x8000
  */
-void /* LV_ATTRIBUTE_FAST_MEM */ lv_sqrt(uint32_t x, lv_sqrt_res_t * q, uint32_t mask);
+void /* LV_ATTRIBUTE_FAST_MEM */ lv_sqrt(uint32_t x, lv_sqrt_res_t* q, uint32_t mask);
 
 /**
  * Alternative (fast, approximate) implementation for getting the square root of an integer.
@@ -108,9 +109,8 @@ int32_t /* LV_ATTRIBUTE_FAST_MEM */ lv_sqrt32(uint32_t x);
  * @param x input
  * @return square
  */
-static inline int32_t lv_sqr(int32_t x)
-{
-    return x * x;
+static inline int32_t lv_sqr(int32_t x) {
+	return x * x;
 }
 
 /**
@@ -150,12 +150,12 @@ uint32_t lv_rand(uint32_t min, uint32_t max);
  *      MACROS
  **********************/
 #define LV_MIN(a, b) ((a) < (b) ? (a) : (b))
-#define LV_MIN3(a, b, c) (LV_MIN(LV_MIN(a,b), c))
-#define LV_MIN4(a, b, c, d) (LV_MIN(LV_MIN(a,b), LV_MIN(c,d)))
+#define LV_MIN3(a, b, c) (LV_MIN(LV_MIN(a, b), c))
+#define LV_MIN4(a, b, c, d) (LV_MIN(LV_MIN(a, b), LV_MIN(c, d)))
 
 #define LV_MAX(a, b) ((a) > (b) ? (a) : (b))
-#define LV_MAX3(a, b, c) (LV_MAX(LV_MAX(a,b), c))
-#define LV_MAX4(a, b, c, d) (LV_MAX(LV_MAX(a,b), LV_MAX(c,d)))
+#define LV_MAX3(a, b, c) (LV_MAX(LV_MAX(a, b), c))
+#define LV_MAX4(a, b, c, d) (LV_MAX(LV_MAX(a, b), LV_MAX(c, d)))
 
 #define LV_CLAMP(min, val, max) (LV_MAX(min, (LV_MIN(val, max))))
 

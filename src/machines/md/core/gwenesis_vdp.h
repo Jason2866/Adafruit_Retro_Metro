@@ -81,23 +81,32 @@ __license__ = "GPLv3"
 #define REG_SIZE 0x20            // REGISTERS total
 #define FIFO_SIZE 0x4            // FIFO maximum size
 
-#define COLOR_3B_TO_8B(c)  (((c) << 5) | ((c) << 2) | ((c) >> 1))
-#define CRAM_R(c)          COLOR_3B_TO_8B(BITS((c), 1, 3))
-#define CRAM_G(c)          COLOR_3B_TO_8B(BITS((c), 5, 3))
-#define CRAM_B(c)          COLOR_3B_TO_8B(BITS((c), 9, 3))
+#define COLOR_3B_TO_8B(c) (((c) << 5) | ((c) << 2) | ((c) >> 1))
+#define CRAM_R(c) COLOR_3B_TO_8B(BITS((c), 1, 3))
+#define CRAM_G(c) COLOR_3B_TO_8B(BITS((c), 5, 3))
+#define CRAM_B(c) COLOR_3B_TO_8B(BITS((c), 9, 3))
 
-#define MODE_SHI           BITS(gwenesis_vdp_regs[12], 3, 1)
+#define MODE_SHI BITS(gwenesis_vdp_regs[12], 3, 1)
 
-#define SHADOW_COLOR(r,g,b) \
-    do { r >>= 1; g >>= 1; b >>= 1; } while (0)
-#define HIGHLIGHT_COLOR(r,g,b) \
-    do { SHADOW_COLOR(r,g,b); r |= 0x80; g |= 0x80; b |= 0x80; } while(0)
+#define SHADOW_COLOR(r, g, b) \
+	do {                      \
+		r >>= 1;              \
+		g >>= 1;              \
+		b >>= 1;              \
+	} while (0)
+#define HIGHLIGHT_COLOR(r, g, b) \
+	do {                         \
+		SHADOW_COLOR(r, g, b);   \
+		r |= 0x80;               \
+		g |= 0x80;               \
+		b |= 0x80;               \
+	} while (0)
 
 // While we draw the planes, we use bit 0x80 on each pixel to save the
 // high-priority flag, so that we can later prioritize.
-#define PIXATTR_HIPRI        0x80
-#define PIXATTR_LOWPRI       0x00
-#define PIXATTR_SPRITE       0x40
+#define PIXATTR_HIPRI 0x80
+#define PIXATTR_LOWPRI 0x00
+#define PIXATTR_SPRITE 0x40
 #define PIXATTR_SPRITE_HIPRI 0xC0
 
 
@@ -106,12 +115,12 @@ __license__ = "GPLv3"
 // 0x80 to indicate normal drawing and 0x00 to indicate shadowing,
 // which does match exactly the semantic of PIXATTR_HIPRI. This simplifies
 // mixing code quite a bit.
-#define SHI_NORMAL(x)        ((x) | 0x80)
-#define SHI_HIGHLIGHT(x)     ((x) | 0x40)
-#define SHI_SHADOW(x)        ((x) & 0x3F)
+#define SHI_NORMAL(x) ((x) | 0x80)
+#define SHI_HIGHLIGHT(x) ((x) | 0x40)
+#define SHI_SHADOW(x) ((x) & 0x3F)
 
-#define SHI_IS_SHADOW(x)     (!((x) & 0x80))
-#define SHI_IS_HIGHLIGHT(x)  ((x) & 0x40)
+#define SHI_IS_SHADOW(x) (!((x) & 0x80))
+#define SHI_IS_HIGHLIGHT(x) ((x) & 0x40)
 
 void gwenesis_vdp_reset();
 void gwenesis_vdp_set_hblank();
@@ -128,18 +137,18 @@ unsigned int gwenesis_vdp_read_memory_16(unsigned int address);
 void gwenesis_vdp_write_memory_8(unsigned int address, unsigned int value);
 void gwenesis_vdp_write_memory_16(unsigned int address, unsigned int value);
 
-void gwenesis_vdp_set_buffers(unsigned char *screen_buffer, unsigned char *scaled_buffer);
-void gwenesis_vdp_set_buffer(unsigned short *ptr_screen_buffer);
+void gwenesis_vdp_set_buffers(unsigned char* screen_buffer, unsigned char* scaled_buffer);
+void gwenesis_vdp_set_buffer(unsigned short* ptr_screen_buffer);
 void gwenesis_vdp_render_line(int line);
 
 void gwenesis_vdp_render_config();
 
 unsigned int gwenesis_vdp_get_status();
-void gwenesis_vdp_get_debug_status(char *s);
+void gwenesis_vdp_get_debug_status(char* s);
 unsigned short gwenesis_vdp_get_cram(int index);
-void gwenesis_vdp_get_vram(unsigned char *raw_buffer, int palette);
-void gwenesis_vdp_get_vram_raw(unsigned char *raw_buffer);
-void gwenesis_vdp_get_cram_raw(unsigned char *raw_buffer);
+void gwenesis_vdp_get_vram(unsigned char* raw_buffer, int palette);
+void gwenesis_vdp_get_vram_raw(unsigned char* raw_buffer);
+void gwenesis_vdp_get_cram_raw(unsigned char* raw_buffer);
 
 int gwenesis_vdp_vcounter();
 int gwenesis_vdp_hcounter();

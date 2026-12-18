@@ -146,9 +146,7 @@ uint32_t nema_vg_draw_path(NEMA_VG_PATH_HANDLE path, NEMA_VG_PAINT_HANDLE paint)
  * \return Error code. See NEMA_VG_ERR_* defines in "nema_vg_context.h" header file for the error codes.
  *
  */
-uint32_t nema_vg_draw_line(float x1, float y1, float x2, float y2,
-                            nema_matrix3x3_t m,
-                            NEMA_VG_PAINT_HANDLE paint);
+uint32_t nema_vg_draw_line(float x1, float y1, float x2, float y2, nema_matrix3x3_t m, NEMA_VG_PAINT_HANDLE paint);
 
 /** \brief Draw a rectangle shape
  *
@@ -162,9 +160,7 @@ uint32_t nema_vg_draw_line(float x1, float y1, float x2, float y2,
  * \return Error code
  *
  */
-uint32_t nema_vg_draw_rect(float x, float y, float width, float height,
-                            nema_matrix3x3_t m,
-                            NEMA_VG_PAINT_HANDLE paint);
+uint32_t nema_vg_draw_rect(float x, float y, float width, float height, nema_matrix3x3_t m, NEMA_VG_PAINT_HANDLE paint);
 
 /** \brief Draw a rounded rectangle shape
  *
@@ -180,10 +176,8 @@ uint32_t nema_vg_draw_rect(float x, float y, float width, float height,
  * \return Error code. See NEMA_VG_ERR_* defines in "nema_vg_context.h" header file for the error codes.
  *
  */
-uint32_t nema_vg_draw_rounded_rect(float x, float y, float width, float height,
-                                float rx, float ry,
-                                nema_matrix3x3_t m,
-                                NEMA_VG_PAINT_HANDLE paint);
+uint32_t nema_vg_draw_rounded_rect(float x, float y, float width, float height, float rx, float ry, nema_matrix3x3_t m,
+                                   NEMA_VG_PAINT_HANDLE paint);
 
 /** \brief Draw a ellipse shape
  *
@@ -197,9 +191,7 @@ uint32_t nema_vg_draw_rounded_rect(float x, float y, float width, float height,
  * \return Error code. See NEMA_VG_ERR_* defines in "nema_vg_context.h" header file for the error codes.
  *
  */
-uint32_t nema_vg_draw_ellipse(float cx, float cy, float rx, float ry,
-                            nema_matrix3x3_t m,
-                            NEMA_VG_PAINT_HANDLE paint);
+uint32_t nema_vg_draw_ellipse(float cx, float cy, float rx, float ry, nema_matrix3x3_t m, NEMA_VG_PAINT_HANDLE paint);
 
 /** \brief Draw a circle shape
  *
@@ -212,13 +204,12 @@ uint32_t nema_vg_draw_ellipse(float cx, float cy, float rx, float ry,
  * \return Error code. See NEMA_VG_ERR_* defines in "nema_vg_context.h" header file for the error codes.
  *
  */
-uint32_t nema_vg_draw_circle(float cx, float cy, float r,
-                            nema_matrix3x3_t m,
-                            NEMA_VG_PAINT_HANDLE paint);
+uint32_t nema_vg_draw_circle(float cx, float cy, float r, nema_matrix3x3_t m, NEMA_VG_PAINT_HANDLE paint);
 
 /** \private */
 uint32_t nema_vg_draw_ring_generic(float cx, float cy, float ring_radius, float angle_start, float angle_end,
-                                            NEMA_VG_PAINT_HANDLE paint, uint8_t has_caps)  __attribute__ ((deprecated("This function is deprecated use nema_vg_draw_circular_ring instead.")));
+                                   NEMA_VG_PAINT_HANDLE paint, uint8_t has_caps)
+	__attribute__((deprecated("This function is deprecated use nema_vg_draw_circular_ring instead.")));
 
 /** \brief Draw a filled ring shape. The caps follow what cap style is set in nema_vg_set_cap_style. In case of a conical gradient paint type,
  * the conical gradient center should be at the center of the ring(cx, cy). In other case, where the two centers do not match,
@@ -234,8 +225,8 @@ uint32_t nema_vg_draw_ring_generic(float cx, float cy, float ring_radius, float 
  * \return Error code. See NEMA_VG_ERR_* defines in "nema_vg_context.h" header file for the error codes.
  *
  */
-uint32_t nema_vg_draw_ring(float cx, float cy, float ring_radius, float angle_start, float angle_end, NEMA_VG_PAINT_HANDLE paint);
-
+uint32_t nema_vg_draw_ring(float cx, float cy, float ring_radius, float angle_start, float angle_end,
+                           NEMA_VG_PAINT_HANDLE paint);
 
 
 /** \brief Returns the minimum and maximum values for the coordinates
@@ -248,7 +239,7 @@ uint32_t nema_vg_draw_ring(float cx, float cy, float ring_radius, float angle_st
  *  \param max_coord Maximum coordinate (x or y) value (pointer)
  *
  */
-void nema_vg_get_coord_limits(float *min_coord, float *max_coord);
+void nema_vg_get_coord_limits(float* min_coord, float* max_coord);
 
 
 /** \brief Disables tsvg features from rendering. Should be set before

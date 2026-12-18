@@ -27,13 +27,13 @@
 #define ARM_COND_AL 1
 
 #define ARM_SIGN(I) ((I) >> 31)
-#define ARM_SXT_8(I) (((int8_t) (I) << 24) >> 24)
-#define ARM_SXT_16(I) (((int16_t) (I) << 16) >> 16)
-#define ARM_UXT_64(I) (uint64_t)(uint32_t) (I)
+#define ARM_SXT_8(I) (((int8_t)(I) << 24) >> 24)
+#define ARM_SXT_16(I) (((int16_t)(I) << 16) >> 16)
+#define ARM_UXT_64(I) (uint64_t)(uint32_t)(I)
 
-#define ARM_CARRY_FROM(M, N, D) (((uint32_t) (M) >> 31) + ((uint32_t) (N) >> 31) > ((uint32_t) (D) >> 31))
-#define ARM_BORROW_FROM(M, N, D) (((uint32_t) (M)) >= ((uint32_t) (N)))
-#define ARM_BORROW_FROM_CARRY(M, N, D, C) (ARM_UXT_64(M) >= (ARM_UXT_64(N)) + (uint64_t) (C))
+#define ARM_CARRY_FROM(M, N, D) (((uint32_t)(M) >> 31) + ((uint32_t)(N) >> 31) > ((uint32_t)(D) >> 31))
+#define ARM_BORROW_FROM(M, N, D) (((uint32_t)(M)) >= ((uint32_t)(N)))
+#define ARM_BORROW_FROM_CARRY(M, N, D, C) (ARM_UXT_64(M) >= (ARM_UXT_64(N)) + (uint64_t)(C))
 #define ARM_V_ADDITION(M, N, D) (!(ARM_SIGN((M) ^ (N))) && (ARM_SIGN((M) ^ (D))))
 #define ARM_V_SUBTRACTION(M, N, D) ((ARM_SIGN((M) ^ (N))) && (ARM_SIGN((M) ^ (D))))
 
@@ -52,19 +52,19 @@
 		currentCycles += cpu->memory.stall(cpu, wait);                    \
 	}
 
-#define ARM_WAIT_UMUL(R, WAIT)                                            \
-	{                                                                     \
-		int32_t wait = WAIT;                                              \
-		if (!(R & 0xFFFFFF00)) {        \
-			wait += 1;                                                    \
-		} else if (!(R & 0xFFFF0000)) { \
-			wait += 2;                                                    \
-		} else if (!(R & 0xFF000000)) { \
-			wait += 3;                                                    \
-		} else {                                                          \
-			wait += 4;                                                    \
-		}                                                                 \
-		currentCycles += cpu->memory.stall(cpu, wait);                    \
+#define ARM_WAIT_UMUL(R, WAIT)                         \
+	{                                                  \
+		int32_t wait = WAIT;                           \
+		if (!(R & 0xFFFFFF00)) {                       \
+			wait += 1;                                 \
+		} else if (!(R & 0xFFFF0000)) {                \
+			wait += 2;                                 \
+		} else if (!(R & 0xFF000000)) {                \
+			wait += 3;                                 \
+		} else {                                       \
+			wait += 4;                                 \
+		}                                              \
+		currentCycles += cpu->memory.stall(cpu, wait); \
 	}
 
 #define ARM_STUB cpu->irqh.hitStub(cpu, opcode)
@@ -101,13 +101,11 @@ static inline void _ARMSetMode(struct ARMCore* cpu, enum ExecutionMode execution
 
 	cpu->executionMode = executionMode;
 	switch (executionMode) {
-	case MODE_ARM:
-		cpu->cpsr.t = 0;
-		cpu->memory.activeMask &= ~2;
-		break;
-	case MODE_THUMB:
-		cpu->cpsr.t = 1;
-		cpu->memory.activeMask |= 2;
+		case MODE_ARM:
+			cpu->cpsr.t = 0;
+			cpu->memory.activeMask &= ~2;
+			break;
+		case MODE_THUMB: cpu->cpsr.t = 1; cpu->memory.activeMask |= 2;
 	}
 	cpu->nextEvent = cpu->cycles;
 }
@@ -128,58 +126,38 @@ static inline uint32_t _ARMPCAddress(struct ARMCore* cpu) {
 
 static inline bool ARMTestCondition(struct ARMCore* cpu, unsigned condition) {
 	switch (condition) {
-		case 0x0:
-			return ARM_COND_EQ;
-		case 0x1:
-			return ARM_COND_NE;
-		case 0x2:
-			return ARM_COND_CS;
-		case 0x3:
-			return ARM_COND_CC;
-		case 0x4:
-			return ARM_COND_MI;
-		case 0x5:
-			return ARM_COND_PL;
-		case 0x6:
-			return ARM_COND_VS;
-		case 0x7:
-			return ARM_COND_VC;
-		case 0x8:
-			return ARM_COND_HI;
-		case 0x9:
-			return ARM_COND_LS;
-		case 0xA:
-			return ARM_COND_GE;
-		case 0xB:
-			return ARM_COND_LT;
-		case 0xC:
-			return ARM_COND_GT;
-		case 0xD:
-			return ARM_COND_LE;
-		default:
-			return true;
+		case 0x0: return ARM_COND_EQ;
+		case 0x1: return ARM_COND_NE;
+		case 0x2: return ARM_COND_CS;
+		case 0x3: return ARM_COND_CC;
+		case 0x4: return ARM_COND_MI;
+		case 0x5: return ARM_COND_PL;
+		case 0x6: return ARM_COND_VS;
+		case 0x7: return ARM_COND_VC;
+		case 0x8: return ARM_COND_HI;
+		case 0x9: return ARM_COND_LS;
+		case 0xA: return ARM_COND_GE;
+		case 0xB: return ARM_COND_LT;
+		case 0xC: return ARM_COND_GT;
+		case 0xD: return ARM_COND_LE;
+		default: return true;
 	}
 }
 
 static inline enum RegisterBank ARMSelectBank(enum PrivilegeMode mode) {
 	switch (mode) {
-	case MODE_USER:
-	case MODE_SYSTEM:
-		// No banked registers
-		return BANK_NONE;
-	case MODE_FIQ:
-		return BANK_FIQ;
-	case MODE_IRQ:
-		return BANK_IRQ;
-	case MODE_SUPERVISOR:
-		return BANK_SUPERVISOR;
-	case MODE_ABORT:
-		return BANK_ABORT;
-	case MODE_UNDEFINED:
-		return BANK_UNDEFINED;
-	default:
-		// This should be unreached
-		return BANK_NONE;
+		case MODE_USER:
+		case MODE_SYSTEM:
+			// No banked registers
+			return BANK_NONE;
+		case MODE_FIQ: return BANK_FIQ;
+		case MODE_IRQ: return BANK_IRQ;
+		case MODE_SUPERVISOR: return BANK_SUPERVISOR;
+		case MODE_ABORT: return BANK_ABORT;
+		case MODE_UNDEFINED: return BANK_UNDEFINED;
+		default:
+			// This should be unreached
+			return BANK_NONE;
 	}
 }
 

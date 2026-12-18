@@ -23,7 +23,7 @@ extern "C" {
 // The port handlers themselves are deliberately NOT declared here: they are
 // file-static in invaders_ports.cpp and reached only through those pointers,
 // so two i8080 machines can be compiled into one build without colliding.
-void invaders_ports_bind(arcade_system *system);
+void invaders_ports_bind(arcade_system* system);
 
 #ifdef __cplusplus
 }

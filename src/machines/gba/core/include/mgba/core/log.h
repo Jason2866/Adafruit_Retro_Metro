@@ -72,17 +72,17 @@ void mLog(int category, enum mLogLevel level, const char* format, ...);
 ATTRIBUTE_FORMAT(printf, 4, 5)
 void mLogExplicit(struct mLogger*, int category, enum mLogLevel level, const char* format, ...);
 
-#define mLOG(CATEGORY, LEVEL, ...) mLog(_mLOG_CAT_ ## CATEGORY, mLOG_ ## LEVEL, __VA_ARGS__)
+#define mLOG(CATEGORY, LEVEL, ...) mLog(_mLOG_CAT_##CATEGORY, mLOG_##LEVEL, __VA_ARGS__)
 
-#define mLOG_DECLARE_CATEGORY(CATEGORY) extern int _mLOG_CAT_ ## CATEGORY;
-#define mLOG_DEFINE_CATEGORY(CATEGORY, NAME, ID) \
-	int _mLOG_CAT_ ## CATEGORY; \
-	CONSTRUCTOR(_mLOG_CAT_ ## CATEGORY ## _INIT) { \
-		_mLOG_CAT_ ## CATEGORY = mLogGenerateCategory(NAME, ID); \
+#define mLOG_DECLARE_CATEGORY(CATEGORY) extern int _mLOG_CAT_##CATEGORY;
+#define mLOG_DEFINE_CATEGORY(CATEGORY, NAME, ID)               \
+	int _mLOG_CAT_##CATEGORY;                                  \
+	CONSTRUCTOR(_mLOG_CAT_##CATEGORY##_INIT) {                 \
+		_mLOG_CAT_##CATEGORY = mLogGenerateCategory(NAME, ID); \
 	}
 
 MGBA_EXPORT mLOG_DECLARE_CATEGORY(STATUS)
 
-CXX_GUARD_END
+	CXX_GUARD_END
 
 #endif

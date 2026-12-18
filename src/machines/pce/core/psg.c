@@ -5,12 +5,11 @@
 #include "pce.h"
 #include "psg.h"
 
-static const uint8_t vol_tbl[32] = {
-	100 >> 8, 451 >> 8, 508 >> 8, 573 >> 8, 646 >> 8, 728 >> 8, 821 >> 8, 925 >> 8,
-	1043 >> 8, 1175 >> 8, 1325 >> 8, 1493 >> 8, 1683 >> 8, 1898 >> 8, 2139 >> 8, 2411 >> 8,
-	2718 >> 8, 3064 >> 8, 3454 >> 8, 3893 >> 8, 4388 >> 8, 4947 >> 8, 5576 >> 8, 6285 >> 8,
-	7085 >> 8, 7986 >> 8, 9002 >> 8, 10148 >> 8, 11439 >> 8, 12894 >> 8, 14535 >> 8, 16384 >> 8
-};
+static const uint8_t vol_tbl[32] = {100 >> 8,   451 >> 8,   508 >> 8,   573 >> 8,  646 >> 8,  728 >> 8,  821 >> 8,
+                                    925 >> 8,   1043 >> 8,  1175 >> 8,  1325 >> 8, 1493 >> 8, 1683 >> 8, 1898 >> 8,
+                                    2139 >> 8,  2411 >> 8,  2718 >> 8,  3064 >> 8, 3454 >> 8, 3893 >> 8, 4388 >> 8,
+                                    4947 >> 8,  5576 >> 8,  6285 >> 8,  7085 >> 8, 7986 >> 8, 9002 >> 8, 10148 >> 8,
+                                    11439 >> 8, 12894 >> 8, 14535 >> 8, 16384 >> 8};
 
 // The buffer should be signed but it seems to sound better
 // unsigned. I am still reviewing the implementation bellow.
@@ -22,13 +21,11 @@ static int samplerate = 22050;
 static int stereo = true;
 
 
-static inline void
-psg_update_chan(sample_t *buf, int ch, size_t dwSize)
-{
-	psg_chan_t *chan = &PCE.PSG.chan[ch];
+static inline void psg_update_chan(sample_t* buf, int ch, size_t dwSize) {
+	psg_chan_t* chan = &PCE.PSG.chan[ch];
 	int sample = 0;
 	uint32_t Tp;
-	sample_t *buf_end = buf + dwSize;
+	sample_t* buf_end = buf + dwSize;
 
 	/*
 	* This gives us a volume level of (0...15).
@@ -57,8 +54,7 @@ psg_update_chan(sample_t *buf, int ch, size_t dwSize)
 		// MESSAGE_INFO("%.2f\n", repeat);
 
 		int start = (int)chan->dda_index - chan->dda_count;
-		if (start < 0)
-			start += 0x100;
+		if (start < 0) start += 0x100;
 
 		int repeat = 3; // MIN(2, (dwSize / 2) / chan->dda_count) + 1;
 
@@ -68,8 +64,7 @@ psg_update_chan(sample_t *buf, int ch, size_t dwSize)
 		while (buf < buf_end && (chan->dda_count || chan->control & PSG_DDA_ENABLE)) {
 			if (chan->dda_count) {
 				// sample = chan->dda_data[(start++) & 0x7F];
-				if ((sample = (chan->dda_data[(start++) & 0xFF] - 16)) >= 0)
-					sample++;
+				if ((sample = (chan->dda_data[(start++) & 0xFF] - 16)) >= 0) sample++;
 				chan->dda_count--;
 			}
 
@@ -153,8 +148,7 @@ psg_update_chan(sample_t *buf, int ch, size_t dwSize)
 		uint32_t fixed_inc = ((CLOCK_PSG / samplerate) << 16) / Tp;
 
 		while (buf < buf_end) {
-			if ((sample = (chan->wave_data[chan->wave_index] - 16)) >= 0)
-				sample++;
+			if ((sample = (chan->wave_data[chan->wave_index] - 16)) >= 0) sample++;
 
 			*buf++ = (sample * lvol);
 
@@ -163,7 +157,7 @@ psg_update_chan(sample_t *buf, int ch, size_t dwSize)
 			}
 
 			chan->wave_accum += fixed_inc;
-			chan->wave_accum &= 0x1FFFFF;	/* (31 << 16) + 0xFFFF */
+			chan->wave_accum &= 0x1FFFFF; /* (31 << 16) + 0xFFFF */
 			chan->wave_index = chan->wave_accum >> 16;
 		}
 	}
@@ -174,9 +168,7 @@ psg_update_chan(sample_t *buf, int ch, size_t dwSize)
 }
 
 
-int
-psg_init(int _samplerate, bool _stereo)
-{
+int psg_init(int _samplerate, bool _stereo) {
 	PCE.PSG.chan[4].noise_rand = 0x51F63101;
 	PCE.PSG.chan[5].noise_rand = 0x1F631042;
 
@@ -187,16 +179,12 @@ psg_init(int _samplerate, bool _stereo)
 }
 
 
-void
-psg_term(void)
-{
+void psg_term(void) {
 	//
 }
 
 
-void
-psg_update(int16_t *output, size_t length, uint32_t channels)
-{
+void psg_update(int16_t* output, size_t length, uint32_t channels) {
 	int lvol = (PCE.PSG.volume >> 4);
 	int rvol = (PCE.PSG.volume & 0x0F);
 
@@ -206,14 +194,12 @@ psg_update(int16_t *output, size_t length, uint32_t channels)
 
 	memset(output, 0, length * sizeof(int16_t));
 
-	for (int i = 0; i < PSG_CHANNELS; i++)
-	{
+	for (int i = 0; i < PSG_CHANNELS; i++) {
 		sample_t mix_buffer[length + 1];
 		psg_update_chan(mix_buffer, i, length);
 
 		// We still emulate disabled channel, we just don't mix them with the output
-		if (!(channels & (1 << i)))
-			continue;
+		if (!(channels & (1 << i))) continue;
 
 		for (int j = 0; j < length; j += 2) {
 			output[j] += mix_buffer[j] * lvol;

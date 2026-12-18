@@ -69,18 +69,19 @@ static inline void _cmp(struct ARMCore* cpu, int32_t m, int32_t n) {
 
 // The instruction at AT is done: PC is AT + 8 while it runs.
 #define AT(ADDR) cpu->gprs[ARM_PC] = (ADDR) + 2 * WORD_SIZE_ARM
-#define DONE(CYCLES) do { \
-		cpu->cycles += (CYCLES); \
+#define DONE(CYCLES)                         \
+	do {                                     \
+		cpu->cycles += (CYCLES);             \
 		if (cpu->cycles >= cpu->nextEvent) { \
-			return; \
-		} \
+			return;                          \
+		}                                    \
 	} while (0)
 
 static BIOS_HOT void _divShift(struct ARMCore* cpu) {
 	for (;;) {
 		int32_t s = ARM_PREFETCH_CYCLES;
 		AT(0x3C8); // cmp r2, r0, lsr #1
-		cpu->shifterOperand = ((uint32_t) cpu->gprs[0]) >> 1;
+		cpu->shifterOperand = ((uint32_t)cpu->gprs[0]) >> 1;
 		cpu->shifterCarryOut = (cpu->gprs[0] >> 0) & 1;
 		_cmp(cpu, cpu->gprs[2], cpu->shifterOperand);
 		DONE(s);
@@ -133,7 +134,7 @@ static BIOS_HOT void _divLoop(struct ARMCore* cpu) {
 		DONE(s);
 		AT(0x3E4); // movne r2, r2, lsr #1
 		if (!cpu->cpsr.z) {
-			cpu->shifterOperand = ((uint32_t) cpu->gprs[2]) >> 1;
+			cpu->shifterOperand = ((uint32_t)cpu->gprs[2]) >> 1;
 			cpu->shifterCarryOut = (cpu->gprs[2] >> 0) & 1;
 			cpu->gprs[2] = cpu->shifterOperand;
 		}

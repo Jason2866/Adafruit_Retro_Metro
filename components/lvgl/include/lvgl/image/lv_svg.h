@@ -30,7 +30,7 @@
  * @param svg_data pointer to the SVG data
  * @param data_len the SVG data length
  */
-lv_svg_node_t * lv_svg_load_data(const char * svg_data, uint32_t data_len);
+lv_svg_node_t* lv_svg_load_data(const char* svg_data, uint32_t data_len);
 
 /**
  * @brief Create an SVG DOM node
@@ -38,27 +38,26 @@ lv_svg_node_t * lv_svg_load_data(const char * svg_data, uint32_t data_len);
  *               When null, this function creates the document root
  * @return true: an new SVG DOM node, false: NULL
  */
-lv_svg_node_t * lv_svg_node_create(lv_svg_node_t * parent);
+lv_svg_node_t* lv_svg_node_create(lv_svg_node_t* parent);
 
 /**
  * @brief Draw an SVG document to a layer
  * @param layer pointer to the target layer
  * @param svg_doc pointer to the SVG document to draw
  */
-void lv_draw_svg(lv_layer_t * layer, const lv_svg_node_t * svg_doc);
+void lv_draw_svg(lv_layer_t* layer, const lv_svg_node_t* svg_doc);
 
 
 /**
  * @brief Delete an SVG DOM subtree
  * @param node pointer to an SVG DOM subtree @nullable
  */
-void lv_svg_node_delete(lv_svg_node_t * node);
+void lv_svg_node_delete(lv_svg_node_t* node);
 
 /**********************
  *      MACROS
  **********************/
-#define LV_SVG_NODE_CHILD(n, i) \
-    ((lv_svg_node_t *)(LV_TREE_NODE((n))->children[i]))
+#define LV_SVG_NODE_CHILD(n, i) ((lv_svg_node_t*)(LV_TREE_NODE((n))->children[i]))
 
 #define LV_SVG_NODE(n) ((lv_svg_node_t*)(n))
 

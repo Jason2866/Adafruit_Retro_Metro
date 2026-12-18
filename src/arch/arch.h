@@ -76,17 +76,17 @@
 // inside, so placement becomes a no-op and time comes from the OS.
 #ifndef ARCADE_FAST_FUNC
 
-  #define ARCADE_FAST_FUNC(name)     name
-  #define ARCADE_FAST_SECTION(tag)
+#define ARCADE_FAST_FUNC(name) name
+#define ARCADE_FAST_SECTION(tag)
 
-  #include <time.h>
-  static inline uint64_t arcade_host_us_(void) {
-      struct timespec ts;
-      clock_gettime(CLOCK_MONOTONIC, &ts);
-      return (uint64_t)ts.tv_sec * 1000000ull + (uint64_t)(ts.tv_nsec / 1000);
-  }
-  #define ARCADE_ISR_TIME_US()     ((uint32_t)arcade_host_us_())
-  #define ARCADE_TIME_US64()       arcade_host_us_()
+#include <time.h>
+static inline uint64_t arcade_host_us_(void) {
+	struct timespec ts;
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return (uint64_t)ts.tv_sec * 1000000ull + (uint64_t)(ts.tv_nsec / 1000);
+}
+#define ARCADE_ISR_TIME_US() ((uint32_t)arcade_host_us_())
+#define ARCADE_TIME_US64() arcade_host_us_()
 
 #endif // no arch arm matched
 

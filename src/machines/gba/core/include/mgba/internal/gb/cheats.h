@@ -12,12 +12,7 @@ CXX_GUARD_START
 
 #include <mgba/core/cheats.h>
 
-enum GBCheatType {
-	GB_CHEAT_AUTODETECT,
-	GB_CHEAT_GAMESHARK,
-	GB_CHEAT_GAME_GENIE,
-	GB_CHEAT_VBA
-};
+enum GBCheatType { GB_CHEAT_AUTODETECT, GB_CHEAT_GAMESHARK, GB_CHEAT_GAME_GENIE, GB_CHEAT_VBA };
 
 struct mCheatDevice* GBCheatDeviceCreate(void);
 

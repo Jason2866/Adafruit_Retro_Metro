@@ -24,82 +24,71 @@
 
 #include "../nes/nes.h"
 
-static struct
-{
-    uint16 enabled;
-    uint16 counter;
+static struct {
+	uint16 enabled;
+	uint16 counter;
 } irq;
 
 
-static void map_irq_reset(void)
-{
-    /* Turn off IRQs */
-    irq.enabled = false;
-    irq.counter = 0x0000;
+static void map_irq_reset(void) {
+	/* Turn off IRQs */
+	irq.enabled = false;
+	irq.counter = 0x0000;
 }
 
-static void map_hblank(nes_t *nes)
-{
-    /* Increment the counter if it is enabled and check for strike */
-    if (irq.enabled)
-    {
-        irq.counter += nes->cycles_per_scanline;
+static void map_hblank(nes_t* nes) {
+	/* Increment the counter if it is enabled and check for strike */
+	if (irq.enabled) {
+		irq.counter += nes->cycles_per_scanline;
 
-        /* IRQ line is hooked to Q12 of the counter */
-        if (irq.counter & 0x1000)
-        {
-            nes6502_irq();
-            map_irq_reset();
-        }
-    }
+		/* IRQ line is hooked to Q12 of the counter */
+		if (irq.counter & 0x1000) {
+			nes6502_irq();
+			map_irq_reset();
+		}
+	}
 }
 
-static void map_write(uint32 address, uint8 value)
-{
-    uint8 selectable_bank;
+static void map_write(uint32 address, uint8 value) {
+	uint8 selectable_bank;
 
-    /* For address to be decoded, A5 must be high and A6 low */
-    if ((address & 0x60) != 0x20) return;
+	/* For address to be decoded, A5 must be high and A6 low */
+	if ((address & 0x60) != 0x20) return;
 
-    /* A8 low  = $C000-$DFFF page selection */
-    /* A8 high = IRQ timer toggle */
-    if (address & 0x100)
-    {
-        /* IRQ settings */
-        if (value & 0x01) irq.enabled = true;
-        else              map_irq_reset();
-    }
-    else
-    {
-        /* Stupid data line swapping */
-        selectable_bank = 0x00;
-        if (value & 0x08) selectable_bank |= 0x08;
-        if (value & 0x04) selectable_bank |= 0x02;
-        if (value & 0x02) selectable_bank |= 0x01;
-        if (value & 0x01) selectable_bank |= 0x04;
-        mmc_bankrom (8, 0xC000, selectable_bank);
-    }
+	/* A8 low  = $C000-$DFFF page selection */
+	/* A8 high = IRQ timer toggle */
+	if (address & 0x100) {
+		/* IRQ settings */
+		if (value & 0x01) irq.enabled = true;
+		else map_irq_reset();
+	} else {
+		/* Stupid data line swapping */
+		selectable_bank = 0x00;
+		if (value & 0x08) selectable_bank |= 0x08;
+		if (value & 0x04) selectable_bank |= 0x02;
+		if (value & 0x02) selectable_bank |= 0x01;
+		if (value & 0x01) selectable_bank |= 0x04;
+		mmc_bankrom(8, 0xC000, selectable_bank);
+	}
 }
 
-static void map_init(rom_t *cart)
-{
-    mmc_bankrom(8, 0x6000, 0x0F);
-    mmc_bankrom(8, 0x8000, 0x08);
-    mmc_bankrom(8, 0xA000, 0x09);
-    mmc_bankrom(8, 0xE000, 0x0B);
-    map_irq_reset();
+static void map_init(rom_t* cart) {
+	mmc_bankrom(8, 0x6000, 0x0F);
+	mmc_bankrom(8, 0x8000, 0x08);
+	mmc_bankrom(8, 0xA000, 0x09);
+	mmc_bankrom(8, 0xE000, 0x0B);
+	map_irq_reset();
 }
 
 
-mapintf_t map50_intf =
-{
-    .number     = 50,
-    .name       = "SMB2j (fds hack)",
-    .init       = map_init,
-    .vblank     = NULL,
-    .hblank     = map_hblank,
-    .get_state  = NULL,
-    .set_state  = NULL,
-    .mem_read   = {},
-    .mem_write  = {{0x4000, 0x5FFF, map_write}},
+mapintf_t map50_intf = {
+	.number = 50,
+	.name = "SMB2j (fds hack)",
+	.init = map_init,
+	.vblank = NULL,
+	.hblank = map_hblank,
+	.get_state = NULL,
+	.set_state = NULL,
+	.mem_read = {},
+	.mem_write = {{0x4000, 0x5FFF, map_write}},
 };

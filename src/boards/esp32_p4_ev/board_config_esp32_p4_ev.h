@@ -19,10 +19,10 @@
 #define EV_P4_I2C_SCL 8
 
 // ---- MIPI-DSI display (bundled 7" 1024x600 EK79007) ----------------------
-#define EV_P4_DSI_RESET              27
-#define EV_P4_DSI_BACKLIGHT          26
-#define EV_P4_DSI_LANES              2
-#define EV_P4_DSI_PHY_LDO_CHAN       3
+#define EV_P4_DSI_RESET 27
+#define EV_P4_DSI_BACKLIGHT 26
+#define EV_P4_DSI_LANES 2
+#define EV_P4_DSI_PHY_LDO_CHAN 3
 #define EV_P4_DSI_PHY_LDO_VOLTAGE_MV 2500
 
 // ---- microSD (4-bit SDMMC, slot 0, GPIO39-44) ----------------------------
@@ -30,12 +30,12 @@
 // LOW) and is driven by SD_MMC itself. There is no separate card-detect pin.
 
 // ---- Onboard I2S audio: ES8311 codec + NS4150B speaker amplifier ----------
-#define EV_P4_I2S_MCLK    13
-#define EV_P4_I2S_BCLK    12
-#define EV_P4_I2S_LRC     10
-#define EV_P4_I2S_DOUT    9
-#define EV_P4_I2S_DIN     11
-#define EV_P4_PA_CTRL     53  // active HIGH speaker amplifier enable
+#define EV_P4_I2S_MCLK 13
+#define EV_P4_I2S_BCLK 12
+#define EV_P4_I2S_LRC 10
+#define EV_P4_I2S_DOUT 9
+#define EV_P4_I2S_DIN 11
+#define EV_P4_PA_CTRL 53  // active HIGH speaker amplifier enable
 #define EV_P4_ES8311_ADDR 0x18
 
 // ---- USB host (high-speed OTG) --------------------------------------------
@@ -44,6 +44,6 @@
 
 // ---- Misc -----------------------------------------------------------------
 #define EV_P4_BOOT_BTN 35
-#define EV_P4_LED      -1  // no dedicated user LED on the EV-Board
+#define EV_P4_LED -1  // no dedicated user LED on the EV-Board
 
 #endif  // BOARD_CONFIG_ESP32_P4_EV_H

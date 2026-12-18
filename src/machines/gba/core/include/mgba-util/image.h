@@ -34,25 +34,25 @@ typedef uint32_t mColor;
 #define M_RGB8_TO_RGB5(X) ((((X) & 0xF8) << 7) | (((X) & 0xF800) >> 6) | (((X) & 0xF80000) >> 19))
 
 #ifndef COLOR_16_BIT
-#define M_COLOR_RED   0x000000FF
+#define M_COLOR_RED 0x000000FF
 #define M_COLOR_GREEN 0x0000FF00
-#define M_COLOR_BLUE  0x00FF0000
+#define M_COLOR_BLUE 0x00FF0000
 #define M_COLOR_ALPHA 0xFF000000
 #define M_COLOR_WHITE 0x00FFFFFF
 
 #define M_RGB8_TO_NATIVE(X) (((X) & 0x00FF00) | (((X) & 0x0000FF) << 16) | (((X) & 0xFF0000) >> 16))
 #elif defined(COLOR_5_6_5)
-#define M_COLOR_RED   0x001F
+#define M_COLOR_RED 0x001F
 #define M_COLOR_GREEN 0x07E0
-#define M_COLOR_BLUE  0xF800
+#define M_COLOR_BLUE 0xF800
 #define M_COLOR_ALPHA 0x0000
 #define M_COLOR_WHITE 0xFFDF
 
 #define M_RGB8_TO_NATIVE(X) ((((X) & 0xF8) << 8) | (((X) & 0xFC00) >> 5) | (((X) & 0xF80000) >> 19))
 #else
-#define M_COLOR_RED   0x001F
+#define M_COLOR_RED 0x001F
 #define M_COLOR_GREEN 0x03E0
-#define M_COLOR_BLUE  0x7C00
+#define M_COLOR_BLUE 0x7C00
 #define M_COLOR_ALPHA 0x1000
 #define M_COLOR_WHITE 0x7FFF
 
@@ -60,28 +60,28 @@ typedef uint32_t mColor;
 #endif
 
 enum mColorFormat {
-	mCOLOR_XBGR8  = 0x00001,
-	mCOLOR_XRGB8  = 0x00002,
-	mCOLOR_BGRX8  = 0x00004,
-	mCOLOR_RGBX8  = 0x00008,
-	mCOLOR_ABGR8  = 0x00010,
-	mCOLOR_ARGB8  = 0x00020,
-	mCOLOR_BGRA8  = 0x00040,
-	mCOLOR_RGBA8  = 0x00080,
-	mCOLOR_RGB5   = 0x00100,
-	mCOLOR_BGR5   = 0x00200,
+	mCOLOR_XBGR8 = 0x00001,
+	mCOLOR_XRGB8 = 0x00002,
+	mCOLOR_BGRX8 = 0x00004,
+	mCOLOR_RGBX8 = 0x00008,
+	mCOLOR_ABGR8 = 0x00010,
+	mCOLOR_ARGB8 = 0x00020,
+	mCOLOR_BGRA8 = 0x00040,
+	mCOLOR_RGBA8 = 0x00080,
+	mCOLOR_RGB5 = 0x00100,
+	mCOLOR_BGR5 = 0x00200,
 	mCOLOR_RGB565 = 0x00400,
 	mCOLOR_BGR565 = 0x00800,
-	mCOLOR_ARGB5  = 0x01000,
-	mCOLOR_ABGR5  = 0x02000,
-	mCOLOR_RGBA5  = 0x04000,
-	mCOLOR_BGRA5  = 0x08000,
-	mCOLOR_RGB8   = 0x10000,
-	mCOLOR_BGR8   = 0x20000,
-	mCOLOR_L8     = 0x40000,
-	mCOLOR_PAL8   = 0x80000,
+	mCOLOR_ARGB5 = 0x01000,
+	mCOLOR_ABGR5 = 0x02000,
+	mCOLOR_RGBA5 = 0x04000,
+	mCOLOR_BGRA5 = 0x08000,
+	mCOLOR_RGB8 = 0x10000,
+	mCOLOR_BGR8 = 0x20000,
+	mCOLOR_L8 = 0x40000,
+	mCOLOR_PAL8 = 0x80000,
 
-	mCOLOR_ANY    = -1
+	mCOLOR_ANY = -1
 };
 
 #ifndef COLOR_16_BIT
@@ -141,7 +141,8 @@ enum mAlignment {
 struct VFile;
 struct mImage* mImageCreate(unsigned width, unsigned height, enum mColorFormat format);
 struct mImage* mImageCreateWithStride(unsigned width, unsigned height, unsigned stride, enum mColorFormat format);
-struct mImage* mImageCreateFromConstBuffer(unsigned width, unsigned height, unsigned stride, enum mColorFormat format, const void* pixels);
+struct mImage* mImageCreateFromConstBuffer(unsigned width, unsigned height, unsigned stride, enum mColorFormat format,
+                                           const void* pixels);
 #ifdef ENABLE_VFS
 struct mImage* mImageLoad(const char* path);
 #endif
@@ -191,62 +192,54 @@ void mPainterDrawText(struct mPainter*, const char* text, int x, int y, enum mAl
 #ifndef PYCPARSE
 static inline unsigned mColorFormatBytes(enum mColorFormat format) {
 	switch (format) {
-	case mCOLOR_XBGR8:
-	case mCOLOR_XRGB8:
-	case mCOLOR_BGRX8:
-	case mCOLOR_RGBX8:
-	case mCOLOR_ABGR8:
-	case mCOLOR_ARGB8:
-	case mCOLOR_BGRA8:
-	case mCOLOR_RGBA8:
-		return 4;
-	case mCOLOR_RGB5:
-	case mCOLOR_BGR5:
-	case mCOLOR_RGB565:
-	case mCOLOR_BGR565:
-	case mCOLOR_ARGB5:
-	case mCOLOR_ABGR5:
-	case mCOLOR_RGBA5:
-	case mCOLOR_BGRA5:
-		return 2;
-	case mCOLOR_RGB8:
-	case mCOLOR_BGR8:
-		return 3;
-	case mCOLOR_L8:
-	case mCOLOR_PAL8:
-		return 1;
-	case mCOLOR_ANY:
-		break;
+		case mCOLOR_XBGR8:
+		case mCOLOR_XRGB8:
+		case mCOLOR_BGRX8:
+		case mCOLOR_RGBX8:
+		case mCOLOR_ABGR8:
+		case mCOLOR_ARGB8:
+		case mCOLOR_BGRA8:
+		case mCOLOR_RGBA8: return 4;
+		case mCOLOR_RGB5:
+		case mCOLOR_BGR5:
+		case mCOLOR_RGB565:
+		case mCOLOR_BGR565:
+		case mCOLOR_ARGB5:
+		case mCOLOR_ABGR5:
+		case mCOLOR_RGBA5:
+		case mCOLOR_BGRA5: return 2;
+		case mCOLOR_RGB8:
+		case mCOLOR_BGR8: return 3;
+		case mCOLOR_L8:
+		case mCOLOR_PAL8: return 1;
+		case mCOLOR_ANY: break;
 	}
 	return 0;
 }
 
 static inline bool mColorFormatHasAlpha(enum mColorFormat format) {
 	switch (format) {
-	case mCOLOR_XBGR8:
-	case mCOLOR_XRGB8:
-	case mCOLOR_BGRX8:
-	case mCOLOR_RGBX8:
-	case mCOLOR_RGB5:
-	case mCOLOR_BGR5:
-	case mCOLOR_RGB565:
-	case mCOLOR_BGR565:
-	case mCOLOR_RGB8:
-	case mCOLOR_BGR8:
-	case mCOLOR_L8:
-		return false;
-	case mCOLOR_ABGR8:
-	case mCOLOR_ARGB8:
-	case mCOLOR_BGRA8:
-	case mCOLOR_RGBA8:
-	case mCOLOR_ARGB5:
-	case mCOLOR_ABGR5:
-	case mCOLOR_RGBA5:
-	case mCOLOR_BGRA5:
-	case mCOLOR_PAL8:
-		return true;
-	case mCOLOR_ANY:
-		break;
+		case mCOLOR_XBGR8:
+		case mCOLOR_XRGB8:
+		case mCOLOR_BGRX8:
+		case mCOLOR_RGBX8:
+		case mCOLOR_RGB5:
+		case mCOLOR_BGR5:
+		case mCOLOR_RGB565:
+		case mCOLOR_BGR565:
+		case mCOLOR_RGB8:
+		case mCOLOR_BGR8:
+		case mCOLOR_L8: return false;
+		case mCOLOR_ABGR8:
+		case mCOLOR_ARGB8:
+		case mCOLOR_BGRA8:
+		case mCOLOR_RGBA8:
+		case mCOLOR_ARGB5:
+		case mCOLOR_ABGR5:
+		case mCOLOR_RGBA5:
+		case mCOLOR_BGRA5:
+		case mCOLOR_PAL8: return true;
+		case mCOLOR_ANY: break;
 	}
 	return false;
 }
@@ -404,7 +397,7 @@ ATTRIBUTE_UNUSED static uint32_t mColorMixARGB8(uint32_t colorA, uint32_t colorB
 	float alpha = aa + ab * (1.f - aa);
 	float ralpha = 1.f / alpha;
 	alpha = alpha * 255.f;
-	color = ((int) alpha) << 24;
+	color = ((int)alpha) << 24;
 
 	ca = ((colorA >> 16) & 0xFF) * r255;
 	cb = ((colorB >> 16) & 0xFF) * r255;
@@ -413,7 +406,7 @@ ATTRIBUTE_UNUSED static uint32_t mColorMixARGB8(uint32_t colorA, uint32_t colorB
 	if (ca > 255.f) {
 		ca = 255.f;
 	}
-	color |= ((int) ca) << 16;
+	color |= ((int)ca) << 16;
 
 	ca = ((colorA >> 8) & 0xFF) * r255;
 	cb = ((colorB >> 8) & 0xFF) * r255;
@@ -422,7 +415,7 @@ ATTRIBUTE_UNUSED static uint32_t mColorMixARGB8(uint32_t colorA, uint32_t colorB
 	if (ca > 255.f) {
 		ca = 255.f;
 	}
-	color |= ((int) ca) << 8;
+	color |= ((int)ca) << 8;
 
 	ca = (colorA & 0xFF) * r255;
 	cb = (colorB & 0xFF) * r255;
@@ -431,7 +424,7 @@ ATTRIBUTE_UNUSED static uint32_t mColorMixARGB8(uint32_t colorA, uint32_t colorB
 	if (ca > 255.f) {
 		ca = 255.f;
 	}
-	color |= (int) ca;
+	color |= (int)ca;
 #endif
 
 	return color;

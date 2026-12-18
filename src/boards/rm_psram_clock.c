@@ -24,7 +24,7 @@
 #endif
 
 int rm_psram_mhz(void) {
-  return (int)rtc_clk_mpll_get_freq() / (RM_PSRAM_IDF_MPLL_MHZ / CONFIG_SPIRAM_SPEED);
+	return (int)rtc_clk_mpll_get_freq() / (RM_PSRAM_IDF_MPLL_MHZ / CONFIG_SPIRAM_SPEED);
 }
 
 #if CONFIG_SPIRAM_SPEED == 200 && RM_PSRAM_MHZ != 200
@@ -34,10 +34,10 @@ int rm_psram_mhz(void) {
 // This early only one core runs, without tasks, so with no unwritten data in
 // the caches nothing uses the PSRAM while its clock changes.
 ESP_SYSTEM_INIT_FN(rm_psram_clock, CORE, BIT(0), 900) {
-  Cache_WriteBack_All(CACHE_MAP_DCACHE_MASK);
-  rtc_clk_mpll_configure(CONFIG_XTAL_FREQ, 2 * RM_PSRAM_MHZ, false);
-  esp_rom_delay_us(1000);
-  return ESP_OK;
+	Cache_WriteBack_All(CACHE_MAP_DCACHE_MASK);
+	rtc_clk_mpll_configure(CONFIG_XTAL_FREQ, 2 * RM_PSRAM_MHZ, false);
+	esp_rom_delay_us(1000);
+	return ESP_OK;
 }
 
 #endif

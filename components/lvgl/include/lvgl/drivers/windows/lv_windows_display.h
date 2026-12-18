@@ -34,7 +34,7 @@ extern "C" {
  **********************/
 
 struct HWND__;
-typedef struct HWND__ * HWND;
+typedef struct HWND__* HWND;
 
 /**********************
  * GLOBAL PROTOTYPES
@@ -52,20 +52,15 @@ typedef struct HWND__ * HWND;
  *                       or create application mode display (resizable).
  * @return The created LVGL display object.
 */
-lv_display_t * lv_windows_create_display(
-    const wchar_t * title,
-    int32_t hor_res,
-    int32_t ver_res,
-    int32_t zoom_level,
-    bool allow_dpi_override,
-    bool simulator_mode);
+lv_display_t* lv_windows_create_display(const wchar_t* title, int32_t hor_res, int32_t ver_res, int32_t zoom_level,
+                                        bool allow_dpi_override, bool simulator_mode);
 
 /**
  * @brief Get the window handle from specific LVGL display object.
  * @param display The specific LVGL display object.
  * @return The window handle from specific LVGL display object.
 */
-HWND lv_windows_get_display_window_handle(lv_display_t * display);
+HWND lv_windows_get_display_window_handle(lv_display_t* display);
 
 /**
  * @brief Get logical pixel value from physical pixel value taken account

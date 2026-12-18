@@ -25,11 +25,11 @@ enum mStateExtdataTag {
 };
 
 #define SAVESTATE_SCREENSHOT 1
-#define SAVESTATE_SAVEDATA   2
-#define SAVESTATE_CHEATS     4
-#define SAVESTATE_RTC        8
-#define SAVESTATE_METADATA   16
-#define SAVESTATE_ALL        31
+#define SAVESTATE_SAVEDATA 2
+#define SAVESTATE_CHEATS 4
+#define SAVESTATE_RTC 8
+#define SAVESTATE_METADATA 16
+#define SAVESTATE_ALL 31
 
 struct mStateExtdataItem {
 	int32_t size;

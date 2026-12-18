@@ -33,15 +33,15 @@ void rm_catalog_job_reset(void);
 
 // The worker's body: rm_catalog_scan(root), publishing each log line as the
 // status, then done. Copies `root` before anything else.
-void rm_catalog_job_run(const char *root);
+void rm_catalog_job_run(const char* root);
 
 // UI thread. True once, for each new status line since the last call (lines
 // in between are skipped: the splash only shows the latest).
-bool rm_catalog_job_status(char *out, size_t cap);
+bool rm_catalog_job_status(char* out, size_t cap);
 
 // UI thread. True when the scan has finished; `systems` (may be NULL) gets
 // rm_catalog_scan()'s result.
-bool rm_catalog_job_done(size_t *systems);
+bool rm_catalog_job_done(size_t* systems);
 
 #ifdef __cplusplus
 }

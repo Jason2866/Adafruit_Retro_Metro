@@ -18,17 +18,13 @@
 #include "CartF4SC.hxx"
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-CartridgeF4SC::CartridgeF4SC(const uint8_t* image, uint32_t size,
-                             const Settings& settings)
-  : CartridgeF4(image, size, settings)
-{
-  // The only difference from plain F4 is 128 bytes of superchip RAM; the
-  // base class installs the write port ($1000-$107F) and read port
-  // ($1080-$10FF) from myRamSize.
-  myRamSize = 128;
+CartridgeF4SC::CartridgeF4SC(const uint8_t* image, uint32_t size, const Settings& settings)
+	: CartridgeF4(image, size, settings) {
+	// The only difference from plain F4 is 128 bytes of superchip RAM; the
+	// base class installs the write port ($1000-$107F) and read port
+	// ($1080-$10FF) from myRamSize.
+	myRamSize = 128;
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-CartridgeF4SC::~CartridgeF4SC()
-{
-}
+CartridgeF4SC::~CartridgeF4SC() {}

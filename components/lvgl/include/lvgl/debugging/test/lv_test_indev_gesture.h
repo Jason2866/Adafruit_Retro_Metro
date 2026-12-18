@@ -47,7 +47,7 @@ void lv_test_indev_gesture_delete(void);
  * @param type  type of the indev to get
  * @return      the indev
  */
-lv_indev_t * lv_test_indev_get_gesture_indev(lv_indev_type_t type);
+lv_indev_t* lv_test_indev_get_gesture_indev(lv_indev_type_t type);
 
 /**
  * Set two touch points data for pinch gesture
@@ -73,8 +73,8 @@ void lv_test_gesture_pinch_release(void);
  * @param point_end_0   Ending coordinates of first touch point
  * @param point_end_1   Ending coordinates of second touch point
  */
-void lv_test_gesture_pinch(lv_point_t point_begin_0, lv_point_t point_begin_1,
-                           lv_point_t point_end_0, lv_point_t point_end_1);
+void lv_test_gesture_pinch(lv_point_t point_begin_0, lv_point_t point_begin_1, lv_point_t point_end_0,
+                           lv_point_t point_end_1);
 
 /**********************
  *      MACROS
@@ -87,7 +87,3 @@ void lv_test_gesture_pinch(lv_point_t point_begin_0, lv_point_t point_begin_1,
 #endif
 
 #endif /*LV_TEST_INDEV_GESTURE_H*/
-
-
-
-

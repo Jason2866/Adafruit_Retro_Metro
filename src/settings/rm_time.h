@@ -20,7 +20,7 @@ extern "C" {
 #endif
 
 // The zones' names, NULL-terminated: the setting's choices.
-extern const char *const RM_TIME_ZONES[];
+extern const char* const RM_TIME_ZONES[];
 
 // Makes zone `index` the local time (TZ, for localtime() and the SD card's
 // file times).
@@ -28,7 +28,7 @@ void rm_time_set_zone(int index);
 
 // Seconds since 1970 as local text: "8:41 PM" or "20:41"; with `date`,
 // "Mon Nov 23, 8:41 PM". "" if `when` is 0 (not known).
-void rm_time_format(int64_t when, bool h24, bool date, char *out, size_t cap);
+void rm_time_format(int64_t when, bool h24, bool date, char* out, size_t cap);
 
 #ifdef __cplusplus
 }

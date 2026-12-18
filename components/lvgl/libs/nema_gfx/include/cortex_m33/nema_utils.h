@@ -35,13 +35,13 @@
 extern "C" {
 #endif
 
-float           nema_get_time(void);
-float           nema_get_wall_time(void);
-nema_buffer_t   nema_load_file(const char *filename, int length, void *buffer);
-int             nema_save_file(const char *filename, int length, void *buffer);
-unsigned int    nema_rand(void);
-void            nema_calculate_fps(void);
-void *          nema_memcpy ( void * destination, const void * source, size_t num );
+float nema_get_time(void);
+float nema_get_wall_time(void);
+nema_buffer_t nema_load_file(const char* filename, int length, void* buffer);
+int nema_save_file(const char* filename, int length, void* buffer);
+unsigned int nema_rand(void);
+void nema_calculate_fps(void);
+void* nema_memcpy(void* destination, const void* source, size_t num);
 
 #ifdef __cplusplus
 }

@@ -18,7 +18,7 @@ CXX_GUARD_START
 #define mSCRIPT_PARAMS_MAX 8
 #define mSCRIPT_OVERLOADS_MAX 8
 
-#define mSCRIPT_VALUE_DOC_FUNCTION(NAME) (&_mScriptDoc_ ## NAME)
+#define mSCRIPT_VALUE_DOC_FUNCTION(NAME) (&_mScriptDoc_##NAME)
 
 #define mSCRIPT_TYPE_C_S8 int8_t
 #define mSCRIPT_TYPE_C_U8 uint8_t
@@ -98,16 +98,16 @@ CXX_GUARD_START
 #define mSCRIPT_TYPE_MS_WRAPPER (&mSTWrapper)
 #define mSCRIPT_TYPE_MS_WEAKREF (&mSTWeakref)
 #define mSCRIPT_TYPE_MS_NUL mSCRIPT_TYPE_MS_VOID
-#define mSCRIPT_TYPE_MS_S(STRUCT) (&mSTStruct_ ## STRUCT)
-#define mSCRIPT_TYPE_MS_CS(STRUCT) (&mSTStructConst_ ## STRUCT)
-#define mSCRIPT_TYPE_MS_PS(STRUCT) (&mSTStructPtr_ ## STRUCT)
-#define mSCRIPT_TYPE_MS_PCS(STRUCT) (&mSTStructPtrConst_ ## STRUCT)
+#define mSCRIPT_TYPE_MS_S(STRUCT) (&mSTStruct_##STRUCT)
+#define mSCRIPT_TYPE_MS_CS(STRUCT) (&mSTStructConst_##STRUCT)
+#define mSCRIPT_TYPE_MS_PS(STRUCT) (&mSTStructPtr_##STRUCT)
+#define mSCRIPT_TYPE_MS_PCS(STRUCT) (&mSTStructPtrConst_##STRUCT)
 #define mSCRIPT_TYPE_MS_WSTR (&mSTStringWrapper)
 #define mSCRIPT_TYPE_MS_WLIST (&mSTListWrapper)
 #define mSCRIPT_TYPE_MS_WTABLE (&mSTTableWrapper)
-#define mSCRIPT_TYPE_MS_W(TYPE) (&mSTWrapper_ ## TYPE)
-#define mSCRIPT_TYPE_MS_CW(TYPE) (&mSTWrapperConst_ ## TYPE)
-#define mSCRIPT_TYPE_MS_DS(STRUCT) (&mSTStruct_doc_ ## STRUCT)
+#define mSCRIPT_TYPE_MS_W(TYPE) (&mSTWrapper_##TYPE)
+#define mSCRIPT_TYPE_MS_CW(TYPE) (&mSTWrapperConst_##TYPE)
+#define mSCRIPT_TYPE_MS_DS(STRUCT) (&mSTStruct_doc_##STRUCT)
 
 #define mSCRIPT_TYPE_CMP_GENERIC(TYPE, V) (TYPE == (V)->type)
 #define mSCRIPT_TYPE_CMP_U8(V) mSCRIPT_TYPE_CMP_GENERIC(mSCRIPT_TYPE_MS_U8, V)
@@ -135,7 +135,7 @@ CXX_GUARD_START
 #define mSCRIPT_TYPE_CMP_WLIST(V) mSCRIPT_TYPE_CMP_GENERIC(mSCRIPT_TYPE_MS_WLIST, V)
 #define mSCRIPT_TYPE_CMP_WTABLE(V) mSCRIPT_TYPE_CMP_GENERIC(mSCRIPT_TYPE_MS_WTABLE, V)
 #define mSCRIPT_TYPE_CMP(TYPE, V) \
-	((mSCRIPT_TYPE_CMP_ ## TYPE(V)) || ((V) && (V)->type->base == mSCRIPT_TYPE_WRAPPER && mSCRIPT_WRAPPER_CMP_ ## TYPE(V)))
+	((mSCRIPT_TYPE_CMP_##TYPE(V)) || ((V) && (V)->type->base == mSCRIPT_TYPE_WRAPPER && mSCRIPT_WRAPPER_CMP_##TYPE(V)))
 
 #define mSCRIPT_WRAPPER_CMP_U8(V) (false)
 #define mSCRIPT_WRAPPER_CMP_S8(V) (false)
@@ -378,7 +378,7 @@ void mScriptClassDeinit(struct mScriptTypeClass* cls);
 bool mScriptObjectGet(struct mScriptValue* obj, const char* member, struct mScriptValue*);
 bool mScriptObjectGetConst(const struct mScriptValue* obj, const char* member, struct mScriptValue*);
 bool mScriptObjectSet(struct mScriptValue* obj, const char* member, struct mScriptValue*);
-bool mScriptObjectCast(const struct mScriptValue* input, const struct mScriptType* type, struct mScriptValue* output) ;
+bool mScriptObjectCast(const struct mScriptValue* input, const struct mScriptType* type, struct mScriptValue* output);
 void mScriptObjectFree(struct mScriptValue* obj);
 struct mScriptValue* mScriptObjectBindLambda(struct mScriptValue* obj, const char* member, struct mScriptList* args);
 
@@ -392,8 +392,10 @@ bool mScriptPopBool(struct mScriptList* list, bool* out);
 bool mScriptPopPointer(struct mScriptList* list, void** out);
 
 bool mScriptCast(const struct mScriptType* type, const struct mScriptValue* input, struct mScriptValue* output);
-bool mScriptCoerceFrame(const struct mScriptTypeTuple* types, const struct mScriptList* input, struct mScriptList* output);
-const struct mScriptFunctionOverload* mScriptFunctionFindOverload(const struct mScriptFunctionOverload* overloads, struct mScriptList* frame);
+bool mScriptCoerceFrame(const struct mScriptTypeTuple* types, const struct mScriptList* input,
+                        struct mScriptList* output);
+const struct mScriptFunctionOverload* mScriptFunctionFindOverload(const struct mScriptFunctionOverload* overloads,
+                                                                  struct mScriptList* frame);
 
 CXX_GUARD_END
 

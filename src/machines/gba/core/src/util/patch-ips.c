@@ -9,7 +9,8 @@
 #include <mgba-util/vfs.h>
 
 static size_t _IPSOutputSize(struct Patch* patch, size_t inSize);
-static bool _IPSApplyPatch(struct Patch* patch, const void* restrict in, size_t inSize, void* restrict out, size_t outSize);
+static bool _IPSApplyPatch(struct Patch* patch, const void* restrict in, size_t inSize, void* restrict out,
+                           size_t outSize);
 
 bool loadPatchIPS(struct Patch* patch) {
 	patch->vf->seek(patch->vf, 0, SEEK_SET);

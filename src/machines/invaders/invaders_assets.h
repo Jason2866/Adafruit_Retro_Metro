@@ -16,9 +16,9 @@ extern "C" {
 #endif
 
 typedef enum {
-    INVADERS_ROM_LOAD_OK = 0,
-    INVADERS_ROM_LOAD_NO_STORAGE,   // storage missing or won't mount
-    INVADERS_ROM_LOAD_NO_ROM_FILES, // mounted, but /rom/ had no usable ROM files
+	INVADERS_ROM_LOAD_OK = 0,
+	INVADERS_ROM_LOAD_NO_STORAGE,   // storage missing or won't mount
+	INVADERS_ROM_LOAD_NO_ROM_FILES, // mounted, but /rom/ had no usable ROM files
 } invaders_rom_load_status_t;
 
 // Mounts storage, loads ROM chip files from /rom/ into system->state.memory
@@ -28,7 +28,7 @@ typedef enum {
 // the caller should unmount. Never halts on failure; returns a status the
 // caller uses to pick a boot-error color (see invaders_machine.h's
 // INVADERS_COLOR_ERROR_* constants).
-invaders_rom_load_status_t invaders_load_rom(arcade_system *system);
+invaders_rom_load_status_t invaders_load_rom(arcade_system* system);
 
 #ifdef __cplusplus
 }

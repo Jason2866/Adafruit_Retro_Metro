@@ -128,7 +128,7 @@ MGBA_HOT void GBATimerWriteTMCNT_HI(struct GBA* gba, int timer, uint16_t control
 	struct GBATimer* currentTimer = &gba->timers[timer];
 	GBATimerUpdateRegister(gba, timer, 0);
 
-	const unsigned prescaleTable[4] = { 0, 6, 8, 10 };
+	const unsigned prescaleTable[4] = {0, 6, 8, 10};
 	unsigned prescaleBits = prescaleTable[control & 0x0003];
 
 	GBATimerFlags oldFlags = currentTimer->flags;

@@ -21,7 +21,7 @@ extern "C" {
 // Mounts the card (4-bit SDMMC). high_speed = 40 MHz instead of 20 MHz.
 bool hal_storage_mount(bool high_speed);
 void hal_storage_unmount(void);
-const char *hal_storage_last_error(void);
+const char* hal_storage_last_error(void);
 
 // Card-detect switch. Returns 1 = card in, 0 = no card, -1 = a board whose
 // polarity is not known (no METRO_P4_SD_DETECT_INSERTED_LEVEL).

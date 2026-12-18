@@ -28,8 +28,8 @@ LV_ATTRIBUTE_EXTERN_DATA extern const lv_obj_class_t lv_line_class;
 
 #if LV_USE_OBJ_PROPERTY
 enum _lv_property_line_id_t {
-    LV_PROPERTY_ID(LINE, Y_INVERT, LV_PROPERTY_TYPE_BOOL, 0),
-    LV_PROPERTY_LINE_END,
+	LV_PROPERTY_ID(LINE, Y_INVERT, LV_PROPERTY_TYPE_BOOL, 0),
+	LV_PROPERTY_LINE_END,
 };
 #endif
 
@@ -43,7 +43,7 @@ enum _lv_property_line_id_t {
  *               is created as a screen on the default display.
  * @return pointer to the created line
  */
-lv_obj_t * lv_line_create(lv_obj_t * parent);
+lv_obj_t* lv_line_create(lv_obj_t* parent);
 
 /*=====================
  * Setter functions
@@ -56,7 +56,7 @@ lv_obj_t * lv_line_create(lv_obj_t * parent);
  *                      @nullable Use NULL to remove the previously assigned points of the line
  * @param point_num     number of points in 'point_a'
  */
-void lv_line_set_points(lv_obj_t * obj, const lv_point_precise_t points[], uint32_t point_num);
+void lv_line_set_points(lv_obj_t* obj, const lv_point_precise_t points[], uint32_t point_num);
 
 /**
  * Set a non-const array of points. Identical to `lv_line_set_points` except the array may be retrieved by `lv_line_get_points_mutable`.
@@ -65,7 +65,7 @@ void lv_line_set_points(lv_obj_t * obj, const lv_point_precise_t points[], uint3
  *                      @nullable Use NULL to remove the previously assigned points of the line
  * @param point_num     number of points in 'point_a'
  */
-void lv_line_set_points_mutable(lv_obj_t * obj, lv_point_precise_t points[], uint32_t point_num);
+void lv_line_set_points_mutable(lv_obj_t* obj, lv_point_precise_t points[], uint32_t point_num);
 
 /**
  * Enable (or disable) the y coordinate inversion.
@@ -74,7 +74,7 @@ void lv_line_set_points_mutable(lv_obj_t * obj, lv_point_precise_t points[], uin
  * @param obj       pointer to a line object
  * @param en        true: enable the y inversion, false:disable the y inversion
  */
-void lv_line_set_y_invert(lv_obj_t * obj, bool en);
+void lv_line_set_y_invert(lv_obj_t* obj, bool en);
 
 /*=====================
  * Getter functions
@@ -85,35 +85,35 @@ void lv_line_set_y_invert(lv_obj_t * obj, bool en);
  * @param obj           pointer to a line object
  * @return              const pointer to the array of points
  */
-const lv_point_precise_t * lv_line_get_points(lv_obj_t * obj);
+const lv_point_precise_t* lv_line_get_points(lv_obj_t* obj);
 
 /**
  * Get the number of points in the array of points.
  * @param obj           pointer to a line object
  * @return              number of points in array of points
  */
-uint32_t lv_line_get_point_count(lv_obj_t * obj);
+uint32_t lv_line_get_point_count(lv_obj_t* obj);
 
 /**
  * Check the mutability of the stored point array pointer.
  * @param obj           pointer to a line object
  * @return              true: the point array pointer is mutable, false: constant
  */
-bool lv_line_is_point_array_mutable(lv_obj_t * obj);
+bool lv_line_is_point_array_mutable(lv_obj_t* obj);
 
 /**
  * Get a pointer to the mutable array of points or NULL if it is not mutable
  * @param obj           pointer to a line object
  * @return              pointer to the array of points. NULL if not mutable.
  */
-lv_point_precise_t * lv_line_get_points_mutable(lv_obj_t * obj);
+lv_point_precise_t* lv_line_get_points_mutable(lv_obj_t* obj);
 
 /**
  * Get the y inversion attribute
  * @param obj       pointer to a line object
  * @return          true: y inversion is enabled, false: disabled
  */
-bool lv_line_get_y_invert(const lv_obj_t * obj);
+bool lv_line_get_y_invert(const lv_obj_t* obj);
 
 /**********************
  *      MACROS

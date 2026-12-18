@@ -134,11 +134,7 @@ bool mStateExtdataDeserialize(struct mStateExtdata* extdata, struct VFile* vf) {
 		if (header.size <= 0) {
 			continue;
 		}
-		struct mStateExtdataItem item = {
-			.data = malloc(header.size),
-			.size = header.size,
-			.clean = free
-		};
+		struct mStateExtdataItem item = {.data = malloc(header.size), .size = header.size, .clean = free};
 		if (!item.data) {
 			continue;
 		}
@@ -153,7 +149,8 @@ bool mStateExtdataDeserialize(struct mStateExtdata* extdata, struct VFile* vf) {
 }
 
 #ifdef USE_PNG
-static bool _savePNGState(struct mCore* core, struct VFile* vf, struct mStateExtdata* extdata, const void* pixels, size_t stride) {
+static bool _savePNGState(struct mCore* core, struct VFile* vf, struct mStateExtdata* extdata, const void* pixels,
+                          size_t stride) {
 	size_t stateSize = core->stateSize(core);
 	void* state = anonymousMemoryMap(stateSize);
 	if (!state) {
@@ -167,7 +164,7 @@ static bool _savePNGState(struct mCore* core, struct VFile* vf, struct mStateExt
 		mappedMemoryFree(state, stateSize);
 		return false;
 	}
-	compress(buffer, &len, (const Bytef*) state, stateSize);
+	compress(buffer, &len, (const Bytef*)state, stateSize);
 	mappedMemoryFree(state, stateSize);
 
 	unsigned width, height;
@@ -194,7 +191,7 @@ static bool _savePNGState(struct mCore* core, struct VFile* vf, struct mStateExt
 			}
 			STORE_32LE(i, 0, data);
 			STORE_32LE(extdata->data[i].size, sizeof(uint32_t), data);
-			compress((Bytef*) (data + 2), &len, extdata->data[i].data, extdata->data[i].size);
+			compress((Bytef*)(data + 2), &len, extdata->data[i].data, extdata->data[i].size);
 			PNGWriteCustomChunk(png, "gbAx", len + sizeof(uint32_t) * 2, data);
 			free(data);
 		}
@@ -209,16 +206,16 @@ static int _loadPNGChunkHandler(png_structp png, png_unknown_chunkp chunk) {
 	if (!bundle) {
 		return 0;
 	}
-	if (!strcmp((const char*) chunk->name, "gbAs")) {
+	if (!strcmp((const char*)chunk->name, "gbAs")) {
 		void* state = bundle->state;
 		if (!state) {
 			return 1;
 		}
 		uLongf len = bundle->stateSize;
-		uncompress((Bytef*) state, &len, chunk->data, chunk->size);
+		uncompress((Bytef*)state, &len, chunk->data, chunk->size);
 		return 1;
 	}
-	if (!strcmp((const char*) chunk->name, "gbAx")) {
+	if (!strcmp((const char*)chunk->name, "gbAx")) {
 		struct mStateExtdata* extdata = bundle->extdata;
 		if (!extdata) {
 			return 0;
@@ -242,9 +239,10 @@ static int _loadPNGChunkHandler(png_structp png, png_unknown_chunkp chunk) {
 		const uint8_t* data = chunk->data;
 		data += sizeof(uint32_t) * 2;
 		size_t dataSize = chunk->size - sizeof(uint32_t) * 2;
-		if (uncompress((Bytef*) item.data, &len, data, dataSize) == Z_OK) {
-			if ((uLongf) item.size != len) {
-				mLOG(SAVESTATE, WARN, "Mismatched decompressed extdata %i size (%d vs %u)", tag, item.size, (uint32_t) len);
+		if (uncompress((Bytef*)item.data, &len, data, dataSize) == Z_OK) {
+			if ((uLongf)item.size != len) {
+				mLOG(SAVESTATE, WARN, "Mismatched decompressed extdata %i size (%d vs %u)", tag, item.size,
+				     (uint32_t)len);
 				item.size = len;
 			}
 			mStateExtdataPut(extdata, tag, &item);
@@ -268,11 +266,7 @@ static void* _loadPNGState(struct mCore* core, struct VFile* vf, struct mStateEx
 
 	size_t stateSize = core->stateSize(core);
 	void* state = anonymousMemoryMap(stateSize);
-	struct mBundledState bundle = {
-		.stateSize = stateSize,
-		.state = state,
-		.extdata = extdata
-	};
+	struct mBundledState bundle = {.stateSize = stateSize, .state = state, .extdata = extdata};
 
 	PNGInstallChunkHandler(png, &bundle, _loadPNGChunkHandler, "gbAs gbAx");
 	if (!PNGReadHeader(png, info)) {
@@ -305,14 +299,10 @@ static void* _loadPNGState(struct mCore* core, struct VFile* vf, struct mStateEx
 		mappedMemoryFree(state, stateSize);
 		return NULL;
 	} else if (extdata) {
-		struct mStateExtdataItem item = {
-			.size = width * height * 4,
-			.data = pixels,
-			.clean = free
-		};
+		struct mStateExtdataItem item = {.size = width * height * 4, .data = pixels, .clean = free};
 		mStateExtdataPut(extdata, EXTDATA_SCREENSHOT, &item);
 
-		uint16_t dims[2] = { width, height };
+		uint16_t dims[2] = {width, height};
 		item.size = sizeof(dims);
 		item.data = malloc(item.size);
 		memcpy(item.data, dims, item.size);
@@ -331,11 +321,7 @@ static bool _loadPNGExtdata(struct VFile* vf, struct mStateExtdata* extdata) {
 		PNGReadClose(png, info, end);
 		return false;
 	}
-	struct mBundledState bundle = {
-		.stateSize = 0,
-		.state = NULL,
-		.extdata = extdata
-	};
+	struct mBundledState bundle = {.stateSize = 0, .state = NULL, .extdata = extdata};
 
 	PNGInstallChunkHandler(png, &bundle, _loadPNGChunkHandler, "gbAs gbAx");
 	bool success = PNGReadHeader(png, info);
@@ -365,11 +351,7 @@ static bool _loadPNGExtdata(struct VFile* vf, struct mStateExtdata* extdata) {
 	PNGReadClose(png, info, end);
 
 	if (success) {
-		struct mStateExtdataItem item = {
-			.size = width * height * 4,
-			.data = pixels,
-			.clean = free
-		};
+		struct mStateExtdataItem item = {.size = width * height * 4, .data = pixels, .clean = free};
 		mStateExtdataPut(extdata, EXTDATA_SCREENSHOT, &item);
 	} else {
 		free(pixels);
@@ -410,21 +392,13 @@ bool mCoreSaveStateNamed(struct mCore* core, struct VFile* vf, int flags) {
 		}
 
 		if (creationUsec) {
-			struct mStateExtdataItem item = {
-				.size = sizeof(*creationUsec),
-				.data = creationUsec,
-				.clean = free
-			};
+			struct mStateExtdataItem item = {.size = sizeof(*creationUsec), .data = creationUsec, .clean = free};
 			mStateExtdataPut(&extdata, EXTDATA_META_TIME, &item);
 		}
 
 		char creator[256];
 		snprintf(creator, sizeof(creator), "%s %s", projectName, projectVersion);
-		struct mStateExtdataItem item = {
-			.size = strlen(creator) + 1,
-			.data = strdup(creator),
-			.clean = free
-		};
+		struct mStateExtdataItem item = {.size = strlen(creator) + 1, .data = strdup(creator), .clean = free};
 		mStateExtdataPut(&extdata, EXTDATA_META_CREATOR, &item);
 	}
 
@@ -432,11 +406,7 @@ bool mCoreSaveStateNamed(struct mCore* core, struct VFile* vf, int flags) {
 		void* sram = NULL;
 		size_t size = core->savedataClone(core, &sram);
 		if (size) {
-			struct mStateExtdataItem item = {
-				.size = size,
-				.data = sram,
-				.clean = free
-			};
+			struct mStateExtdataItem item = {.size = size, .data = sram, .clean = free};
 			mStateExtdataPut(&extdata, EXTDATA_SAVEDATA, &item);
 		}
 	}
@@ -446,11 +416,9 @@ bool mCoreSaveStateNamed(struct mCore* core, struct VFile* vf, int flags) {
 		cheatVf = VFileMemChunk(0, 0);
 		if (cheatVf) {
 			mCheatSaveFile(device, cheatVf);
-			struct mStateExtdataItem item = {
-				.size = cheatVf->size(cheatVf),
-				.data = cheatVf->map(cheatVf, cheatVf->size(cheatVf), MAP_READ),
-				.clean = 0
-			};
+			struct mStateExtdataItem item = {.size = cheatVf->size(cheatVf),
+			                                 .data = cheatVf->map(cheatVf, cheatVf->size(cheatVf), MAP_READ),
+			                                 .clean = 0};
 			mStateExtdataPut(&extdata, EXTDATA_CHEATS, &item);
 		}
 	}
@@ -553,7 +521,7 @@ bool mCoreLoadStateNamed(struct mCore* core, struct VFile* vf, int flags) {
 	struct mStateExtdataItem item;
 	if (flags & SAVESTATE_SCREENSHOT && mStateExtdataGet(&extdata, EXTDATA_SCREENSHOT, &item)) {
 		mLOG(SAVESTATE, INFO, "Loading screenshot");
-		if (item.size >= (int) (width * height) * 4) {
+		if (item.size >= (int)(width * height) * 4) {
 			core->putPixels(core, item.data, width);
 		} else {
 			mLOG(SAVESTATE, WARN, "Savestate includes invalid screenshot");
@@ -568,7 +536,8 @@ bool mCoreLoadStateNamed(struct mCore* core, struct VFile* vf, int flags) {
 		}
 	}
 	struct mCheatDevice* device;
-	if (flags & SAVESTATE_CHEATS && (device = core->cheatDevice(core)) && mStateExtdataGet(&extdata, EXTDATA_CHEATS, &item)) {
+	if (flags & SAVESTATE_CHEATS && (device = core->cheatDevice(core)) &&
+	    mStateExtdataGet(&extdata, EXTDATA_CHEATS, &item)) {
 		mLOG(SAVESTATE, INFO, "Loading cheats");
 		if (item.size) {
 			struct VFile* svf = VFileFromMemory(item.data, item.size);
@@ -588,4 +557,3 @@ bool mCoreLoadStateNamed(struct mCore* core, struct VFile* vf, int flags) {
 	mStateExtdataDeinit(&extdata);
 	return success;
 }
-

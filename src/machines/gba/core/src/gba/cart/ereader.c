@@ -29,154 +29,75 @@ static void _eReaderReadData(struct GBACartEReader* ereader);
 static void _eReaderReedSolomon(const uint8_t* input, uint8_t* output);
 static void _eReaderScanCard(struct GBACartEReader* ereader);
 
-const int EREADER_NYBBLE_5BIT[16][5] = {
-	{ 0, 0, 0, 0, 0 },
-	{ 0, 0, 0, 0, 1 },
-	{ 0, 0, 0, 1, 0 },
-	{ 1, 0, 0, 1, 0 },
-	{ 0, 0, 1, 0, 0 },
-	{ 0, 0, 1, 0, 1 },
-	{ 0, 0, 1, 1, 0 },
-	{ 1, 0, 1, 1, 0 },
-	{ 0, 1, 0, 0, 0 },
-	{ 0, 1, 0, 0, 1 },
-	{ 0, 1, 0, 1, 0 },
-	{ 1, 0, 1, 0, 0 },
-	{ 0, 1, 1, 0, 0 },
-	{ 0, 1, 1, 0, 1 },
-	{ 1, 0, 0, 0, 1 },
-	{ 1, 0, 0, 0, 0 }
-};
+const int EREADER_NYBBLE_5BIT[16][5] = {{0, 0, 0, 0, 0}, {0, 0, 0, 0, 1}, {0, 0, 0, 1, 0}, {1, 0, 0, 1, 0},
+                                        {0, 0, 1, 0, 0}, {0, 0, 1, 0, 1}, {0, 0, 1, 1, 0}, {1, 0, 1, 1, 0},
+                                        {0, 1, 0, 0, 0}, {0, 1, 0, 0, 1}, {0, 1, 0, 1, 0}, {1, 0, 1, 0, 0},
+                                        {0, 1, 1, 0, 0}, {0, 1, 1, 0, 1}, {1, 0, 0, 0, 1}, {1, 0, 0, 0, 0}};
 
-const int EREADER_NYBBLE_LOOKUP[32] = {
-	 0,  1,  2, -1,  4,  5,  6, -1,
-	 8,  9, 10, -1, 12, 13, -1, -1,
-	15, 14,  3, -1, 11, -1,  7, -1,
-	-1, -1, -1, -1, -1, -1, -1, -1
-};
+const int EREADER_NYBBLE_LOOKUP[32] = {0,  1,  2, -1, 4,  5,  6, -1, 8,  9,  10, -1, 12, 13, -1, -1,
+                                       15, 14, 3, -1, 11, -1, 7, -1, -1, -1, -1, -1, -1, -1, -1, -1};
 
 const uint8_t EREADER_CALIBRATION_TEMPLATE[] = {
-	0x43, 0x61, 0x72, 0x64, 0x2d, 0x45, 0x20, 0x52, 0x65, 0x61, 0x64, 0x65, 0x72, 0x20, 0x32, 0x30,
-	0x30, 0x31, 0x00, 0x00, 0xcf, 0x72, 0x2f, 0x37, 0x3a, 0x3a, 0x3a, 0x38, 0x33, 0x30, 0x30, 0x37,
-	0x3a, 0x39, 0x37, 0x35, 0x33, 0x2f, 0x2f, 0x34, 0x36, 0x36, 0x37, 0x36, 0x34, 0x31, 0x2d, 0x30,
-	0x32, 0x34, 0x35, 0x35, 0x34, 0x30, 0x2a, 0x2d, 0x2d, 0x2f, 0x31, 0x32, 0x31, 0x2f, 0x29, 0x2a,
-	0x2c, 0x2b, 0x2c, 0x2e, 0x2e, 0x2d, 0x18, 0x2d, 0x8f, 0x03, 0x00, 0x00, 0xc0, 0xfd, 0x77, 0x00,
-	0x00, 0x00, 0x01
-};
+	0x43, 0x61, 0x72, 0x64, 0x2d, 0x45, 0x20, 0x52, 0x65, 0x61, 0x64, 0x65, 0x72, 0x20, 0x32, 0x30, 0x30,
+	0x31, 0x00, 0x00, 0xcf, 0x72, 0x2f, 0x37, 0x3a, 0x3a, 0x3a, 0x38, 0x33, 0x30, 0x30, 0x37, 0x3a, 0x39,
+	0x37, 0x35, 0x33, 0x2f, 0x2f, 0x34, 0x36, 0x36, 0x37, 0x36, 0x34, 0x31, 0x2d, 0x30, 0x32, 0x34, 0x35,
+	0x35, 0x34, 0x30, 0x2a, 0x2d, 0x2d, 0x2f, 0x31, 0x32, 0x31, 0x2f, 0x29, 0x2a, 0x2c, 0x2b, 0x2c, 0x2e,
+	0x2e, 0x2d, 0x18, 0x2d, 0x8f, 0x03, 0x00, 0x00, 0xc0, 0xfd, 0x77, 0x00, 0x00, 0x00, 0x01};
 
-const uint16_t EREADER_ADDRESS_CODES[] = {
-	1023,
-	1174,
-	2628,
-	3373,
-	4233,
-	6112,
-	6450,
-	7771,
-	8826,
-	9491,
-	11201,
-	11432,
-	12556,
-	13925,
-	14519,
-	16350,
-	16629,
-	18332,
-	18766,
-	20007,
-	21379,
-	21738,
-	23096,
-	23889,
-	24944,
-	26137,
-	26827,
-	28578,
-	29190,
-	30063,
-	31677,
-	31956,
-	33410,
-	34283,
-	35641,
-	35920,
-	37364,
-	38557,
-	38991,
-	40742,
-	41735,
-	42094,
-	43708,
-	44501,
-	45169,
-	46872,
-	47562,
-	48803,
-	49544,
-	50913,
-	51251,
-	53082,
-	54014,
-	54679
-};
+const uint16_t EREADER_ADDRESS_CODES[] = {1023,  1174,  2628,  3373,  4233,  6112,  6450,  7771,  8826,  9491,  11201,
+                                          11432, 12556, 13925, 14519, 16350, 16629, 18332, 18766, 20007, 21379, 21738,
+                                          23096, 23889, 24944, 26137, 26827, 28578, 29190, 30063, 31677, 31956, 33410,
+                                          34283, 35641, 35920, 37364, 38557, 38991, 40742, 41735, 42094, 43708, 44501,
+                                          45169, 46872, 47562, 48803, 49544, 50913, 51251, 53082, 54014, 54679};
 
 static const uint8_t DUMMY_HEADER_STRIP[2][0x10] = {
-	{ 0x00, 0x30, 0x01, 0x01, 0x00, 0x01, 0x05, 0x10, 0x00, 0x00, 0x10, 0x13, 0x00, 0x00, 0x02, 0x00 },
-	{ 0x00, 0x30, 0x01, 0x02, 0x00, 0x01, 0x08, 0x10, 0x00, 0x00, 0x10, 0x12, 0x00, 0x00, 0x01, 0x00 }
-};
+	{0x00, 0x30, 0x01, 0x01, 0x00, 0x01, 0x05, 0x10, 0x00, 0x00, 0x10, 0x13, 0x00, 0x00, 0x02, 0x00},
+	{0x00, 0x30, 0x01, 0x02, 0x00, 0x01, 0x08, 0x10, 0x00, 0x00, 0x10, 0x12, 0x00, 0x00, 0x01, 0x00}};
 
-static const uint8_t DUMMY_HEADER_FIXED[0x16] = {
-	0x00, 0x00, 0x10, 0x00, 0x00, 0x19, 0x00, 0x00, 0x00, 0x08, 0x4e, 0x49, 0x4e, 0x54, 0x45, 0x4e,
-	0x44, 0x4f, 0x00, 0x22, 0x00, 0x09
-};
+static const uint8_t DUMMY_HEADER_FIXED[0x16] = {0x00, 0x00, 0x10, 0x00, 0x00, 0x19, 0x00, 0x00, 0x00, 0x08, 0x4e,
+                                                 0x49, 0x4e, 0x54, 0x45, 0x4e, 0x44, 0x4f, 0x00, 0x22, 0x00, 0x09};
 
-static const uint8_t BLOCK_HEADER[2][0x18] = {
-	{ 0x00, 0x02, 0x00, 0x01, 0x40, 0x10, 0x00, 0x1c, 0x10, 0x6f, 0x40, 0xda, 0x39, 0x25, 0x8e, 0xe0, 0x7b, 0xb5, 0x98, 0xb6, 0x5b, 0xcf, 0x7f, 0x72 },
-	{ 0x00, 0x03, 0x00, 0x19, 0x40, 0x10, 0x00, 0x2c, 0x0e, 0x88, 0xed, 0x82, 0x50, 0x67, 0xfb, 0xd1, 0x43, 0xee, 0x03, 0xc6, 0xc6, 0x2b, 0x2c, 0x93 }
-};
+static const uint8_t BLOCK_HEADER[2][0x18] = {{0x00, 0x02, 0x00, 0x01, 0x40, 0x10, 0x00, 0x1c, 0x10, 0x6f, 0x40, 0xda,
+                                               0x39, 0x25, 0x8e, 0xe0, 0x7b, 0xb5, 0x98, 0xb6, 0x5b, 0xcf, 0x7f, 0x72},
+                                              {0x00, 0x03, 0x00, 0x19, 0x40, 0x10, 0x00, 0x2c, 0x0e, 0x88, 0xed, 0x82,
+                                               0x50, 0x67, 0xfb, 0xd1, 0x43, 0xee, 0x03, 0xc6, 0xc6, 0x2b, 0x2c, 0x93}};
 
 static const uint8_t RS_POW[] = {
-	0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x87, 0x89, 0x95, 0xad, 0xdd, 0x3d, 0x7a, 0xf4,
-	0x6f, 0xde, 0x3b, 0x76, 0xec, 0x5f, 0xbe, 0xfb, 0x71, 0xe2, 0x43, 0x86, 0x8b, 0x91, 0xa5, 0xcd,
-	0x1d, 0x3a, 0x74, 0xe8, 0x57, 0xae, 0xdb, 0x31, 0x62, 0xc4, 0x0f, 0x1e, 0x3c, 0x78, 0xf0, 0x67,
-	0xce, 0x1b, 0x36, 0x6c, 0xd8, 0x37, 0x6e, 0xdc, 0x3f, 0x7e, 0xfc, 0x7f, 0xfe, 0x7b, 0xf6, 0x6b,
-	0xd6, 0x2b, 0x56, 0xac, 0xdf, 0x39, 0x72, 0xe4, 0x4f, 0x9e, 0xbb, 0xf1, 0x65, 0xca, 0x13, 0x26,
-	0x4c, 0x98, 0xb7, 0xe9, 0x55, 0xaa, 0xd3, 0x21, 0x42, 0x84, 0x8f, 0x99, 0xb5, 0xed, 0x5d, 0xba,
-	0xf3, 0x61, 0xc2, 0x03, 0x06, 0x0c, 0x18, 0x30, 0x60, 0xc0, 0x07, 0x0e, 0x1c, 0x38, 0x70, 0xe0,
-	0x47, 0x8e, 0x9b, 0xb1, 0xe5, 0x4d, 0x9a, 0xb3, 0xe1, 0x45, 0x8a, 0x93, 0xa1, 0xc5, 0x0d, 0x1a,
-	0x34, 0x68, 0xd0, 0x27, 0x4e, 0x9c, 0xbf, 0xf9, 0x75, 0xea, 0x53, 0xa6, 0xcb, 0x11, 0x22, 0x44,
-	0x88, 0x97, 0xa9, 0xd5, 0x2d, 0x5a, 0xb4, 0xef, 0x59, 0xb2, 0xe3, 0x41, 0x82, 0x83, 0x81, 0x85,
-	0x8d, 0x9d, 0xbd, 0xfd, 0x7d, 0xfa, 0x73, 0xe6, 0x4b, 0x96, 0xab, 0xd1, 0x25, 0x4a, 0x94, 0xaf,
-	0xd9, 0x35, 0x6a, 0xd4, 0x2f, 0x5e, 0xbc, 0xff, 0x79, 0xf2, 0x63, 0xc6, 0x0b, 0x16, 0x2c, 0x58,
-	0xb0, 0xe7, 0x49, 0x92, 0xa3, 0xc1, 0x05, 0x0a, 0x14, 0x28, 0x50, 0xa0, 0xc7, 0x09, 0x12, 0x24,
-	0x48, 0x90, 0xa7, 0xc9, 0x15, 0x2a, 0x54, 0xa8, 0xd7, 0x29, 0x52, 0xa4, 0xcf, 0x19, 0x32, 0x64,
-	0xc8, 0x17, 0x2e, 0x5c, 0xb8, 0xf7, 0x69, 0xd2, 0x23, 0x46, 0x8c, 0x9f, 0xb9, 0xf5, 0x6d, 0xda,
-	0x33, 0x66, 0xcc, 0x1f, 0x3e, 0x7c, 0xf8, 0x77, 0xee, 0x5b, 0xb6, 0xeb, 0x51, 0xa2, 0xc3, 0x00,
+	0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x87, 0x89, 0x95, 0xad, 0xdd, 0x3d, 0x7a, 0xf4, 0x6f, 0xde, 0x3b,
+	0x76, 0xec, 0x5f, 0xbe, 0xfb, 0x71, 0xe2, 0x43, 0x86, 0x8b, 0x91, 0xa5, 0xcd, 0x1d, 0x3a, 0x74, 0xe8, 0x57, 0xae,
+	0xdb, 0x31, 0x62, 0xc4, 0x0f, 0x1e, 0x3c, 0x78, 0xf0, 0x67, 0xce, 0x1b, 0x36, 0x6c, 0xd8, 0x37, 0x6e, 0xdc, 0x3f,
+	0x7e, 0xfc, 0x7f, 0xfe, 0x7b, 0xf6, 0x6b, 0xd6, 0x2b, 0x56, 0xac, 0xdf, 0x39, 0x72, 0xe4, 0x4f, 0x9e, 0xbb, 0xf1,
+	0x65, 0xca, 0x13, 0x26, 0x4c, 0x98, 0xb7, 0xe9, 0x55, 0xaa, 0xd3, 0x21, 0x42, 0x84, 0x8f, 0x99, 0xb5, 0xed, 0x5d,
+	0xba, 0xf3, 0x61, 0xc2, 0x03, 0x06, 0x0c, 0x18, 0x30, 0x60, 0xc0, 0x07, 0x0e, 0x1c, 0x38, 0x70, 0xe0, 0x47, 0x8e,
+	0x9b, 0xb1, 0xe5, 0x4d, 0x9a, 0xb3, 0xe1, 0x45, 0x8a, 0x93, 0xa1, 0xc5, 0x0d, 0x1a, 0x34, 0x68, 0xd0, 0x27, 0x4e,
+	0x9c, 0xbf, 0xf9, 0x75, 0xea, 0x53, 0xa6, 0xcb, 0x11, 0x22, 0x44, 0x88, 0x97, 0xa9, 0xd5, 0x2d, 0x5a, 0xb4, 0xef,
+	0x59, 0xb2, 0xe3, 0x41, 0x82, 0x83, 0x81, 0x85, 0x8d, 0x9d, 0xbd, 0xfd, 0x7d, 0xfa, 0x73, 0xe6, 0x4b, 0x96, 0xab,
+	0xd1, 0x25, 0x4a, 0x94, 0xaf, 0xd9, 0x35, 0x6a, 0xd4, 0x2f, 0x5e, 0xbc, 0xff, 0x79, 0xf2, 0x63, 0xc6, 0x0b, 0x16,
+	0x2c, 0x58, 0xb0, 0xe7, 0x49, 0x92, 0xa3, 0xc1, 0x05, 0x0a, 0x14, 0x28, 0x50, 0xa0, 0xc7, 0x09, 0x12, 0x24, 0x48,
+	0x90, 0xa7, 0xc9, 0x15, 0x2a, 0x54, 0xa8, 0xd7, 0x29, 0x52, 0xa4, 0xcf, 0x19, 0x32, 0x64, 0xc8, 0x17, 0x2e, 0x5c,
+	0xb8, 0xf7, 0x69, 0xd2, 0x23, 0x46, 0x8c, 0x9f, 0xb9, 0xf5, 0x6d, 0xda, 0x33, 0x66, 0xcc, 0x1f, 0x3e, 0x7c, 0xf8,
+	0x77, 0xee, 0x5b, 0xb6, 0xeb, 0x51, 0xa2, 0xc3, 0x00,
 };
 
 static const uint8_t RS_REV[] = {
-	0xff, 0x00, 0x01, 0x63, 0x02, 0xc6, 0x64, 0x6a, 0x03, 0xcd, 0xc7, 0xbc, 0x65, 0x7e, 0x6b, 0x2a,
-	0x04, 0x8d, 0xce, 0x4e, 0xc8, 0xd4, 0xbd, 0xe1, 0x66, 0xdd, 0x7f, 0x31, 0x6c, 0x20, 0x2b, 0xf3,
-	0x05, 0x57, 0x8e, 0xe8, 0xcf, 0xac, 0x4f, 0x83, 0xc9, 0xd9, 0xd5, 0x41, 0xbe, 0x94, 0xe2, 0xb4,
-	0x67, 0x27, 0xde, 0xf0, 0x80, 0xb1, 0x32, 0x35, 0x6d, 0x45, 0x21, 0x12, 0x2c, 0x0d, 0xf4, 0x38,
-	0x06, 0x9b, 0x58, 0x1a, 0x8f, 0x79, 0xe9, 0x70, 0xd0, 0xc2, 0xad, 0xa8, 0x50, 0x75, 0x84, 0x48,
-	0xca, 0xfc, 0xda, 0x8a, 0xd6, 0x54, 0x42, 0x24, 0xbf, 0x98, 0x95, 0xf9, 0xe3, 0x5e, 0xb5, 0x15,
-	0x68, 0x61, 0x28, 0xba, 0xdf, 0x4c, 0xf1, 0x2f, 0x81, 0xe6, 0xb2, 0x3f, 0x33, 0xee, 0x36, 0x10,
-	0x6e, 0x18, 0x46, 0xa6, 0x22, 0x88, 0x13, 0xf7, 0x2d, 0xb8, 0x0e, 0x3d, 0xf5, 0xa4, 0x39, 0x3b,
-	0x07, 0x9e, 0x9c, 0x9d, 0x59, 0x9f, 0x1b, 0x08, 0x90, 0x09, 0x7a, 0x1c, 0xea, 0xa0, 0x71, 0x5a,
-	0xd1, 0x1d, 0xc3, 0x7b, 0xae, 0x0a, 0xa9, 0x91, 0x51, 0x5b, 0x76, 0x72, 0x85, 0xa1, 0x49, 0xeb,
-	0xcb, 0x7c, 0xfd, 0xc4, 0xdb, 0x1e, 0x8b, 0xd2, 0xd7, 0x92, 0x55, 0xaa, 0x43, 0x0b, 0x25, 0xaf,
-	0xc0, 0x73, 0x99, 0x77, 0x96, 0x5c, 0xfa, 0x52, 0xe4, 0xec, 0x5f, 0x4a, 0xb6, 0xa2, 0x16, 0x86,
-	0x69, 0xc5, 0x62, 0xfe, 0x29, 0x7d, 0xbb, 0xcc, 0xe0, 0xd3, 0x4d, 0x8c, 0xf2, 0x1f, 0x30, 0xdc,
-	0x82, 0xab, 0xe7, 0x56, 0xb3, 0x93, 0x40, 0xd8, 0x34, 0xb0, 0xef, 0x26, 0x37, 0x0c, 0x11, 0x44,
-	0x6f, 0x78, 0x19, 0x9a, 0x47, 0x74, 0xa7, 0xc1, 0x23, 0x53, 0x89, 0xfb, 0x14, 0x5d, 0xf8, 0x97,
-	0x2e, 0x4b, 0xb9, 0x60, 0x0f, 0xed, 0x3e, 0xe5, 0xf6, 0x87, 0xa5, 0x17, 0x3a, 0xa3, 0x3c, 0xb7,
+	0xff, 0x00, 0x01, 0x63, 0x02, 0xc6, 0x64, 0x6a, 0x03, 0xcd, 0xc7, 0xbc, 0x65, 0x7e, 0x6b, 0x2a, 0x04, 0x8d, 0xce,
+	0x4e, 0xc8, 0xd4, 0xbd, 0xe1, 0x66, 0xdd, 0x7f, 0x31, 0x6c, 0x20, 0x2b, 0xf3, 0x05, 0x57, 0x8e, 0xe8, 0xcf, 0xac,
+	0x4f, 0x83, 0xc9, 0xd9, 0xd5, 0x41, 0xbe, 0x94, 0xe2, 0xb4, 0x67, 0x27, 0xde, 0xf0, 0x80, 0xb1, 0x32, 0x35, 0x6d,
+	0x45, 0x21, 0x12, 0x2c, 0x0d, 0xf4, 0x38, 0x06, 0x9b, 0x58, 0x1a, 0x8f, 0x79, 0xe9, 0x70, 0xd0, 0xc2, 0xad, 0xa8,
+	0x50, 0x75, 0x84, 0x48, 0xca, 0xfc, 0xda, 0x8a, 0xd6, 0x54, 0x42, 0x24, 0xbf, 0x98, 0x95, 0xf9, 0xe3, 0x5e, 0xb5,
+	0x15, 0x68, 0x61, 0x28, 0xba, 0xdf, 0x4c, 0xf1, 0x2f, 0x81, 0xe6, 0xb2, 0x3f, 0x33, 0xee, 0x36, 0x10, 0x6e, 0x18,
+	0x46, 0xa6, 0x22, 0x88, 0x13, 0xf7, 0x2d, 0xb8, 0x0e, 0x3d, 0xf5, 0xa4, 0x39, 0x3b, 0x07, 0x9e, 0x9c, 0x9d, 0x59,
+	0x9f, 0x1b, 0x08, 0x90, 0x09, 0x7a, 0x1c, 0xea, 0xa0, 0x71, 0x5a, 0xd1, 0x1d, 0xc3, 0x7b, 0xae, 0x0a, 0xa9, 0x91,
+	0x51, 0x5b, 0x76, 0x72, 0x85, 0xa1, 0x49, 0xeb, 0xcb, 0x7c, 0xfd, 0xc4, 0xdb, 0x1e, 0x8b, 0xd2, 0xd7, 0x92, 0x55,
+	0xaa, 0x43, 0x0b, 0x25, 0xaf, 0xc0, 0x73, 0x99, 0x77, 0x96, 0x5c, 0xfa, 0x52, 0xe4, 0xec, 0x5f, 0x4a, 0xb6, 0xa2,
+	0x16, 0x86, 0x69, 0xc5, 0x62, 0xfe, 0x29, 0x7d, 0xbb, 0xcc, 0xe0, 0xd3, 0x4d, 0x8c, 0xf2, 0x1f, 0x30, 0xdc, 0x82,
+	0xab, 0xe7, 0x56, 0xb3, 0x93, 0x40, 0xd8, 0x34, 0xb0, 0xef, 0x26, 0x37, 0x0c, 0x11, 0x44, 0x6f, 0x78, 0x19, 0x9a,
+	0x47, 0x74, 0xa7, 0xc1, 0x23, 0x53, 0x89, 0xfb, 0x14, 0x5d, 0xf8, 0x97, 0x2e, 0x4b, 0xb9, 0x60, 0x0f, 0xed, 0x3e,
+	0xe5, 0xf6, 0x87, 0xa5, 0x17, 0x3a, 0xa3, 0x3c, 0xb7,
 };
 
-static const uint8_t RS_GG[] = {
-	0x00, 0x4b, 0xeb, 0xd5, 0xef, 0x4c, 0x71, 0x00, 0xf4, 0x00, 0x71, 0x4c, 0xef, 0xd5, 0xeb, 0x4b
-};
+static const uint8_t RS_GG[] = {0x00, 0x4b, 0xeb, 0xd5, 0xef, 0x4c, 0x71, 0x00,
+                                0xf4, 0x00, 0x71, 0x4c, 0xef, 0xd5, 0xeb, 0x4b};
 
 
 void GBACartEReaderInit(struct GBACartEReader* ereader) {
@@ -185,11 +106,13 @@ void GBACartEReaderInit(struct GBACartEReader* ereader) {
 
 	if (ereader->p->memory.savedata.data[0xD000] == 0xFF) {
 		memset(&ereader->p->memory.savedata.data[0xD000], 0, 0x1000);
-		memcpy(&ereader->p->memory.savedata.data[0xD000], EREADER_CALIBRATION_TEMPLATE, sizeof(EREADER_CALIBRATION_TEMPLATE));
+		memcpy(&ereader->p->memory.savedata.data[0xD000], EREADER_CALIBRATION_TEMPLATE,
+		       sizeof(EREADER_CALIBRATION_TEMPLATE));
 	}
 	if (ereader->p->memory.savedata.data[0xE000] == 0xFF) {
 		memset(&ereader->p->memory.savedata.data[0xE000], 0, 0x1000);
-		memcpy(&ereader->p->memory.savedata.data[0xE000], EREADER_CALIBRATION_TEMPLATE, sizeof(EREADER_CALIBRATION_TEMPLATE));
+		memcpy(&ereader->p->memory.savedata.data[0xE000], EREADER_CALIBRATION_TEMPLATE,
+		       sizeof(EREADER_CALIBRATION_TEMPLATE));
 	}
 }
 
@@ -212,42 +135,32 @@ void GBACartEReaderDeinit(struct GBACartEReader* ereader) {
 void GBACartEReaderWrite(struct GBACartEReader* ereader, uint32_t address, uint16_t value) {
 	address &= 0x700FF;
 	switch (address >> 17) {
-	case 0:
-		ereader->registerUnk = value & 0xF;
-		break;
-	case 1:
-		ereader->registerReset = (value & 0x8A) | 4;
-		if (value & 2) {
-			_eReaderReset(ereader);
-		}
-		break;
-	case 2:
-		mLOG(GBA_HW, GAME_ERROR, "e-Reader write to read-only registers: %05X:%04X", address, value);
-		break;
-	default:
-		mLOG(GBA_HW, STUB, "Unimplemented e-Reader write: %05X:%04X", address, value);
+		case 0: ereader->registerUnk = value & 0xF; break;
+		case 1:
+			ereader->registerReset = (value & 0x8A) | 4;
+			if (value & 2) {
+				_eReaderReset(ereader);
+			}
+			break;
+		case 2: mLOG(GBA_HW, GAME_ERROR, "e-Reader write to read-only registers: %05X:%04X", address, value); break;
+		default: mLOG(GBA_HW, STUB, "Unimplemented e-Reader write: %05X:%04X", address, value);
 	}
 }
 
 void GBACartEReaderWriteFlash(struct GBACartEReader* ereader, uint32_t address, uint8_t value) {
 	address &= 0xFFFF;
 	switch (address) {
-	case 0xFFB0:
-		_eReaderWriteControl0(ereader, value);
-		break;
-	case 0xFFB1:
-		_eReaderWriteControl1(ereader, value);
-		break;
-	case 0xFFB2:
-		ereader->registerLed &= 0xFF00;
-		ereader->registerLed |= value;
-		break;
-	case 0xFFB3:
-		ereader->registerLed &= 0x00FF;
-		ereader->registerLed |= value << 8;
-		break;
-	default:
-		mLOG(GBA_HW, STUB, "Unimplemented e-Reader write to flash: %04X:%02X", address, value);
+		case 0xFFB0: _eReaderWriteControl0(ereader, value); break;
+		case 0xFFB1: _eReaderWriteControl1(ereader, value); break;
+		case 0xFFB2:
+			ereader->registerLed &= 0xFF00;
+			ereader->registerLed |= value;
+			break;
+		case 0xFFB3:
+			ereader->registerLed &= 0x00FF;
+			ereader->registerLed |= value << 8;
+			break;
+		default: mLOG(GBA_HW, STUB, "Unimplemented e-Reader write to flash: %04X:%02X", address, value);
 	}
 }
 
@@ -255,16 +168,14 @@ uint16_t GBACartEReaderRead(struct GBACartEReader* ereader, uint32_t address) {
 	address &= 0x700FF;
 	uint16_t value;
 	switch (address >> 17) {
-	case 0:
-		return ereader->registerUnk;
-	case 1:
-		return ereader->registerReset;
-	case 2:
-		if (address > 0x40088) {
-			return 0;
-		}
-		LOAD_16(value, address & 0xFE, ereader->data);
-		return value;
+		case 0: return ereader->registerUnk;
+		case 1: return ereader->registerReset;
+		case 2:
+			if (address > 0x40088) {
+				return 0;
+			}
+			LOAD_16(value, address & 0xFE, ereader->data);
+			return value;
 	}
 	mLOG(GBA_HW, STUB, "Unimplemented e-Reader read: %05X", address);
 	return 0;
@@ -273,13 +184,9 @@ uint16_t GBACartEReaderRead(struct GBACartEReader* ereader, uint32_t address) {
 uint8_t GBACartEReaderReadFlash(struct GBACartEReader* ereader, uint32_t address) {
 	address &= 0xFFFF;
 	switch (address) {
-	case 0xFFB0:
-		return ereader->registerControl0;
-	case 0xFFB1:
-		return ereader->registerControl1;
-	default:
-		mLOG(GBA_HW, STUB, "Unimplemented e-Reader read from flash: %04X", address);
-		return 0;
+		case 0xFFB0: return ereader->registerControl0;
+		case 0xFFB1: return ereader->registerControl1;
+		default: mLOG(GBA_HW, STUB, "Unimplemented e-Reader read from flash: %04X", address); return 0;
 	}
 }
 
@@ -332,7 +239,7 @@ static void _eReaderAddress(uint8_t* origin, int a) {
 }
 
 static void _eReaderReedSolomon(const uint8_t* input, uint8_t* output) {
-	uint8_t rsBuffer[64] = { 0 };
+	uint8_t rsBuffer[64] = {0};
 	int i;
 	for (i = 0; i < 48; ++i) {
 		rsBuffer[63 - i] = input[i];
@@ -378,40 +285,39 @@ void GBACartEReaderScan(struct GBACartEReader* ereader, const void* data, size_t
 	size_t blocks;
 	int base;
 	switch (size) {
-	// Raw sizes
-	case 2076:
-		memcpy(block0, DUMMY_HEADER_STRIP[1], sizeof(DUMMY_HEADER_STRIP[1]));
-		reducedHeader = true;
-		// Fallthrough
-	case 2112:
-		parsed = true;
-		// Fallthrough
-	case 2912:
-		base = 25;
-		blocks = 28;
-		break;
-	case 1308:
-		memcpy(block0, DUMMY_HEADER_STRIP[0], sizeof(DUMMY_HEADER_STRIP[0]));
-		reducedHeader = true;
-		// Fallthrough
-	case 1344:
-		parsed = true;
-		// Fallthrough
-	case 1872:
-		base = 1;
-		blocks = 18;
-		break;
-	// Bitmap sizes
-	case 5456:
-		bitmap = true;
-		blocks = 124;
-		break;
-	case 3520:
-		bitmap = true;
-		blocks = 80;
-		break;
-	default:
-		return;
+		// Raw sizes
+		case 2076:
+			memcpy(block0, DUMMY_HEADER_STRIP[1], sizeof(DUMMY_HEADER_STRIP[1]));
+			reducedHeader = true;
+			// Fallthrough
+		case 2112:
+			parsed = true;
+			// Fallthrough
+		case 2912:
+			base = 25;
+			blocks = 28;
+			break;
+		case 1308:
+			memcpy(block0, DUMMY_HEADER_STRIP[0], sizeof(DUMMY_HEADER_STRIP[0]));
+			reducedHeader = true;
+			// Fallthrough
+		case 1344:
+			parsed = true;
+			// Fallthrough
+		case 1872:
+			base = 1;
+			blocks = 18;
+			break;
+		// Bitmap sizes
+		case 5456:
+			bitmap = true;
+			blocks = 124;
+			break;
+		case 3520:
+			bitmap = true;
+			blocks = 80;
+			break;
+		default: return;
 	}
 
 	const uint8_t* cdata = data;
@@ -581,19 +487,23 @@ void _eReaderWriteControl0(struct GBACartEReader* ereader, uint8_t value) {
 	EReaderControl0 control = value & 0x7F;
 	EReaderControl0 oldControl = ereader->registerControl0;
 	if (ereader->state == EREADER_SERIAL_INACTIVE) {
-		if (EReaderControl0IsClock(oldControl) && EReaderControl0IsData(oldControl) && !EReaderControl0IsData(control)) {
+		if (EReaderControl0IsClock(oldControl) && EReaderControl0IsData(oldControl) &&
+		    !EReaderControl0IsData(control)) {
 			ereader->state = EREADER_SERIAL_STARTING;
 		}
-	} else if (EReaderControl0IsClock(oldControl) && !EReaderControl0IsData(oldControl) && EReaderControl0IsData(control)) {
+	} else if (EReaderControl0IsClock(oldControl) && !EReaderControl0IsData(oldControl) &&
+	           EReaderControl0IsData(control)) {
 		ereader->state = EREADER_SERIAL_INACTIVE;
 
 	} else if (ereader->state == EREADER_SERIAL_STARTING) {
-		if (EReaderControl0IsClock(oldControl) && !EReaderControl0IsData(oldControl) && !EReaderControl0IsClock(control)) {
+		if (EReaderControl0IsClock(oldControl) && !EReaderControl0IsData(oldControl) &&
+		    !EReaderControl0IsClock(control)) {
 			ereader->state = EREADER_SERIAL_BIT_0;
 			ereader->command = EREADER_COMMAND_IDLE;
 		}
 	} else if (EReaderControl0IsClock(oldControl) && !EReaderControl0IsClock(control)) {
-		mLOG(GBA_HW, DEBUG, "[e-Reader] Serial falling edge: %c %i", EReaderControl0IsDirection(control) ? '>' : '<', EReaderControl0GetData(control));
+		mLOG(GBA_HW, DEBUG, "[e-Reader] Serial falling edge: %c %i", EReaderControl0IsDirection(control) ? '>' : '<',
+		     EReaderControl0GetData(control));
 		// TODO: Improve direction control
 		if (EReaderControl0IsDirection(control)) {
 			ereader->byte |= EReaderControl0GetData(control) << (7 - (ereader->state - EREADER_SERIAL_BIT_0));
@@ -601,36 +511,36 @@ void _eReaderWriteControl0(struct GBACartEReader* ereader, uint8_t value) {
 			if (ereader->state == EREADER_SERIAL_END_BIT) {
 				mLOG(GBA_HW, DEBUG, "[e-Reader] Wrote serial byte: %02x", ereader->byte);
 				switch (ereader->command) {
-				case EREADER_COMMAND_IDLE:
-					ereader->command = ereader->byte;
-					break;
-				case EREADER_COMMAND_SET_INDEX:
-					ereader->activeRegister = ereader->byte;
-					ereader->command = EREADER_COMMAND_WRITE_DATA;
-					break;
-				case EREADER_COMMAND_WRITE_DATA:
-					switch (ereader->activeRegister & 0x7F) {
-					case 0:
-					case 0x57:
-					case 0x58:
-					case 0x59:
-					case 0x5A:
-						// Read-only
-						mLOG(GBA_HW, GAME_ERROR, "Writing to read-only e-Reader serial register: %02X", ereader->activeRegister);
+					case EREADER_COMMAND_IDLE: ereader->command = ereader->byte; break;
+					case EREADER_COMMAND_SET_INDEX:
+						ereader->activeRegister = ereader->byte;
+						ereader->command = EREADER_COMMAND_WRITE_DATA;
+						break;
+					case EREADER_COMMAND_WRITE_DATA:
+						switch (ereader->activeRegister & 0x7F) {
+							case 0:
+							case 0x57:
+							case 0x58:
+							case 0x59:
+							case 0x5A:
+								// Read-only
+								mLOG(GBA_HW, GAME_ERROR, "Writing to read-only e-Reader serial register: %02X",
+								     ereader->activeRegister);
+								break;
+							default:
+								if ((ereader->activeRegister & 0x7F) > 0x5A) {
+									mLOG(GBA_HW, GAME_ERROR, "Writing to non-existent e-Reader serial register: %02X",
+									     ereader->activeRegister);
+									break;
+								}
+								ereader->serial[ereader->activeRegister & 0x7F] = ereader->byte;
+								break;
+						}
+						++ereader->activeRegister;
 						break;
 					default:
-						if ((ereader->activeRegister & 0x7F) > 0x5A) {
-							mLOG(GBA_HW, GAME_ERROR, "Writing to non-existent e-Reader serial register: %02X", ereader->activeRegister);
-							break;
-						}
-						ereader->serial[ereader->activeRegister & 0x7F] = ereader->byte;
+						mLOG(GBA_HW, ERROR, "Hit undefined state %02X in e-Reader state machine", ereader->command);
 						break;
-					}
-					++ereader->activeRegister;
-					break;
-				default:
-					mLOG(GBA_HW, ERROR, "Hit undefined state %02X in e-Reader state machine", ereader->command);
-					break;
 				}
 				ereader->state = EREADER_SERIAL_BIT_0;
 				ereader->byte = 0;
@@ -645,9 +555,11 @@ void _eReaderWriteControl0(struct GBACartEReader* ereader, uint8_t value) {
 			if (ereader->state == EREADER_SERIAL_END_BIT) {
 				++ereader->activeRegister;
 				if ((ereader->activeRegister & 0x7F) < 0x5A) {
-					mLOG(GBA_HW, DEBUG, "[e-Reader] Read serial byte: %02x", ereader->serial[ereader->activeRegister & 0x7F]);
+					mLOG(GBA_HW, DEBUG, "[e-Reader] Read serial byte: %02x",
+					     ereader->serial[ereader->activeRegister & 0x7F]);
 				} else {
-					mLOG(GBA_HW, GAME_ERROR, "[e-Reader] Read out of bounds serial byte %02x", ereader->activeRegister & 0x7F);
+					mLOG(GBA_HW, GAME_ERROR, "[e-Reader] Read out of bounds serial byte %02x",
+					     ereader->activeRegister & 0x7F);
 				}
 			}
 		}
@@ -662,7 +574,8 @@ void _eReaderWriteControl0(struct GBACartEReader* ereader, uint8_t value) {
 		}
 		ereader->scanX = 0;
 		ereader->scanY = 0;
-	} else if (EReaderControl0IsLedEnable(control) && EReaderControl0IsScan(control) && !EReaderControl1IsScanline(ereader->registerControl1)) {
+	} else if (EReaderControl0IsLedEnable(control) && EReaderControl0IsScan(control) &&
+	           !EReaderControl1IsScanline(ereader->registerControl1)) {
 		_eReaderReadData(ereader);
 	}
 	mLOG(GBA_HW, STUB, "Unimplemented e-Reader Control0 write: %02X", value);
@@ -699,16 +612,16 @@ void _eReaderReadData(struct GBACartEReader* ereader) {
 			for (i = 0; i < 20; ++i) {
 				uint16_t word = 0;
 				int x = ereader->scanX + i * 16;
-				word |= origin[(x +  0) / 3] << 8;
-				word |= origin[(x +  1) / 3] << 9;
-				word |= origin[(x +  2) / 3] << 10;
-				word |= origin[(x +  3) / 3] << 11;
-				word |= origin[(x +  4) / 3] << 12;
-				word |= origin[(x +  5) / 3] << 13;
-				word |= origin[(x +  6) / 3] << 14;
-				word |= origin[(x +  7) / 3] << 15;
-				word |= origin[(x +  8) / 3];
-				word |= origin[(x +  9) / 3] << 1;
+				word |= origin[(x + 0) / 3] << 8;
+				word |= origin[(x + 1) / 3] << 9;
+				word |= origin[(x + 2) / 3] << 10;
+				word |= origin[(x + 3) / 3] << 11;
+				word |= origin[(x + 4) / 3] << 12;
+				word |= origin[(x + 5) / 3] << 13;
+				word |= origin[(x + 6) / 3] << 14;
+				word |= origin[(x + 7) / 3] << 15;
+				word |= origin[(x + 8) / 3];
+				word |= origin[(x + 9) / 3] << 1;
 				word |= origin[(x + 10) / 3] << 2;
 				word |= origin[(x + 11) / 3] << 3;
 				word |= origin[(x + 12) / 3] << 4;
@@ -811,7 +724,8 @@ static void _eReaderScanDownsample(struct EReaderScan* scan) {
 		scan->height = scan->srcHeight * 400 / scan->srcWidth;
 	}
 	scan->buffer = malloc(scan->width * scan->height);
-	FFmpegScale(scan->srcBuffer, scan->srcWidth, scan->srcHeight, scan->srcWidth, scan->buffer, scan->width, scan->height, scan->width, mCOLOR_L8, 3);
+	FFmpegScale(scan->srcBuffer, scan->srcWidth, scan->srcHeight, scan->srcWidth, scan->buffer, scan->width,
+	            scan->height, scan->width, mCOLOR_L8, 3);
 	free(scan->srcBuffer);
 	scan->srcBuffer = NULL;
 }
@@ -910,36 +824,35 @@ struct EReaderScan* EReaderScanLoadImagePNG(const char* filename) {
 		return NULL;
 	}
 	switch (type) {
-	case PNG_COLOR_TYPE_RGB:
-		if (depth != 8) {
+		case PNG_COLOR_TYPE_RGB:
+			if (depth != 8) {
+				break;
+			}
+			image = malloc(height * width * 3);
+			if (!image) {
+				goto out;
+			}
+			if (!PNGReadPixels(png, info, image, width, height, width)) {
+				free(image);
+				image = NULL;
+				goto out;
+			}
 			break;
-		}
-		image = malloc(height * width * 3);
-		if (!image) {
-			goto out;
-		}
-		if (!PNGReadPixels(png, info, image, width, height, width)) {
-			free(image);
-			image = NULL;
-			goto out;
-		}
-		break;
-	case PNG_COLOR_TYPE_RGBA:
-		if (depth != 8) {
+		case PNG_COLOR_TYPE_RGBA:
+			if (depth != 8) {
+				break;
+			}
+			image = malloc(height * width * 4);
+			if (!image) {
+				goto out;
+			}
+			if (!PNGReadPixelsA(png, info, image, width, height, width)) {
+				free(image);
+				image = NULL;
+				goto out;
+			}
 			break;
-		}
-		image = malloc(height * width * 4);
-		if (!image) {
-			goto out;
-		}
-		if (!PNGReadPixelsA(png, info, image, width, height, width)) {
-			free(image);
-			image = NULL;
-			goto out;
-		}
-		break;
-	default:
-		break;
+		default: break;
 	}
 	PNGReadFooter(png, end);
 out:
@@ -950,14 +863,9 @@ out:
 	}
 	struct EReaderScan* scan = NULL;
 	switch (type) {
-	case PNG_COLOR_TYPE_RGB:
-		scan = EReaderScanLoadImage(image, width, height, width);
-		break;
-	case PNG_COLOR_TYPE_RGBA:
-		scan = EReaderScanLoadImageA(image, width, height, width);
-		break;
-	default:
-		break;
+		case PNG_COLOR_TYPE_RGB: scan = EReaderScanLoadImage(image, width, height, width); break;
+		case PNG_COLOR_TYPE_RGBA: scan = EReaderScanLoadImageA(image, width, height, width); break;
+		default: break;
 	}
 	free(image);
 	return scan;
@@ -1054,7 +962,8 @@ void EReaderScanDetectAnchors(struct EReaderScan* scan) {
 					float diffX = anchor->x - x;
 					float diffY = anchor->y - y;
 					float distance = hypotf(diffX, diffY);
-					float radius = sqrtf((anchor->right - anchor->left) * (anchor->bottom - anchor->top)) / 2.f; // TODO: This should be M_PI, not 2
+					float radius = sqrtf((anchor->right - anchor->left) * (anchor->bottom - anchor->top)) /
+					               2.f; // TODO: This should be M_PI, not 2
 					if (radius + dim / 45.f > distance) { // TODO: Codify this magic constant
 						if (x < anchor->left) {
 							anchor->left = x;
@@ -1137,7 +1046,8 @@ void EReaderScanFilterAnchors(struct EReaderScan* scan) {
 		return;
 	}
 
-	qsort(EReaderAnchorListGetPointer(&scan->anchors, 0), EReaderAnchorListSize(&scan->anchors), sizeof(struct EReaderAnchor), _compareAnchors);
+	qsort(EReaderAnchorListGetPointer(&scan->anchors, 0), EReaderAnchorListSize(&scan->anchors),
+	      sizeof(struct EReaderAnchor), _compareAnchors);
 }
 
 void EReaderScanConnectAnchors(struct EReaderScan* scan) {
@@ -1206,7 +1116,8 @@ void EReaderScanCreateBlocks(struct EReaderScan* scan) {
 				size_t remaining = neighbors[0]->nNeighbors - j - 1;
 				--neighbors[0]->nNeighbors;
 				if (neighbors[0]->nNeighbors) {
-					memmove(&neighbors[0]->neighbors[j], &neighbors[0]->neighbors[j + 1], remaining * sizeof(struct EReaderAnchor*));
+					memmove(&neighbors[0]->neighbors[j], &neighbors[0]->neighbors[j + 1],
+					        remaining * sizeof(struct EReaderAnchor*));
 				}
 			}
 		}
@@ -1215,7 +1126,8 @@ void EReaderScanCreateBlocks(struct EReaderScan* scan) {
 				size_t remaining = neighbors[1]->nNeighbors - j - 1;
 				--neighbors[1]->nNeighbors;
 				if (neighbors[1]->nNeighbors) {
-					memmove(&neighbors[1]->neighbors[j], &neighbors[1]->neighbors[j + 1], remaining * sizeof(struct EReaderAnchor*));
+					memmove(&neighbors[1]->neighbors[j], &neighbors[1]->neighbors[j + 1],
+					        remaining * sizeof(struct EReaderAnchor*));
 				}
 			}
 		}
@@ -1276,19 +1188,13 @@ void EReaderScanCreateBlocks(struct EReaderScan* scan) {
 }
 
 void EReaderScanDetectBlockThreshold(struct EReaderScan* scan, int blockId) {
-	if (blockId < 0 || (unsigned) blockId >= EReaderBlockListSize(&scan->blocks)) {
+	if (blockId < 0 || (unsigned)blockId >= EReaderBlockListSize(&scan->blocks)) {
 		return;
 	}
 	struct EReaderBlock* block = EReaderBlockListGetPointer(&scan->blocks, blockId);
 	unsigned histograms[0xF8] = {0};
-	unsigned* histogram[] = {
-		block->histogram,
-		&histograms[0x00],
-		&histograms[0x80],
-		&histograms[0xC0],
-		&histograms[0xE0],
-		&histograms[0xF0]
-	};
+	unsigned* histogram[] = {block->histogram,  &histograms[0x00], &histograms[0x80],
+	                         &histograms[0xC0], &histograms[0xE0], &histograms[0xF0]};
 
 	size_t i;
 	for (i = 0; i < 256; ++i) {
@@ -1321,7 +1227,7 @@ void EReaderScanDetectBlockThreshold(struct EReaderScan* scan, int blockId) {
 }
 
 bool EReaderScanRecalibrateBlock(struct EReaderScan* scan, int blockId) {
-	if (blockId < 0 || (unsigned) blockId >= EReaderBlockListSize(&scan->blocks)) {
+	if (blockId < 0 || (unsigned)blockId >= EReaderBlockListSize(&scan->blocks)) {
 		return false;
 	}
 	struct EReaderBlock* block = EReaderBlockListGetPointer(&scan->blocks, blockId);
@@ -1347,7 +1253,7 @@ bool EReaderScanRecalibrateBlock(struct EReaderScan* scan, int blockId) {
 }
 
 bool EReaderScanScanBlock(struct EReaderScan* scan, int blockId, bool strict) {
-	if (blockId < 0 || (unsigned) blockId >= EReaderBlockListSize(&scan->blocks)) {
+	if (blockId < 0 || (unsigned)blockId >= EReaderBlockListSize(&scan->blocks)) {
 		return false;
 	}
 	struct EReaderBlock* block = EReaderBlockListGetPointer(&scan->blocks, blockId);
@@ -1377,7 +1283,8 @@ bool EReaderScanScanBlock(struct EReaderScan* scan, int blockId, bool strict) {
 	int hExtra = 0;
 	int vMissing = 0;
 	int vExtra = 0;
-	static const bool alignment[36] = { 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0 };
+	static const bool alignment[36] = {0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0,
+	                                   0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0};
 	int i;
 	for (i = 3; i < 33; ++i) {
 		if (dots[i] != alignment[i]) {
@@ -1532,17 +1439,14 @@ bool EReaderScanCard(struct EReaderScan* scan) {
 			}
 		}
 	}
-	qsort(EReaderBlockListGetPointer(&scan->blocks, 0), EReaderBlockListSize(&scan->blocks), sizeof(struct EReaderBlock), _compareBlocks);
+	qsort(EReaderBlockListGetPointer(&scan->blocks, 0), EReaderBlockListSize(&scan->blocks),
+	      sizeof(struct EReaderBlock), _compareBlocks);
 	return true;
 }
 
 static void _eReaderBitAnchor(uint8_t* output, size_t stride, int offset) {
 	static const uint8_t anchor[5][5] = {
-		{ 0, 1, 1, 1, 0 },
-		{ 1, 1, 1, 1, 1 },
-		{ 1, 1, 1, 1, 1 },
-		{ 1, 1, 1, 1, 1 },
-		{ 0, 1, 1, 1, 0 },
+		{0, 1, 1, 1, 0}, {1, 1, 1, 1, 1}, {1, 1, 1, 1, 1}, {1, 1, 1, 1, 1}, {0, 1, 1, 1, 0},
 	};
 	size_t y;
 	for (y = 0; y < 5; ++y) {

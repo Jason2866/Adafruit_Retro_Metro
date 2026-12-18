@@ -32,38 +32,38 @@
 
 typedef struct z80 z80;
 struct z80 {
-  uint8_t (*read_byte)(void*, uint16_t);
-  void (*write_byte)(void*, uint16_t, uint8_t);
-  uint8_t (*port_in)(z80*, uint8_t);
-  void (*port_out)(z80*, uint8_t, uint8_t);
-  void* userdata;
+	uint8_t (*read_byte)(void*, uint16_t);
+	void (*write_byte)(void*, uint16_t, uint8_t);
+	uint8_t (*port_in)(z80*, uint8_t);
+	void (*port_out)(z80*, uint8_t, uint8_t);
+	void* userdata;
 
-  // Divergence from upstream superzazu/z80 (the third; see z80.c's
-  // Z80_RAMFUNC and this file's extern "C" guard): pinned to an explicit
-  // 32-bit type rather than `unsigned long`. `unsigned long` is 32-bit on
-  // the arm-none-eabi target but 64-bit on a typical host, which made the
-  // host test harness (arcade_arduino/tools/galaga_host) structurally
-  // unable to reproduce cycle-counter wraparound -- and a real freeze bug
-  // hid in exactly that gap for a while (see galaga_machine.cpp's
-  // interleave_to_target()). Machines deriving timing from this counter
-  // should use uint32_t to match.
-  uint32_t cyc; // cycle count (t-states)
+	// Divergence from upstream superzazu/z80 (the third; see z80.c's
+	// Z80_RAMFUNC and this file's extern "C" guard): pinned to an explicit
+	// 32-bit type rather than `unsigned long`. `unsigned long` is 32-bit on
+	// the arm-none-eabi target but 64-bit on a typical host, which made the
+	// host test harness (arcade_arduino/tools/galaga_host) structurally
+	// unable to reproduce cycle-counter wraparound -- and a real freeze bug
+	// hid in exactly that gap for a while (see galaga_machine.cpp's
+	// interleave_to_target()). Machines deriving timing from this counter
+	// should use uint32_t to match.
+	uint32_t cyc; // cycle count (t-states)
 
-  uint16_t pc, sp, ix, iy; // special purpose registers
-  uint16_t mem_ptr; // "wz" register
-  uint8_t a, b, c, d, e, h, l; // main registers
-  uint8_t a_, b_, c_, d_, e_, h_, l_, f_; // alternate registers
-  uint8_t i, r; // interrupt vector, memory refresh
+	uint16_t pc, sp, ix, iy; // special purpose registers
+	uint16_t mem_ptr; // "wz" register
+	uint8_t a, b, c, d, e, h, l; // main registers
+	uint8_t a_, b_, c_, d_, e_, h_, l_, f_; // alternate registers
+	uint8_t i, r; // interrupt vector, memory refresh
 
   // flags: sign, zero, yf, half-carry, xf, parity/overflow, negative, carry
-  bool sf : 1, zf : 1, yf : 1, hf : 1, xf : 1, pf : 1, nf : 1, cf : 1;
+	bool sf : 1, zf : 1, yf : 1, hf : 1, xf : 1, pf : 1, nf : 1, cf : 1;
 
-  uint8_t iff_delay;
-  uint8_t interrupt_mode;
-  uint8_t int_data;
-  bool iff1 : 1, iff2 : 1;
-  bool halted : 1;
-  bool int_pending : 1, nmi_pending : 1;
+	uint8_t iff_delay;
+	uint8_t interrupt_mode;
+	uint8_t int_data;
+	bool iff1 : 1, iff2 : 1;
+	bool halted : 1;
+	bool int_pending : 1, nmi_pending : 1;
 };
 
 #ifdef __cplusplus

@@ -45,8 +45,7 @@ extern "C" {
  * \param buffer Pointer to the TSVG buffer that will be drawn
  *
  */
-void
-nema_vg_draw_tsvg(const void* buffer);
+void nema_vg_draw_tsvg(const void* buffer);
 
 /** \brief Get the width and height of tsvg
  *
@@ -55,7 +54,7 @@ nema_vg_draw_tsvg(const void* buffer);
  * \param height return Tsvg height
  *
  */
-void nema_vg_get_tsvg_resolution(const void *buffer, uint32_t *width, uint32_t *height);
+void nema_vg_get_tsvg_resolution(const void* buffer, uint32_t* width, uint32_t* height);
 
 #ifdef __cplusplus
 }

@@ -24,79 +24,65 @@
 #include "../nes/nes.h"
 
 
-static void map_write(uint32 address, uint8 value)
-{
-    int bank = value & 0x3F;
-    uint8 swap = (value & 0x80) >> 7;
+static void map_write(uint32 address, uint8 value) {
+	int bank = value & 0x3F;
+	uint8 swap = (value & 0x80) >> 7;
 
-    switch (address & 0x3)
-    {
-    case 0:
-        mmc_bankrom(8, 0x8000, (bank << 1) + swap);
-        mmc_bankrom(8, 0xA000, (bank << 1) + (swap ^ 1));
-        mmc_bankrom(8, 0xC000, ((bank + 1) << 1) + swap);
-        mmc_bankrom(8, 0xE000, ((bank + 1) << 1) + (swap ^ 1));
+	switch (address & 0x3) {
+		case 0:
+			mmc_bankrom(8, 0x8000, (bank << 1) + swap);
+			mmc_bankrom(8, 0xA000, (bank << 1) + (swap ^ 1));
+			mmc_bankrom(8, 0xC000, ((bank + 1) << 1) + swap);
+			mmc_bankrom(8, 0xE000, ((bank + 1) << 1) + (swap ^ 1));
 
-        if (value & 0x40)
-            ppu_setmirroring(PPU_MIRROR_HORI);
-        else
-            ppu_setmirroring(PPU_MIRROR_VERT);
-        break;
+			if (value & 0x40) ppu_setmirroring(PPU_MIRROR_HORI);
+			else ppu_setmirroring(PPU_MIRROR_VERT);
+			break;
 
-    case 1:
-        mmc_bankrom(8, 0xC000, (bank << 1) + swap);
-        mmc_bankrom(8, 0xE000, (bank << 1) + (swap ^ 1));
-        break;
+		case 1:
+			mmc_bankrom(8, 0xC000, (bank << 1) + swap);
+			mmc_bankrom(8, 0xE000, (bank << 1) + (swap ^ 1));
+			break;
 
-    case 2:
-        if (swap)
-        {
-            mmc_bankrom(8, 0x8000, (bank << 1) + 1);
-            mmc_bankrom(8, 0xA000, (bank << 1) + 1);
-            mmc_bankrom(8, 0xC000, (bank << 1) + 1);
-            mmc_bankrom(8, 0xE000, (bank << 1) + 1);
-        }
-        else
-        {
-            mmc_bankrom(8, 0x8000, (bank << 1));
-            mmc_bankrom(8, 0xA000, (bank << 1));
-            mmc_bankrom(8, 0xC000, (bank << 1));
-            mmc_bankrom(8, 0xE000, (bank << 1));
-        }
-        break;
+		case 2:
+			if (swap) {
+				mmc_bankrom(8, 0x8000, (bank << 1) + 1);
+				mmc_bankrom(8, 0xA000, (bank << 1) + 1);
+				mmc_bankrom(8, 0xC000, (bank << 1) + 1);
+				mmc_bankrom(8, 0xE000, (bank << 1) + 1);
+			} else {
+				mmc_bankrom(8, 0x8000, (bank << 1));
+				mmc_bankrom(8, 0xA000, (bank << 1));
+				mmc_bankrom(8, 0xC000, (bank << 1));
+				mmc_bankrom(8, 0xE000, (bank << 1));
+			}
+			break;
 
-    case 3:
-        mmc_bankrom(8, 0xC000, (bank << 1) + swap);
-        mmc_bankrom(8, 0xE000, (bank << 1) + (swap ^ 1));
+		case 3:
+			mmc_bankrom(8, 0xC000, (bank << 1) + swap);
+			mmc_bankrom(8, 0xE000, (bank << 1) + (swap ^ 1));
 
-        if (value & 0x40)
-            ppu_setmirroring(PPU_MIRROR_HORI);
-        else
-            ppu_setmirroring(PPU_MIRROR_VERT);
-        break;
+			if (value & 0x40) ppu_setmirroring(PPU_MIRROR_HORI);
+			else ppu_setmirroring(PPU_MIRROR_VERT);
+			break;
 
-    default:
-        break;
-    }
+		default: break;
+	}
 }
 
-static void map_init(rom_t *cart)
-{
-    mmc_bankrom(32, 0x8000, 0);
+static void map_init(rom_t* cart) {
+	mmc_bankrom(32, 0x8000, 0);
 }
 
 
-mapintf_t map15_intf =
-{
-    .number     = 15,
-    .name       = "Contra 100-in-1",
-    .init       = map_init,
-    .vblank     = NULL,
-    .hblank     = NULL,
-    .get_state  = NULL,
-    .set_state  = NULL,
-    .mem_read   = {},
-    .mem_write  = {
-        { 0x8000, 0xFFFF, map_write }
-    },
+mapintf_t map15_intf = {
+	.number = 15,
+	.name = "Contra 100-in-1",
+	.init = map_init,
+	.vblank = NULL,
+	.hblank = NULL,
+	.get_state = NULL,
+	.set_state = NULL,
+	.mem_read = {},
+	.mem_write = {{0x8000, 0xFFFF, map_write}},
 };

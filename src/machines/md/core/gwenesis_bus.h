@@ -55,40 +55,29 @@ __license__ = "GPLv3"
 
 /* Audio buffer length */
 
-enum mapped_address
-{
-    NONE = 0,
-    ROM_ADDR,
-    ROM_ADDR_MIRROR,
-    Z80_RAM_ADDR,
-    Z80_RAM_ADDR1K,
-    Z80_YM2612_ADDR,
-    Z80_BANK_ADDR,
-    Z80_VDP_ADDR,
-    Z80_SN76489_ADDR,
-    IO_CTRL,
-    Z80_CTRL,
-    TMSS_CTRL,
-    VDP_ADDR,
-    RAM_ADDR
+enum mapped_address {
+	NONE = 0,
+	ROM_ADDR,
+	ROM_ADDR_MIRROR,
+	Z80_RAM_ADDR,
+	Z80_RAM_ADDR1K,
+	Z80_YM2612_ADDR,
+	Z80_BANK_ADDR,
+	Z80_VDP_ADDR,
+	Z80_SN76489_ADDR,
+	IO_CTRL,
+	Z80_CTRL,
+	TMSS_CTRL,
+	VDP_ADDR,
+	RAM_ADDR
 };
 
-enum gwenesis_bus_pad_button
-{
-    PAD_UP,
-    PAD_DOWN,
-    PAD_LEFT,
-    PAD_RIGHT,
-    PAD_B,
-    PAD_C,
-    PAD_A,
-    PAD_S
-};
+enum gwenesis_bus_pad_button { PAD_UP, PAD_DOWN, PAD_LEFT, PAD_RIGHT, PAD_B, PAD_C, PAD_A, PAD_S };
 
 #if GNW_TARGET_MARIO != 0 | GNW_TARGET_ZELDA != 0
 void load_cartridge();
 #else
-void load_cartridge(unsigned char *buffer, size_t size);
+void load_cartridge(unsigned char* buffer, size_t size);
 #endif
 
 void power_on();

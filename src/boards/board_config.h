@@ -17,22 +17,22 @@
 
 #if defined(RM_BOARD_METRO_P4)
 #include "boards/metro_p4/board_config_metro_p4.h"
-#define RM_I2C_SDA           METRO_P4_I2C_SDA
-#define RM_I2C_SCL           METRO_P4_I2C_SCL
-#define RM_DSI_RESET         METRO_P4_DSI_RESET
-#define RM_DSI_LANES         METRO_P4_DSI_LANES
+#define RM_I2C_SDA METRO_P4_I2C_SDA
+#define RM_I2C_SCL METRO_P4_I2C_SCL
+#define RM_DSI_RESET METRO_P4_DSI_RESET
+#define RM_DSI_LANES METRO_P4_DSI_LANES
 #define RM_USB_HOST_POWER_PIN METRO_P4_USB_HOST_POWER
-#define RM_BOOT_BTN          METRO_P4_BOOT_BTN
-#define RM_LED               METRO_P4_LED
+#define RM_BOOT_BTN METRO_P4_BOOT_BTN
+#define RM_LED METRO_P4_LED
 #else
 #define RM_BOARD_ESP32_P4_EV 1
 #include "boards/esp32_p4_ev/board_config_esp32_p4_ev.h"
-#define RM_I2C_SDA           EV_P4_I2C_SDA
-#define RM_I2C_SCL           EV_P4_I2C_SCL
-#define RM_DSI_RESET         EV_P4_DSI_RESET
-#define RM_DSI_LANES         EV_P4_DSI_LANES
-#define RM_BOOT_BTN          EV_P4_BOOT_BTN
-#define RM_LED               EV_P4_LED
+#define RM_I2C_SDA EV_P4_I2C_SDA
+#define RM_I2C_SCL EV_P4_I2C_SCL
+#define RM_DSI_RESET EV_P4_DSI_RESET
+#define RM_DSI_LANES EV_P4_DSI_LANES
+#define RM_BOOT_BTN EV_P4_BOOT_BTN
+#define RM_LED EV_P4_LED
 #endif
 
 #endif  // RM_BOARD_CONFIG_H

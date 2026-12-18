@@ -31,33 +31,33 @@ extern "C" {
 #define RM_GB_AUDIO_MAX 2048    // samples a frame, with room (about 536 at 32 kHz)
 
 // Pad bits (gnuboy's order).
-#define RM_GB_RIGHT  0x01
-#define RM_GB_LEFT   0x02
-#define RM_GB_UP     0x04
-#define RM_GB_DOWN   0x08
-#define RM_GB_A      0x10
-#define RM_GB_B      0x20
+#define RM_GB_RIGHT 0x01
+#define RM_GB_LEFT 0x02
+#define RM_GB_UP 0x04
+#define RM_GB_DOWN 0x08
+#define RM_GB_A 0x10
+#define RM_GB_B 0x20
 #define RM_GB_SELECT 0x40
-#define RM_GB_START  0x80
+#define RM_GB_START 0x80
 
-bool rm_gb_start(uint8_t *rom, size_t size, uint32_t sample_rate, const char *save_path, char *err, size_t err_cap);
+bool rm_gb_start(uint8_t* rom, size_t size, uint32_t sample_rate, const char* save_path, char* err, size_t err_cap);
 void rm_gb_stop(void);  // saves, then frees the cart
 bool rm_gb_running(void);
 bool rm_gb_is_color(void);  // running as a Game Boy Color (a GBC or dual-mode cart)
 
 void rm_gb_set_pad(uint8_t bits);
 void rm_gb_run_frame(void);
-const uint16_t *rm_gb_frame(void);              // RM_GB_W x RM_GB_H RGB565
-uint32_t rm_gb_audio(int16_t *out, uint32_t cap);  // that frame's samples
+const uint16_t* rm_gb_frame(void);              // RM_GB_W x RM_GB_H RGB565
+uint32_t rm_gb_audio(int16_t* out, uint32_t cap);  // that frame's samples
 
 bool rm_gb_has_battery(void);
 bool rm_gb_save(void);  // battery RAM (and clock), if it changed
 
-bool rm_gb_state_save(const char *path);
-bool rm_gb_state_load(const char *path);
+bool rm_gb_state_save(const char* path);
+bool rm_gb_state_load(const char* path);
 void rm_gb_reset(void);
 
-const char *rm_gb_title(void);  // the cart header's title
+const char* rm_gb_title(void);  // the cart header's title
 
 // Colors for original Game Boy games (Game Boy Color games have their own):
 // the "game.gb_palette" setting's choices, in its order. 0 = what a real

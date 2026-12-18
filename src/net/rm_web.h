@@ -31,7 +31,7 @@ extern "C" {
 #endif
 
 // The card's root ("/sdcard"), and its size for /api/info (NULL for none).
-void rm_web_begin(const char *root, bool (*card_space)(uint64_t *total, uint64_t *free_bytes));
+void rm_web_begin(const char* root, bool (*card_space)(uint64_t* total, uint64_t* free_bytes));
 
 // From the worker while connected: listens when first `on`, then serves
 // what's waiting (when not `on`, turns requests away). Returns at once if
@@ -39,7 +39,7 @@ void rm_web_begin(const char *root, bool (*card_space)(uint64_t *total, uint64_t
 void rm_web_poll(bool on);
 
 // Where it reports each transfer (size, time, where the time went), or NULL.
-void rm_web_set_log(void (*log)(const char *line));
+void rm_web_set_log(void (*log)(const char* line));
 
 // The co-processor restarted: its sockets are gone.
 void rm_web_reset(void);

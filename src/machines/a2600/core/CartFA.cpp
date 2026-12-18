@@ -18,27 +18,21 @@
 #include "CartFA.hxx"
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-CartridgeFA::CartridgeFA(const uint8_t* image, uint32_t size,
-                         const Settings& settings)
-  : CartridgeEnhanced(image, size, settings, 12288)
-{
-  // CBS RAM Plus: 256 bytes of RAM. The write port ($1000-$10FF) and read
-  // port ($1100-$11FF) are installed by the base class from myRamSize.
-  myRamSize = 256;
+CartridgeFA::CartridgeFA(const uint8_t* image, uint32_t size, const Settings& settings)
+	: CartridgeEnhanced(image, size, settings, 12288) {
+	// CBS RAM Plus: 256 bytes of RAM. The write port ($1000-$10FF) and read
+	// port ($1100-$11FF) are installed by the base class from myRamSize.
+	myRamSize = 256;
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-CartridgeFA::~CartridgeFA()
-{
-}
+CartridgeFA::~CartridgeFA() {}
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-bool CartridgeFA::checkSwitchBank(uint16_t address, uint8_t)
-{
-  if(address >= 0x1FF8 && address <= 0x1FFA)
-  {
-    bank(address - 0x1FF8);
-    return true;
-  }
-  return false;
+bool CartridgeFA::checkSwitchBank(uint16_t address, uint8_t) {
+	if (address >= 0x1FF8 && address <= 0x1FFA) {
+		bank(address - 0x1FF8);
+		return true;
+	}
+	return false;
 }

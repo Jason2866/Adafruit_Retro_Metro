@@ -23,13 +23,13 @@ __license__ = "GPLv3"
 #include "gwenesis_io.h"
 #include "gwenesis_savestate.h"
 
-unsigned char button_state[3]= {0xff,0xff,0xff};
+unsigned char button_state[3] = {0xff, 0xff, 0xff};
 
 /* Button mapping 
     7 6 5 4 3 2 1 0
 Start A B C R L D U 
 */
-static unsigned char gwenesis_io_pad_state[3] = {0x33,0x33,0x33};
+static unsigned char gwenesis_io_pad_state[3] = {0x33, 0x33, 0x33};
 
 #define GWENESIS_IO_VERSION 0x81 /* oversea NTSC model version 81 */
 /*
@@ -128,113 +128,107 @@ TFUL (R) 	0:
 */
 
 unsigned char io_reg[16] = {GWENESIS_IO_VERSION, /* 0x1 Version */
-                             0x7f, 0x7f, 0x7f,   /* 0x3-5-7 JOYPAD DATA 1 2 & EXT */
-                             0x00, 0x00, 0x00,   /* 0x9-A-C JOYPAD CTRL 1 2 & EXT */
-                             0xff,    0,    0,   /* PORT 1 */
-                             0xff,    0,    0,   /* PORT 2 */
-                             0xff,    0,    0};  /* PORT 3 */
+                            0x7f,
+                            0x7f,
+                            0x7f,   /* 0x3-5-7 JOYPAD DATA 1 2 & EXT */
+                            0x00,
+                            0x00,
+                            0x00,   /* 0x9-A-C JOYPAD CTRL 1 2 & EXT */
+                            0xff,
+                            0,
+                            0,   /* PORT 1 */
+                            0xff,
+                            0,
+                            0,   /* PORT 2 */
+                            0xff,
+                            0,
+                            0};  /* PORT 3 */
 
-void gwenesis_io_pad_release_button(int pad, int button)
-{
-    button_state[pad] |= (1 << button);
+void gwenesis_io_pad_release_button(int pad, int button) {
+	button_state[pad] |= (1 << button);
 }
 
-void gwenesis_io_pad_press_button(int pad, int button)
-{
-    button_state[pad] &= ~(1 << button);
+void gwenesis_io_pad_press_button(int pad, int button) {
+	button_state[pad] &= ~(1 << button);
 }
 
-static inline void gwenesis_io_pad_write(int pad, int value)
-{
-    unsigned char mask = io_reg[pad + 4];
+static inline void gwenesis_io_pad_write(int pad, int value) {
+	unsigned char mask = io_reg[pad + 4];
 
-     gwenesis_io_pad_state[pad] &= ~mask;
-    gwenesis_io_pad_state[pad] |= value & mask;
- 
+	gwenesis_io_pad_state[pad] &= ~mask;
+	gwenesis_io_pad_state[pad] |= value & mask;
 }
 
-static inline  unsigned char gwenesis_io_pad_read(int pad)
-{
-    unsigned char value;
- 
-    /* get host button */
-    gwenesis_io_get_buttons();
+static inline unsigned char gwenesis_io_pad_read(int pad) {
+	unsigned char value;
 
-    value = gwenesis_io_pad_state[pad] & 0x40;
-    value |= 0x3f;
+	/* get host button */
+	gwenesis_io_get_buttons();
 
-    if (value & 0x40)
-    {
-        value &= (button_state[pad] & 0x3f);
-    }
-    else
-    {
-        value &= ((button_state[pad] & 3) | ((button_state[pad] >> 2) & 0x30));
-    }
-    return value;
+	value = gwenesis_io_pad_state[pad] & 0x40;
+	value |= 0x3f;
+
+	if (value & 0x40) {
+		value &= (button_state[pad] & 0x3f);
+	} else {
+		value &= ((button_state[pad] & 3) | ((button_state[pad] >> 2) & 0x30));
+	}
+	return value;
 }
 
-void gwenesis_io_write_ctrl(unsigned int address, unsigned int value)
-{
+void gwenesis_io_write_ctrl(unsigned int address, unsigned int value) {
 
-    address >>= 1;
- 
-    // JOYPAD DATA
-    if (address >= 0x1 && address <= 0x3)
-    {
+	address >>= 1;
 
-        io_reg[address] = value;
-        gwenesis_io_pad_write(address - 1, value);
-        return;
-    }
-    // JOYPAD CTRL
-    else if (address >= 0x4 && address <= 0x6)
-    {
-        if (io_reg[address] != value)
-        {
-            io_reg[address] = value;
-            gwenesis_io_pad_write(address - 4, io_reg[address - 3]);
-        }
-        return;
-    }
+	// JOYPAD DATA
+	if (address >= 0x1 && address <= 0x3) {
 
-    return;
+		io_reg[address] = value;
+		gwenesis_io_pad_write(address - 1, value);
+		return;
+	}
+	// JOYPAD CTRL
+	else if (address >= 0x4 && address <= 0x6) {
+		if (io_reg[address] != value) {
+			io_reg[address] = value;
+			gwenesis_io_pad_write(address - 4, io_reg[address - 3]);
+		}
+		return;
+	}
+
+	return;
 }
 
-unsigned int gwenesis_io_read_ctrl(unsigned int address)
-{
-    address >>= 1;
-    if (address >= 0x1 && address < 0x4)
-    {
-        unsigned char mask = 0x80 | io_reg[address + 3];
-        unsigned char value;
-        value = io_reg[address] & mask;
-        value |= gwenesis_io_pad_read(address - 1) & ~mask;
+unsigned int gwenesis_io_read_ctrl(unsigned int address) {
+	address >>= 1;
+	if (address >= 0x1 && address < 0x4) {
+		unsigned char mask = 0x80 | io_reg[address + 3];
+		unsigned char value;
+		value = io_reg[address] & mask;
+		value |= gwenesis_io_pad_read(address - 1) & ~mask;
 
-        return value;
-    }
-    else
-    {
-        return io_reg[address];
-    }
+		return value;
+	} else {
+		return io_reg[address];
+	}
 }
 
 void gwenesis_io_set_reg(unsigned int reg, unsigned int value) {
-    io_reg[reg] = value;
-    return;
+	io_reg[reg] = value;
+	return;
 }
 
 void gwenesis_io_save_state() {
-    SaveState* state;
-    state = saveGwenesisStateOpenForWrite("io");
-    saveGwenesisStateSetBuffer(state, "button_state", button_state, sizeof(button_state));
-    saveGwenesisStateSetBuffer(state, "gwenesis_io_pad_state", gwenesis_io_pad_state, sizeof(gwenesis_io_pad_state));
-    saveGwenesisStateSetBuffer(state, "io_reg", io_reg, sizeof(io_reg));
+	SaveState* state;
+	state = saveGwenesisStateOpenForWrite("io");
+	saveGwenesisStateSetBuffer(state, "button_state", button_state, sizeof(button_state));
+	saveGwenesisStateSetBuffer(state, "gwenesis_io_pad_state", gwenesis_io_pad_state, sizeof(gwenesis_io_pad_state));
+	saveGwenesisStateSetBuffer(state, "io_reg", io_reg, sizeof(io_reg));
 }
 
 void gwenesis_io_load_state() {
-    SaveState* state = saveGwenesisStateOpenForRead("io");
-    saveGwenesisStateGetBuffer(state, "button_state", button_state, sizeof(button_state));
-    saveGwenesisStateGetBuffer(state, "gwenesis_io_pad_state", gwenesis_io_pad_state, sizeof(gwenesis_io_pad_state));
-    saveGwenesisStateGetBuffer(state, "io_reg", io_reg, sizeof(io_reg));
+	SaveState* state = saveGwenesisStateOpenForRead("io");
+	saveGwenesisStateGetBuffer(state, "button_state", button_state, sizeof(button_state));
+	saveGwenesisStateGetBuffer(state, "gwenesis_io_pad_state", gwenesis_io_pad_state, sizeof(gwenesis_io_pad_state));
+	saveGwenesisStateGetBuffer(state, "io_reg", io_reg, sizeof(io_reg));
 }

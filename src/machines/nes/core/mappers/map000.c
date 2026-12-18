@@ -24,15 +24,14 @@
 #include "../nes/nes.h"
 
 
-mapintf_t map0_intf =
-{
-    .number     = 0,
-    .name       = "None",
-    .init       = NULL,
-    .vblank     = NULL,
-    .hblank     = NULL,
-    .get_state  = NULL,
-    .set_state  = NULL,
-    .mem_read   = {},
-    .mem_write  = {},
+mapintf_t map0_intf = {
+	.number = 0,
+	.name = "None",
+	.init = NULL,
+	.vblank = NULL,
+	.hblank = NULL,
+	.get_state = NULL,
+	.set_state = NULL,
+	.mem_read = {},
+	.mem_write = {},
 };

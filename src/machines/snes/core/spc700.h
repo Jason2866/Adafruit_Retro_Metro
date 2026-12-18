@@ -5,14 +5,14 @@
 #ifndef _SPC700_H_
 #define _SPC700_H_
 
-#define Carry       1
-#define Zero        2
-#define Interrupt   4
-#define HalfCarry   8
-#define BreakFlag  16
+#define Carry 1
+#define Zero 2
+#define Interrupt 4
+#define HalfCarry 8
+#define BreakFlag 16
 #define DirectPageFlag 32
-#define Overflow   64
-#define Negative  128
+#define Overflow 64
+#define Negative 128
 
 #define APUClearCarry() (IAPU._Carry = 0)
 #define APUSetCarry() (IAPU._Carry = 1)
@@ -36,27 +36,24 @@
 #define APUCheckOverflow() (IAPU._Overflow)
 #define APUCheckNegative() (IAPU._Zero & 0x80)
 
-typedef union
-{
-   struct
-   {
+typedef union {
+	struct {
 #ifdef MSB_FIRST
-      uint8_t Y, A;
+		uint8_t Y, A;
 #else
-      uint8_t A, Y;
+		uint8_t A, Y;
 #endif
-   } B;
+	} B;
 
-   uint16_t W;
+	uint16_t W;
 } YAndA;
 
-typedef struct
-{
-   uint8_t   P;
-   YAndA     YA;
-   uint8_t   X;
-   uint8_t   S;
-   uint16_t  PC;
+typedef struct {
+	uint8_t P;
+	YAndA YA;
+	uint8_t X;
+	uint8_t S;
+	uint16_t PC;
 } SAPURegisters;
 
 /* Needed by ILLUSION OF GAIA */
@@ -64,13 +61,11 @@ typedef struct
 
 void APUExecute(void);
 
-#define APU_EXECUTE1() \
-APUExecute();
+#define APU_EXECUTE1() APUExecute();
 
-#define APU_EXECUTE() \
-if (IAPU.APUExecuting) \
-    while (APU.Cycles <= CPU.Cycles) \
-      APUExecute();
+#define APU_EXECUTE()      \
+	if (IAPU.APUExecuting) \
+		while (APU.Cycles <= CPU.Cycles) APUExecute();
 
 #endif
 #endif

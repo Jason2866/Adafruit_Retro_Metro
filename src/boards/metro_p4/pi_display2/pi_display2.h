@@ -27,27 +27,27 @@
 extern "C" {
 #endif
 
-#define PD2_MCU_ADDR   0x45
+#define PD2_MCU_ADDR 0x45
 #define PD2_TOUCH_ADDR 0x5D
 
 typedef enum {
-  PD2_NONE = 0,
-  PD2_5INCH,
-  PD2_7INCH,
-  PD2_UNSUPPORTED,  // answered, but a size we have no timings for (10.1")
+	PD2_NONE = 0,
+	PD2_5INCH,
+	PD2_7INCH,
+	PD2_UNSUPPORTED,  // answered, but a size we have no timings for (10.1")
 } pd2_model_t;
 
 typedef struct {
-  uint16_t h_active, h_front, h_sync, h_back;
-  uint16_t v_active, v_front, v_sync, v_back;
-  float pixel_clock_mhz;  // the kernel's nominal clock
+	uint16_t h_active, h_front, h_sync, h_back;
+	uint16_t v_active, v_front, v_sync, v_back;
+	float pixel_clock_mhz;  // the kernel's nominal clock
 } pd2_timing_t;
 
 // Wire must already be begun on the shared I2C bus.
 // Reads REG_ID. raw_id (optional) receives the byte as read.
-pd2_model_t pd2_detect(uint8_t *raw_id);
-const char *pd2_model_name(pd2_model_t model);
-const pd2_timing_t *pd2_timing(pd2_model_t model);
+pd2_model_t pd2_detect(uint8_t* raw_id);
+const char* pd2_model_name(pd2_model_t model);
+const pd2_timing_t* pd2_timing(pd2_model_t model);
 
 // Drop LCD reset and touch power (MCU REG_POWERON = 0), as Linux does at probe.
 bool pd2_power_off(void);
@@ -64,7 +64,7 @@ bool pd2_set_backlight(uint8_t level);
 bool pd2_touch_begin(void);
 // Up to max_points points in NATIVE panel coordinates (x 0..719, y 0..1279).
 // Returns the number of points (0 = none, -1 = read error).
-int pd2_touch_read(uint16_t *xs, uint16_t *ys, int max_points);
+int pd2_touch_read(uint16_t* xs, uint16_t* ys, int max_points);
 
 #ifdef __cplusplus
 }

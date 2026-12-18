@@ -70,8 +70,8 @@ static const uint32_t s_loop[ARM_MIXER_BYTES / 4] = {
 	0xCAFFFFE9, // bgt 34
 };
 
-#define AFTER_LOOP  0x58 // from the start of the loop
-#define SAMPLE_END  (-0x7C)
+#define AFTER_LOOP 0x58 // from the start of the loop
+#define SAMPLE_END (-0x7C)
 
 unsigned ARMMixerFind(const uint32_t* iwram, uint32_t offset) {
 	if (!g_arm_mixer_native) {
@@ -93,7 +93,7 @@ unsigned ARMMixerFind(const uint32_t* iwram, uint32_t offset) {
 	static uint32_t s_reported;
 	if (s_reported != offset) {
 		s_reported = offset;
-		printf("gba: native sound mixer for the loop at %08lx\n", (unsigned long) (0x03000000u + offset));
+		printf("gba: native sound mixer for the loop at %08lx\n", (unsigned long)(0x03000000u + offset));
 	}
 	return at;
 }
@@ -102,18 +102,19 @@ unsigned ARMMixerFind(const uint32_t* iwram, uint32_t offset) {
 // reuse a page at its next miss; nothing in the loop can cause one without
 // coming through mix_load8() or mix_load32(), which renew or drop the window.
 static IRAM_ATTR void mix_open_window(struct ARMMixerCtx* c, uint32_t addr) {
-	struct GBAMemory* memory = &((struct GBA*) c->cpu->master)->memory;
+	struct GBAMemory* memory = &((struct GBA*)c->cpu->master)->memory;
 	const uint8_t* host;
 	uint32_t size;
 	uint32_t region = addr >> 24;
 	c->winLen = 0;
 	if (region == GBA_REGION_EWRAM) {
-		host = (const uint8_t*) memory->wram;
+		host = (const uint8_t*)memory->wram;
 		size = GBA_SIZE_EWRAM;
 	} else if (region == GBA_REGION_IWRAM) {
-		host = (const uint8_t*) memory->iwram;
+		host = (const uint8_t*)memory->iwram;
 		size = GBA_SIZE_IWRAM;
-	} else if (region >= GBA_REGION_ROM0 && region <= GBA_REGION_ROM2_EX && (addr & (GBA_SIZE_ROM0 - 1)) < memory->romSize) {
+	} else if (region >= GBA_REGION_ROM0 && region <= GBA_REGION_ROM2_EX &&
+	           (addr & (GBA_SIZE_ROM0 - 1)) < memory->romSize) {
 		uint32_t offset = addr & (GBA_SIZE_ROM0 - 1);
 		size = 0x10000;
 #ifdef MGBA_ROM_CACHE
@@ -125,41 +126,41 @@ static IRAM_ATTR void mix_open_window(struct ARMMixerCtx* c, uint32_t addr) {
 			if ((offset | (size - 1)) >= memory->romSize) {
 				return;
 			}
-			host = (const uint8_t*) memory->rom + (offset & ~(size - 1));
+			host = (const uint8_t*)memory->rom + (offset & ~(size - 1));
 		}
 	} else {
 		return;
 	}
 	c->winLo = addr & ~(size - 1);
-	c->winAdj = (uint32_t) (uintptr_t) host - c->winLo;
+	c->winAdj = (uint32_t)(uintptr_t)host - c->winLo;
 	c->winLen = size;
 }
 
 static IRAM_ATTR uint32_t mix_load8(struct ARMMixerCtx* c, uint32_t addr) {
 	int cost = 1;
 	uint32_t value = c->cpu->memory.load8(c->cpu, addr, &cost);
-	c->cost8 = (uint32_t) cost;
+	c->cost8 = (uint32_t)cost;
 	mix_open_window(c, addr);
-	return (uint32_t) (int32_t) (int8_t) value;
+	return (uint32_t)(int32_t)(int8_t)value;
 }
 
 static IRAM_ATTR uint32_t mix_load32(struct ARMMixerCtx* c, uint32_t addr) {
 	int cost = 1;
 	uint32_t value = c->cpu->memory.load32(c->cpu, addr, &cost);
-	c->cost = (uint32_t) cost;
+	c->cost = (uint32_t)cost;
 	c->winLen = 0;
 	return value;
 }
 
 static IRAM_ATTR void mix_store32(struct ARMMixerCtx* c, uint32_t addr, uint32_t value) {
 	int cost = 1;
-	c->cpu->memory.store32(c->cpu, addr, (int32_t) value, &cost);
-	c->cost = (uint32_t) cost;
+	c->cpu->memory.store32(c->cpu, addr, (int32_t)value, &cost);
+	c->cost = (uint32_t)cost;
 	c->winLen = 0; // the store may have changed the wait states
 }
 
 static inline void mix_flags_sub(struct ARMCore* cpu, int32_t m, int32_t n) {
-	int32_t d = (int32_t) ((uint32_t) m - (uint32_t) n);
+	int32_t d = (int32_t)((uint32_t)m - (uint32_t)n);
 	cpu->cpsr.flags = 0;
 	cpu->cpsr.n = ARM_SIGN(d);
 	cpu->cpsr.z = !d;
@@ -168,7 +169,7 @@ static inline void mix_flags_sub(struct ARMCore* cpu, int32_t m, int32_t n) {
 }
 
 static inline void mix_flags_add(struct ARMCore* cpu, int32_t m, int32_t n) {
-	int32_t d = (int32_t) ((uint32_t) m + (uint32_t) n);
+	int32_t d = (int32_t)((uint32_t)m + (uint32_t)n);
 	cpu->cpsr.flags = 0;
 	cpu->cpsr.n = ARM_SIGN(d);
 	cpu->cpsr.z = !d;
@@ -177,16 +178,16 @@ static inline void mix_flags_add(struct ARMCore* cpu, int32_t m, int32_t n) {
 }
 
 IRAM_ATTR void ARMMixerRun(struct ARMCore* cpu, unsigned at) {
-	struct GBA* gba = (struct GBA*) cpu->master;
+	struct GBA* gba = (struct GBA*)cpu->master;
 	struct ARMMixerCtx c = {
 		.cpu = cpu,
-		.iwram = (uint8_t*) gba->memory.iwram,
+		.iwram = (uint8_t*)gba->memory.iwram,
 		.pages = g_arm_bc_wram_pages + 4096 / 32,
 		.load8 = mix_load8,
 		.load32 = mix_load32,
 		.store32 = mix_store32,
 	};
-	uint32_t loop = (uint32_t) cpu->gprs[ARM_PC] - WORD_SIZE_ARM;
+	uint32_t loop = (uint32_t)cpu->gprs[ARM_PC] - WORD_SIZE_ARM;
 	if (at == ARM_MIXER_AT_38) {
 		loop -= WORD_SIZE_ARM;
 	}
@@ -195,26 +196,26 @@ IRAM_ATTR void ARMMixerRun(struct ARMCore* cpu, unsigned at) {
 	// made here, from the instruction that set them last.
 	uint32_t pc;
 	switch (ARMMixerNative(&c, at == ARM_MIXER_AT_38)) {
-	case MIXER_EXIT_38:
-		mix_flags_add(cpu, (int32_t) ((uint32_t) cpu->gprs[5] - 0x40000000u), 0x40000000);
-		pc = loop + WORD_SIZE_ARM;
-		break;
-	case MIXER_EXIT_EB8:
-		mix_flags_sub(cpu, (int32_t) ((uint32_t) cpu->gprs[2] + (uint32_t) cpu->gprs[9]), cpu->gprs[9]);
-		pc = loop + SAMPLE_END;
-		break;
-	case MIXER_EXIT_34:
-		mix_flags_sub(cpu, (int32_t) ((uint32_t) cpu->gprs[8] + 4u), 4);
-		pc = loop;
-		break;
-	default:
-		mix_flags_sub(cpu, (int32_t) ((uint32_t) cpu->gprs[8] + 4u), 4);
-		pc = loop + AFTER_LOOP;
-		break;
+		case MIXER_EXIT_38:
+			mix_flags_add(cpu, (int32_t)((uint32_t)cpu->gprs[5] - 0x40000000u), 0x40000000);
+			pc = loop + WORD_SIZE_ARM;
+			break;
+		case MIXER_EXIT_EB8:
+			mix_flags_sub(cpu, (int32_t)((uint32_t)cpu->gprs[2] + (uint32_t)cpu->gprs[9]), cpu->gprs[9]);
+			pc = loop + SAMPLE_END;
+			break;
+		case MIXER_EXIT_34:
+			mix_flags_sub(cpu, (int32_t)((uint32_t)cpu->gprs[8] + 4u), 4);
+			pc = loop;
+			break;
+		default:
+			mix_flags_sub(cpu, (int32_t)((uint32_t)cpu->gprs[8] + 4u), 4);
+			pc = loop + AFTER_LOOP;
+			break;
 	}
 	// Same region and mode as before, so the fetch mapping still holds; the
 	// block cache refills the prefetch when it leaves.
-	cpu->gprs[ARM_PC] = (int32_t) (pc + WORD_SIZE_ARM);
+	cpu->gprs[ARM_PC] = (int32_t)(pc + WORD_SIZE_ARM);
 }
 
 #endif

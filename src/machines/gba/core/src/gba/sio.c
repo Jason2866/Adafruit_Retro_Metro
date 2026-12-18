@@ -12,28 +12,18 @@
 mLOG_DEFINE_CATEGORY(GBA_SIO, "GBA Serial I/O", "gba.sio");
 
 static const int GBASIOCyclesPerTransfer[4][MAX_GBAS] = {
-	{ 31976, 63427, 94884, 125829 },
-	{ 8378, 16241, 24104, 31457 },
-	{ 5750, 10998, 16241, 20972 },
-	{ 3140, 5755, 8376, 10486 }
-};
+	{31976, 63427, 94884, 125829}, {8378, 16241, 24104, 31457}, {5750, 10998, 16241, 20972}, {3140, 5755, 8376, 10486}};
 
 static void _sioFinish(struct mTiming* timing, void* user, uint32_t cyclesLate);
 
 static const char* _modeName(enum GBASIOMode mode) {
 	switch (mode) {
-	case GBA_SIO_NORMAL_8:
-		return "NORMAL8";
-	case GBA_SIO_NORMAL_32:
-		return "NORMAL32";
-	case GBA_SIO_MULTI:
-		return "MULTI";
-	case GBA_SIO_JOYBUS:
-		return "JOYBUS";
-	case GBA_SIO_GPIO:
-		return "GPIO";
-	default:
-		return "(unknown)";
+		case GBA_SIO_NORMAL_8: return "NORMAL8";
+		case GBA_SIO_NORMAL_32: return "NORMAL32";
+		case GBA_SIO_MULTI: return "MULTI";
+		case GBA_SIO_JOYBUS: return "JOYBUS";
+		case GBA_SIO_GPIO: return "GPIO";
+		default: return "(unknown)";
 	}
 }
 
@@ -41,12 +31,12 @@ static void _switchMode(struct GBASIO* sio) {
 	unsigned mode = ((sio->rcnt & 0xC000) | (sio->siocnt & 0x3000)) >> 12;
 	enum GBASIOMode newMode;
 	if (mode < 8) {
-		newMode = (enum GBASIOMode) (mode & 0x3);
+		newMode = (enum GBASIOMode)(mode & 0x3);
 	} else {
-		newMode = (enum GBASIOMode) (mode & 0xC);
+		newMode = (enum GBASIOMode)(mode & 0xC);
 	}
 	if (newMode != sio->mode) {
-		if (sio->mode != (enum GBASIOMode) -1) {
+		if (sio->mode != (enum GBASIOMode) - 1) {
 			mLOG(GBA_SIO, DEBUG, "Switching mode from %s to %s", _modeName(sio->mode), _modeName(newMode));
 		}
 		sio->mode = newMode;
@@ -56,15 +46,15 @@ static void _switchMode(struct GBASIO* sio) {
 
 		int id = 0;
 		switch (newMode) {
-		case GBA_SIO_MULTI:
-			if (sio->driver && sio->driver->deviceId) {
-				id = sio->driver->deviceId(sio->driver);
-			}
-			sio->rcnt = GBASIORegisterRCNTSetSi(sio->rcnt, !!id);
-			break;
-		default:
-			// TODO
-			break;
+			case GBA_SIO_MULTI:
+				if (sio->driver && sio->driver->deviceId) {
+					id = sio->driver->deviceId(sio->driver);
+				}
+				sio->rcnt = GBASIORegisterRCNTSetSi(sio->rcnt, !!id);
+				break;
+			default:
+				// TODO
+				break;
 		}
 	}
 }
@@ -125,11 +115,10 @@ void GBASIOWriteRCNT(struct GBASIO* sio, uint16_t value) {
 	_switchMode(sio);
 	if (sio->driver && sio->driver->writeRCNT) {
 		switch (sio->mode) {
-		case GBA_SIO_GPIO:
-			sio->rcnt = (sio->driver->writeRCNT(sio->driver, value) & 0x01FF) | (sio->rcnt & 0xC000);
-			break;
-		default:
-			sio->rcnt = (sio->driver->writeRCNT(sio->driver, value) & 0x01F0) | (sio->rcnt & 0xC00F);
+			case GBA_SIO_GPIO:
+				sio->rcnt = (sio->driver->writeRCNT(sio->driver, value) & 0x01FF) | (sio->rcnt & 0xC000);
+				break;
+			default: sio->rcnt = (sio->driver->writeRCNT(sio->driver, value) & 0x01F0) | (sio->rcnt & 0xC00F);
 		}
 	} else if (sio->mode == GBA_SIO_GPIO) {
 		sio->rcnt &= 0xC000;
@@ -175,64 +164,60 @@ void GBASIOWriteSIOCNT(struct GBASIO* sio, uint16_t value) {
 	}
 
 	switch (sio->mode) {
-	case GBA_SIO_MULTI:
-		value &= 0xFF83;
-		value = GBASIOMultiplayerSetSlave(value, id || !connected);
-		value = GBASIOMultiplayerSetId(value, id);
-		value |= sio->siocnt & 0x00FC;
+		case GBA_SIO_MULTI:
+			value &= 0xFF83;
+			value = GBASIOMultiplayerSetSlave(value, id || !connected);
+			value = GBASIOMultiplayerSetId(value, id);
+			value |= sio->siocnt & 0x00FC;
 
-		// SC appears to float in multi mode when not doing a transfer. While
-		// it does spike at the end of a transfer, it appears to die down after
-		// around 20-30 microseconds. However, the docs on akkit.org
-		// (http://www.akkit.org/info/gba_comms.html) say this is high until
-		// a transfer starts and low while active. Further, the Mario Bros.
-		// multiplayer expects SC to be high in multi mode. This needs better
-		// investigation than I managed, apparently.
-		sio->rcnt = GBASIORegisterRCNTFillSc(sio->rcnt);
-
-		if (GBASIOMultiplayerIsBusy(value) && !GBASIOMultiplayerIsBusy(sio->siocnt)) {
-			if (!id) {
-				sio->p->memory.io[GBA_REG(SIOMULTI0)] = 0xFFFF;
-				sio->p->memory.io[GBA_REG(SIOMULTI1)] = 0xFFFF;
-				sio->p->memory.io[GBA_REG(SIOMULTI2)] = 0xFFFF;
-				sio->p->memory.io[GBA_REG(SIOMULTI3)] = 0xFFFF;
-				sio->rcnt = GBASIORegisterRCNTClearSc(sio->rcnt);
-				_startTransfer(sio);
-			} else {
-				// TODO
-			}
-		}
-		break;
-	case GBA_SIO_NORMAL_8:
-	case GBA_SIO_NORMAL_32:
-		// This line is pulled up by the clock owner while the clock is idle.
-		// If there is no clock owner it's just hi-Z.
-		if (GBASIONormalGetSc(value)) {
+			// SC appears to float in multi mode when not doing a transfer. While
+			// it does spike at the end of a transfer, it appears to die down after
+			// around 20-30 microseconds. However, the docs on akkit.org
+			// (http://www.akkit.org/info/gba_comms.html) say this is high until
+			// a transfer starts and low while active. Further, the Mario Bros.
+			// multiplayer expects SC to be high in multi mode. This needs better
+			// investigation than I managed, apparently.
 			sio->rcnt = GBASIORegisterRCNTFillSc(sio->rcnt);
-		}
-		if (GBASIONormalIsStart(value) && !GBASIONormalIsStart(sio->siocnt)) {
-			_startTransfer(sio);
-		}
-		break;
-	default:
-		// TODO
-		break;
+
+			if (GBASIOMultiplayerIsBusy(value) && !GBASIOMultiplayerIsBusy(sio->siocnt)) {
+				if (!id) {
+					sio->p->memory.io[GBA_REG(SIOMULTI0)] = 0xFFFF;
+					sio->p->memory.io[GBA_REG(SIOMULTI1)] = 0xFFFF;
+					sio->p->memory.io[GBA_REG(SIOMULTI2)] = 0xFFFF;
+					sio->p->memory.io[GBA_REG(SIOMULTI3)] = 0xFFFF;
+					sio->rcnt = GBASIORegisterRCNTClearSc(sio->rcnt);
+					_startTransfer(sio);
+				} else {
+					// TODO
+				}
+			}
+			break;
+		case GBA_SIO_NORMAL_8:
+		case GBA_SIO_NORMAL_32:
+			// This line is pulled up by the clock owner while the clock is idle.
+			// If there is no clock owner it's just hi-Z.
+			if (GBASIONormalGetSc(value)) {
+				sio->rcnt = GBASIORegisterRCNTFillSc(sio->rcnt);
+			}
+			if (GBASIONormalIsStart(value) && !GBASIONormalIsStart(sio->siocnt)) {
+				_startTransfer(sio);
+			}
+			break;
+		default:
+			// TODO
+			break;
 	}
 	if (handled) {
 		value = sio->driver->writeSIOCNT(sio->driver, value);
 	} else {
 		// Dummy drivers
 		switch (sio->mode) {
-		case GBA_SIO_NORMAL_8:
-		case GBA_SIO_NORMAL_32:
-			value = GBASIONormalFillSi(value);
-			break;
-		case GBA_SIO_MULTI:
-			value = GBASIOMultiplayerFillReady(value);
-			break;
-		default:
-			// TODO
-			break;
+			case GBA_SIO_NORMAL_8:
+			case GBA_SIO_NORMAL_32: value = GBASIONormalFillSi(value); break;
+			case GBA_SIO_MULTI: value = GBASIOMultiplayerFillReady(value); break;
+			default:
+				// TODO
+				break;
 		}
 	}
 	sio->siocnt = value;
@@ -246,101 +231,94 @@ uint16_t GBASIOWriteRegister(struct GBASIO* sio, uint32_t address, uint16_t valu
 
 	bool handled = true;
 	switch (sio->mode) {
-	case GBA_SIO_JOYBUS:
-		switch (address) {
-		case GBA_REG_SIODATA8:
-			mLOG(GBA_SIO, DEBUG, "JOY write: SIODATA8 (?) <- %04X", value);
+		case GBA_SIO_JOYBUS:
+			switch (address) {
+				case GBA_REG_SIODATA8: mLOG(GBA_SIO, DEBUG, "JOY write: SIODATA8 (?) <- %04X", value); break;
+				case GBA_REG_JOYCNT:
+					mLOG(GBA_SIO, DEBUG, "JOY write: CNT <- %04X", value);
+					value = (value & 0x0040) | (sio->p->memory.io[GBA_REG(JOYCNT)] & ~(value & 0x7) & ~0x0040);
+					break;
+				case GBA_REG_JOYSTAT:
+					mLOG(GBA_SIO, DEBUG, "JOY write: STAT <- %04X", value);
+					value = (value & 0x0030) | (sio->p->memory.io[GBA_REG(JOYSTAT)] & ~0x30);
+					break;
+				case GBA_REG_JOY_TRANS_LO: mLOG(GBA_SIO, DEBUG, "JOY write: TRANS_LO <- %04X", value); break;
+				case GBA_REG_JOY_TRANS_HI: mLOG(GBA_SIO, DEBUG, "JOY write: TRANS_HI <- %04X", value); break;
+				default:
+					mLOG(GBA_SIO, GAME_ERROR, "JOY write: Unhandled %s <- %04X", GBAIORegisterNames[address >> 1],
+					     value);
+					handled = false;
+					break;
+			}
 			break;
-		case GBA_REG_JOYCNT:
-			mLOG(GBA_SIO, DEBUG, "JOY write: CNT <- %04X", value);
-			value = (value & 0x0040) | (sio->p->memory.io[GBA_REG(JOYCNT)] & ~(value & 0x7) & ~0x0040);
+		case GBA_SIO_NORMAL_8:
+			switch (address) {
+				case GBA_REG_SIODATA8: mLOG(GBA_SIO, DEBUG, "NORMAL8 %i write: SIODATA8 <- %04X", id, value); break;
+				case GBA_REG_JOYCNT:
+					mLOG(GBA_SIO, DEBUG, "NORMAL8 %i write: JOYCNT (?) <- %04X", id, value);
+					value = (value & 0x0040) | (sio->p->memory.io[GBA_REG(JOYCNT)] & ~(value & 0x7) & ~0x0040);
+					break;
+				default:
+					mLOG(GBA_SIO, GAME_ERROR, "NORMAL8 %i write: Unhandled %s <- %04X", id,
+					     GBAIORegisterNames[address >> 1], value);
+					handled = false;
+					break;
+			}
 			break;
-		case GBA_REG_JOYSTAT:
-			mLOG(GBA_SIO, DEBUG, "JOY write: STAT <- %04X", value);
-			value = (value & 0x0030) | (sio->p->memory.io[GBA_REG(JOYSTAT)] & ~0x30);
+		case GBA_SIO_NORMAL_32:
+			switch (address) {
+				case GBA_REG_SIODATA32_LO:
+					mLOG(GBA_SIO, DEBUG, "NORMAL32 %i write: SIODATA32_LO <- %04X", id, value);
+					break;
+				case GBA_REG_SIODATA32_HI:
+					mLOG(GBA_SIO, DEBUG, "NORMAL32 %i write: SIODATA32_HI <- %04X", id, value);
+					break;
+				case GBA_REG_SIODATA8:
+					mLOG(GBA_SIO, DEBUG, "NORMAL32 %i write: SIODATA8 (?) <- %04X", id, value);
+					break;
+				case GBA_REG_JOYCNT:
+					mLOG(GBA_SIO, DEBUG, "NORMAL32 %i write: JOYCNT (?) <- %04X", id, value);
+					value = (value & 0x0040) | (sio->p->memory.io[GBA_REG(JOYCNT)] & ~(value & 0x7) & ~0x0040);
+					break;
+				default:
+					mLOG(GBA_SIO, GAME_ERROR, "NORMAL32 %i write: Unhandled %s <- %04X", id,
+					     GBAIORegisterNames[address >> 1], value);
+					handled = false;
+					break;
+			}
 			break;
-		case GBA_REG_JOY_TRANS_LO:
-			mLOG(GBA_SIO, DEBUG, "JOY write: TRANS_LO <- %04X", value);
+		case GBA_SIO_MULTI:
+			switch (address) {
+				case GBA_REG_SIOMLT_SEND: mLOG(GBA_SIO, DEBUG, "MULTI %i write: SIOMLT_SEND <- %04X", id, value); break;
+				case GBA_REG_JOYCNT:
+					mLOG(GBA_SIO, DEBUG, "MULTI %i write: JOYCNT (?) <- %04X", id, value);
+					value = (value & 0x0040) | (sio->p->memory.io[GBA_REG(JOYCNT)] & ~(value & 0x7) & ~0x0040);
+					break;
+				default:
+					mLOG(GBA_SIO, GAME_ERROR, "MULTI %i write: Unhandled %s <- %04X", id,
+					     GBAIORegisterNames[address >> 1], value);
+					handled = false;
+					break;
+			}
 			break;
-		case GBA_REG_JOY_TRANS_HI:
-			mLOG(GBA_SIO, DEBUG, "JOY write: TRANS_HI <- %04X", value);
+		case GBA_SIO_UART:
+			switch (address) {
+				case GBA_REG_SIODATA8: mLOG(GBA_SIO, DEBUG, "UART write: SIODATA8 <- %04X", value); break;
+				case GBA_REG_JOYCNT:
+					mLOG(GBA_SIO, DEBUG, "UART write: JOYCNT (?) <- %04X", value);
+					value = (value & 0x0040) | (sio->p->memory.io[GBA_REG(JOYCNT)] & ~(value & 0x7) & ~0x0040);
+					break;
+				default:
+					mLOG(GBA_SIO, GAME_ERROR, "UART write: Unhandled %s <- %04X", GBAIORegisterNames[address >> 1],
+					     value);
+					handled = false;
+					break;
+			}
 			break;
-		default:
-			mLOG(GBA_SIO, GAME_ERROR, "JOY write: Unhandled %s <- %04X", GBAIORegisterNames[address >> 1], value);
+		case GBA_SIO_GPIO:
+			mLOG(GBA_SIO, STUB, "GPIO write: Unhandled %s <- %04X", GBAIORegisterNames[address >> 1], value);
 			handled = false;
 			break;
-		}
-		break;
-	case GBA_SIO_NORMAL_8:
-		switch (address) {
-		case GBA_REG_SIODATA8:
-			mLOG(GBA_SIO, DEBUG, "NORMAL8 %i write: SIODATA8 <- %04X", id, value);
-			break;
-		case GBA_REG_JOYCNT:
-			mLOG(GBA_SIO, DEBUG, "NORMAL8 %i write: JOYCNT (?) <- %04X", id, value);
-			value = (value & 0x0040) | (sio->p->memory.io[GBA_REG(JOYCNT)] & ~(value & 0x7) & ~0x0040);
-			break;
-		default:
-			mLOG(GBA_SIO, GAME_ERROR, "NORMAL8 %i write: Unhandled %s <- %04X", id, GBAIORegisterNames[address >> 1], value);
-			handled = false;
-			break;
-		}
-		break;
-	case GBA_SIO_NORMAL_32:
-		switch (address) {
-		case GBA_REG_SIODATA32_LO:
-			mLOG(GBA_SIO, DEBUG, "NORMAL32 %i write: SIODATA32_LO <- %04X", id, value);
-			break;
-		case GBA_REG_SIODATA32_HI:
-			mLOG(GBA_SIO, DEBUG, "NORMAL32 %i write: SIODATA32_HI <- %04X", id, value);
-			break;
-		case GBA_REG_SIODATA8:
-			mLOG(GBA_SIO, DEBUG, "NORMAL32 %i write: SIODATA8 (?) <- %04X", id, value);
-			break;
-		case GBA_REG_JOYCNT:
-			mLOG(GBA_SIO, DEBUG, "NORMAL32 %i write: JOYCNT (?) <- %04X", id, value);
-			value = (value & 0x0040) | (sio->p->memory.io[GBA_REG(JOYCNT)] & ~(value & 0x7) & ~0x0040);
-			break;
-		default:
-			mLOG(GBA_SIO, GAME_ERROR, "NORMAL32 %i write: Unhandled %s <- %04X", id, GBAIORegisterNames[address >> 1], value);
-			handled = false;
-			break;
-		}
-		break;
-	case GBA_SIO_MULTI:
-		switch (address) {
-		case GBA_REG_SIOMLT_SEND:
-			mLOG(GBA_SIO, DEBUG, "MULTI %i write: SIOMLT_SEND <- %04X", id, value);
-			break;
-		case GBA_REG_JOYCNT:
-			mLOG(GBA_SIO, DEBUG, "MULTI %i write: JOYCNT (?) <- %04X", id, value);
-			value = (value & 0x0040) | (sio->p->memory.io[GBA_REG(JOYCNT)] & ~(value & 0x7) & ~0x0040);
-			break;
-		default:
-			mLOG(GBA_SIO, GAME_ERROR, "MULTI %i write: Unhandled %s <- %04X", id, GBAIORegisterNames[address >> 1], value);
-			handled = false;
-			break;
-		}
-		break;
-	case GBA_SIO_UART:
-		switch (address) {
-		case GBA_REG_SIODATA8:
-			mLOG(GBA_SIO, DEBUG, "UART write: SIODATA8 <- %04X", value);
-			break;
-		case GBA_REG_JOYCNT:
-			mLOG(GBA_SIO, DEBUG, "UART write: JOYCNT (?) <- %04X", value);
-			value = (value & 0x0040) | (sio->p->memory.io[GBA_REG(JOYCNT)] & ~(value & 0x7) & ~0x0040);
-			break;
-		default:
-			mLOG(GBA_SIO, GAME_ERROR, "UART write: Unhandled %s <- %04X", GBAIORegisterNames[address >> 1], value);
-			handled = false;
-			break;
-		}
-		break;
-	case GBA_SIO_GPIO:
-		mLOG(GBA_SIO, STUB, "GPIO write: Unhandled %s <- %04X", GBAIORegisterNames[address >> 1], value);
-		handled = false;
-		break;
 	}
 	if (!handled) {
 		value = sio->p->memory.io[address >> 1];
@@ -355,15 +333,12 @@ int32_t GBASIOTransferCycles(enum GBASIOMode mode, uint16_t siocnt, int connecte
 	}
 
 	switch (mode) {
-	case GBA_SIO_MULTI:
-		return GBASIOCyclesPerTransfer[GBASIOMultiplayerGetBaud(siocnt)][connected];
-	case GBA_SIO_NORMAL_8:
-		return 8 * GBA_ARM7TDMI_FREQUENCY / ((GBASIONormalIsInternalSc(siocnt) ? 2048 : 256) * 1024);
-	case GBA_SIO_NORMAL_32:
-		return 32 * GBA_ARM7TDMI_FREQUENCY / ((GBASIONormalIsInternalSc(siocnt) ? 2048 : 256) * 1024);
-	default:
-		mLOG(GBA_SIO, STUB, "No cycle count implemented for mode %s", _modeName(mode));
-		break;
+		case GBA_SIO_MULTI: return GBASIOCyclesPerTransfer[GBASIOMultiplayerGetBaud(siocnt)][connected];
+		case GBA_SIO_NORMAL_8:
+			return 8 * GBA_ARM7TDMI_FREQUENCY / ((GBASIONormalIsInternalSc(siocnt) ? 2048 : 256) * 1024);
+		case GBA_SIO_NORMAL_32:
+			return 32 * GBA_ARM7TDMI_FREQUENCY / ((GBASIONormalIsInternalSc(siocnt) ? 2048 : 256) * 1024);
+		default: mLOG(GBA_SIO, STUB, "No cycle count implemented for mode %s", _modeName(mode)); break;
 	}
 	return 0;
 }
@@ -414,77 +389,79 @@ static void _sioFinish(struct mTiming* timing, void* user, uint32_t cyclesLate) 
 		uint32_t normal32;
 	} data = {0};
 	switch (sio->mode) {
-	case GBA_SIO_MULTI:
-		if (sio->driver && sio->driver->finishMultiplayer) {
-			sio->driver->finishMultiplayer(sio->driver, data.multi);
-		}
-		GBASIOMultiplayerFinishTransfer(sio, data.multi, cyclesLate);
-		break;
-	case GBA_SIO_NORMAL_8:
-		if (sio->driver && sio->driver->finishNormal8) {
-			data.normal8 = sio->driver->finishNormal8(sio->driver);
-		}
-		GBASIONormal8FinishTransfer(sio, data.normal8, cyclesLate);
-		break;
-	case GBA_SIO_NORMAL_32:
-		if (sio->driver && sio->driver->finishNormal32) {
-			data.normal32 = sio->driver->finishNormal32(sio->driver);
-		}
-		GBASIONormal32FinishTransfer(sio, data.normal32, cyclesLate);
-		break;
-	default:
-		// TODO
-		mLOG(GBA_SIO, STUB, "No dummy finish implemented for mode %s", _modeName(sio->mode));
-		break;
+		case GBA_SIO_MULTI:
+			if (sio->driver && sio->driver->finishMultiplayer) {
+				sio->driver->finishMultiplayer(sio->driver, data.multi);
+			}
+			GBASIOMultiplayerFinishTransfer(sio, data.multi, cyclesLate);
+			break;
+		case GBA_SIO_NORMAL_8:
+			if (sio->driver && sio->driver->finishNormal8) {
+				data.normal8 = sio->driver->finishNormal8(sio->driver);
+			}
+			GBASIONormal8FinishTransfer(sio, data.normal8, cyclesLate);
+			break;
+		case GBA_SIO_NORMAL_32:
+			if (sio->driver && sio->driver->finishNormal32) {
+				data.normal32 = sio->driver->finishNormal32(sio->driver);
+			}
+			GBASIONormal32FinishTransfer(sio, data.normal32, cyclesLate);
+			break;
+		default:
+			// TODO
+			mLOG(GBA_SIO, STUB, "No dummy finish implemented for mode %s", _modeName(sio->mode));
+			break;
 	}
 }
 
 int GBASIOJOYSendCommand(struct GBASIODriver* sio, enum GBASIOJOYCommand command, uint8_t* data) {
 	switch (command) {
-	case JOY_RESET:
-		sio->p->p->memory.io[GBA_REG(JOYCNT)] |= JOYCNT_RESET;
-		if (sio->p->p->memory.io[GBA_REG(JOYCNT)] & 0x40) {
-			GBARaiseIRQ(sio->p->p, GBA_IRQ_SIO, 0);
-		}
-		// Fall through
-	case JOY_POLL:
-		data[0] = 0x00;
-		data[1] = 0x04;
-		data[2] = sio->p->p->memory.io[GBA_REG(JOYSTAT)];
+		case JOY_RESET:
+			sio->p->p->memory.io[GBA_REG(JOYCNT)] |= JOYCNT_RESET;
+			if (sio->p->p->memory.io[GBA_REG(JOYCNT)] & 0x40) {
+				GBARaiseIRQ(sio->p->p, GBA_IRQ_SIO, 0);
+			}
+			// Fall through
+		case JOY_POLL:
+			data[0] = 0x00;
+			data[1] = 0x04;
+			data[2] = sio->p->p->memory.io[GBA_REG(JOYSTAT)];
 
-		mLOG(GBA_SIO, DEBUG, "JOY %s: %02X (%02X)", command == JOY_POLL ? "poll" : "reset", data[2], sio->p->p->memory.io[GBA_REG(JOYCNT)]);
-		return 3;
-	case JOY_RECV:
-		sio->p->p->memory.io[GBA_REG(JOYCNT)] |= JOYCNT_RECV;
-		sio->p->p->memory.io[GBA_REG(JOYSTAT)] |= JOYSTAT_RECV;
+			mLOG(GBA_SIO, DEBUG, "JOY %s: %02X (%02X)", command == JOY_POLL ? "poll" : "reset", data[2],
+			     sio->p->p->memory.io[GBA_REG(JOYCNT)]);
+			return 3;
+		case JOY_RECV:
+			sio->p->p->memory.io[GBA_REG(JOYCNT)] |= JOYCNT_RECV;
+			sio->p->p->memory.io[GBA_REG(JOYSTAT)] |= JOYSTAT_RECV;
 
-		sio->p->p->memory.io[GBA_REG(JOY_RECV_LO)] = data[0] | (data[1] << 8);
-		sio->p->p->memory.io[GBA_REG(JOY_RECV_HI)] = data[2] | (data[3] << 8);
+			sio->p->p->memory.io[GBA_REG(JOY_RECV_LO)] = data[0] | (data[1] << 8);
+			sio->p->p->memory.io[GBA_REG(JOY_RECV_HI)] = data[2] | (data[3] << 8);
 
-		data[0] = sio->p->p->memory.io[GBA_REG(JOYSTAT)];
+			data[0] = sio->p->p->memory.io[GBA_REG(JOYSTAT)];
 
-		mLOG(GBA_SIO, DEBUG, "JOY recv: %02X (%02X)", data[0], sio->p->p->memory.io[GBA_REG(JOYCNT)]);
+			mLOG(GBA_SIO, DEBUG, "JOY recv: %02X (%02X)", data[0], sio->p->p->memory.io[GBA_REG(JOYCNT)]);
 
-		if (sio->p->p->memory.io[GBA_REG(JOYCNT)] & 0x40) {
-			GBARaiseIRQ(sio->p->p, GBA_IRQ_SIO, 0);
-		}
-		return 1;
-	case JOY_TRANS:
-		data[0] = sio->p->p->memory.io[GBA_REG(JOY_TRANS_LO)];
-		data[1] = sio->p->p->memory.io[GBA_REG(JOY_TRANS_LO)] >> 8;
-		data[2] = sio->p->p->memory.io[GBA_REG(JOY_TRANS_HI)];
-		data[3] = sio->p->p->memory.io[GBA_REG(JOY_TRANS_HI)] >> 8;
-		data[4] = sio->p->p->memory.io[GBA_REG(JOYSTAT)];
+			if (sio->p->p->memory.io[GBA_REG(JOYCNT)] & 0x40) {
+				GBARaiseIRQ(sio->p->p, GBA_IRQ_SIO, 0);
+			}
+			return 1;
+		case JOY_TRANS:
+			data[0] = sio->p->p->memory.io[GBA_REG(JOY_TRANS_LO)];
+			data[1] = sio->p->p->memory.io[GBA_REG(JOY_TRANS_LO)] >> 8;
+			data[2] = sio->p->p->memory.io[GBA_REG(JOY_TRANS_HI)];
+			data[3] = sio->p->p->memory.io[GBA_REG(JOY_TRANS_HI)] >> 8;
+			data[4] = sio->p->p->memory.io[GBA_REG(JOYSTAT)];
 
-		sio->p->p->memory.io[GBA_REG(JOYCNT)] |= JOYCNT_TRANS;
-		sio->p->p->memory.io[GBA_REG(JOYSTAT)] &= ~JOYSTAT_TRANS;
+			sio->p->p->memory.io[GBA_REG(JOYCNT)] |= JOYCNT_TRANS;
+			sio->p->p->memory.io[GBA_REG(JOYSTAT)] &= ~JOYSTAT_TRANS;
 
-		mLOG(GBA_SIO, DEBUG, "JOY trans: %02X%02X%02X%02X:%02X (%02X)", data[0], data[1], data[2], data[3], data[4], sio->p->p->memory.io[GBA_REG(JOYCNT)]);
+			mLOG(GBA_SIO, DEBUG, "JOY trans: %02X%02X%02X%02X:%02X (%02X)", data[0], data[1], data[2], data[3], data[4],
+			     sio->p->p->memory.io[GBA_REG(JOYCNT)]);
 
-		if (sio->p->p->memory.io[GBA_REG(JOYCNT)] & 0x40) {
-			GBARaiseIRQ(sio->p->p, GBA_IRQ_SIO, 0);
-		}
-		return 5;
+			if (sio->p->p->memory.io[GBA_REG(JOYCNT)] & 0x40) {
+				GBARaiseIRQ(sio->p->p, GBA_IRQ_SIO, 0);
+			}
+			return 5;
 	}
 	return 0;
 }

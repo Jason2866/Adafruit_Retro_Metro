@@ -26,7 +26,7 @@
 extern uint32_t g_rom_cache_pc_lo;
 extern uint32_t g_rom_cache_pc_hi;
 extern uint32_t g_rom_cache_check_mask;
-static inline IRAM_ATTR void rom_cache_check_pc(struct ARMCore *cpu) {
+static inline IRAM_ATTR void rom_cache_check_pc(struct ARMCore* cpu) {
 	if (__builtin_expect(!g_rom_cache_check_mask, 1)) {
 		return;
 	}
@@ -37,7 +37,7 @@ static inline IRAM_ATTR void rom_cache_check_pc(struct ARMCore *cpu) {
 	cpu->memory.setActiveRegion(cpu, pc, true);
 }
 #define MGBA_ROM_CACHE_CHECK_PC(cpu) rom_cache_check_pc(cpu)
-static inline IRAM_ATTR bool rom_cache_validate_captured_instruction(struct ARMCore *cpu, uint32_t width) {
+static inline IRAM_ATTR bool rom_cache_validate_captured_instruction(struct ARMCore* cpu, uint32_t width) {
 	if (cpu->memory.activeMask) {
 		return true;
 	}

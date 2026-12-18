@@ -38,7 +38,7 @@ extern "C" {
 // flash/XIP (see invaders_pico's DEVNOTES.md "Red horizontal lines when
 // sounds play" for why -- a stalled fill callback here can glitch video on
 // boards that share timing budget between audio and video peripherals).
-typedef void (*hal_audio_fill_cb)(int32_t *out, int count);
+typedef void (*hal_audio_fill_cb)(int32_t* out, int count);
 
 // One-time setup: init the codec and whatever I2S/DMA plumbing moves audio
 // out, at the given output sample rate. Playback produces silence until a

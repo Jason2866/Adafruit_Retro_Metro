@@ -33,34 +33,36 @@ const size_t HEADER_MAX = 2048;
 const uint32_t IDLE_MS = 15000;      // a stalled transfer gives up
 
 std::string g_root;
-bool (*g_space)(uint64_t *, uint64_t *) = nullptr;
+bool (*g_space)(uint64_t*, uint64_t*) = nullptr;
 int g_server = -1;
-void (*g_log)(const char *) = nullptr;
+void (*g_log)(const char*) = nullptr;
 std::atomic<bool> g_roms_dirty{false};
 std::atomic<uint32_t> g_roms_at{0};
 uint32_t g_retry_at = 0;
 
 uint64_t now_us() {
-  using namespace std::chrono;
-  return (uint64_t)duration_cast<microseconds>(steady_clock::now().time_since_epoch()).count();
+	using namespace std::chrono;
+	return (uint64_t)duration_cast<microseconds>(steady_clock::now().time_since_epoch()).count();
 }
 
-void logf(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
-void logf(const char *fmt, ...) {
-  if (!g_log) return;
-  char line[200];
-  va_list ap;
-  va_start(ap, fmt);
-  vsnprintf(line, sizeof(line), fmt, ap);
-  va_end(ap);
-  g_log(line);
+void logf(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
+void logf(const char* fmt, ...) {
+	if (!g_log) return;
+	char line[200];
+	va_list ap;
+	va_start(ap, fmt);
+	vsnprintf(line, sizeof(line), fmt, ap);
+	va_end(ap);
+	g_log(line);
 }
 
 uint32_t now_ms() {
-  using namespace std::chrono;
-  return (uint32_t)duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+	using namespace std::chrono;
+	return (uint32_t)duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
 }
-void sleep_ms(uint32_t ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
+void sleep_ms(uint32_t ms) {
+	std::this_thread::sleep_for(std::chrono::milliseconds(ms));
+}
 
 // ---- The page ----
 const char PAGE[] = R"HTML(<!doctype html>
@@ -244,381 +246,414 @@ load(); space();
 
 // ---- Socket helpers ----
 
-bool send_all(int sock, const void *data, size_t n) { return hal_net_write(sock, data, n) == (int)n; }
-bool send_str(int sock, const std::string &s) { return send_all(sock, s.data(), s.size()); }
-
-const char *reason(int code) {
-  switch (code) {
-    case 200: return "OK";
-    case 400: return "Bad Request";
-    case 403: return "Forbidden";
-    case 404: return "Not Found";
-    case 405: return "Method Not Allowed";
-    case 409: return "Conflict";
-    case 411: return "Length Required";
-    case 500: return "Internal Server Error";
-    case 503: return "Service Unavailable";
-  }
-  return "Error";
+bool send_all(int sock, const void* data, size_t n) {
+	return hal_net_write(sock, data, n) == (int)n;
+}
+bool send_str(int sock, const std::string& s) {
+	return send_all(sock, s.data(), s.size());
 }
 
-bool send_head(int sock, int code, const char *type, uint64_t len, const std::string &extra = "") {
-  char h[384];
-  snprintf(h, sizeof(h),
-           "HTTP/1.1 %d %s\r\nContent-Type: %s\r\nContent-Length: %llu\r\nConnection: close\r\n"
-           "Cache-Control: no-store\r\n%s\r\n",
-           code, reason(code), type, (unsigned long long)len, extra.c_str());
-  return send_str(sock, h);
+const char* reason(int code) {
+	switch (code) {
+		case 200: return "OK";
+		case 400: return "Bad Request";
+		case 403: return "Forbidden";
+		case 404: return "Not Found";
+		case 405: return "Method Not Allowed";
+		case 409: return "Conflict";
+		case 411: return "Length Required";
+		case 500: return "Internal Server Error";
+		case 503: return "Service Unavailable";
+	}
+	return "Error";
 }
 
-void reply(int sock, int code, const std::string &body, const char *type = "text/plain; charset=utf-8") {
-  if (send_head(sock, code, type, body.size())) send_str(sock, body);
+bool send_head(int sock, int code, const char* type, uint64_t len, const std::string& extra = "") {
+	char h[384];
+	snprintf(h, sizeof(h),
+	         "HTTP/1.1 %d %s\r\nContent-Type: %s\r\nContent-Length: %llu\r\nConnection: close\r\n"
+	         "Cache-Control: no-store\r\n%s\r\n",
+	         code, reason(code), type, (unsigned long long)len, extra.c_str());
+	return send_str(sock, h);
+}
+
+void reply(int sock, int code, const std::string& body, const char* type = "text/plain; charset=utf-8") {
+	if (send_head(sock, code, type, body.size())) send_str(sock, body);
 }
 
 // ---- Requests ----
 
 struct Request {
-  std::string method, path;
-  std::vector<std::pair<std::string, std::string>> query;
-  long long length = -1;
-  std::string body;  // what came with the headers
+	std::string method, path;
+	std::vector<std::pair<std::string, std::string>> query;
+	long long length = -1;
+	std::string body;  // what came with the headers
 };
 
-std::string url_decode(const std::string &s) {
-  std::string out;
-  for (size_t i = 0; i < s.size(); i++) {
-    char c = s[i];
-    if (c == '+') out += ' ';
-    else if (c == '%' && i + 2 < s.size() && isxdigit((unsigned char)s[i + 1]) && isxdigit((unsigned char)s[i + 2])) {
-      out += (char)strtol(s.substr(i + 1, 2).c_str(), nullptr, 16);
-      i += 2;
-    } else out += c;
-  }
-  return out;
+std::string url_decode(const std::string& s) {
+	std::string out;
+	for (size_t i = 0; i < s.size(); i++) {
+		char c = s[i];
+		if (c == '+') out += ' ';
+		else if (c == '%' && i + 2 < s.size() && isxdigit((unsigned char)s[i + 1]) &&
+		         isxdigit((unsigned char)s[i + 2])) {
+			out += (char)strtol(s.substr(i + 1, 2).c_str(), nullptr, 16);
+			i += 2;
+		} else out += c;
+	}
+	return out;
 }
 
-std::string arg(const Request &r, const char *name) {
-  for (auto &kv : r.query)
-    if (kv.first == name) return kv.second;
-  return "";
+std::string arg(const Request& r, const char* name) {
+	for (auto& kv : r.query)
+		if (kv.first == name) return kv.second;
+	return "";
 }
 
 // Reads the request line and headers. False if it never came or is malformed.
-bool read_request(int sock, Request *r) {
-  std::string buf;
-  char chunk[512];
-  uint32_t last = now_ms();
-  size_t end;
-  while ((end = buf.find("\r\n\r\n")) == std::string::npos) {
-    if (buf.size() > HEADER_MAX) return false;
-    int n = hal_net_read(sock, chunk, sizeof(chunk));
-    if (n < 0) return false;
-    if (n == 0) {
-      if (now_ms() - last > 5000) return false;
-      sleep_ms(2);
-      continue;
-    }
-    buf.append(chunk, (size_t)n);
-    last = now_ms();
-  }
-  r->body = buf.substr(end + 4);
-  buf.resize(end);
-  size_t eol = buf.find("\r\n");
-  std::string line = buf.substr(0, eol);
-  size_t a = line.find(' '), b = line.rfind(' ');
-  if (a == std::string::npos || b <= a) return false;
-  r->method = line.substr(0, a);
-  std::string target = line.substr(a + 1, b - a - 1);
-  size_t qm = target.find('?');
-  r->path = target.substr(0, qm);
-  if (qm != std::string::npos) {
-    std::string qs = target.substr(qm + 1);
-    size_t pos = 0;
-    while (pos <= qs.size()) {
-      size_t amp = qs.find('&', pos);
-      std::string kv = qs.substr(pos, amp == std::string::npos ? std::string::npos : amp - pos);
-      size_t eq = kv.find('=');
-      if (!kv.empty())
-        r->query.push_back({url_decode(kv.substr(0, eq)), eq == std::string::npos ? "" : url_decode(kv.substr(eq + 1))});
-      if (amp == std::string::npos) break;
-      pos = amp + 1;
-    }
-  }
-  for (size_t p = eol; p != std::string::npos && p < buf.size();) {
-    size_t s = p + 2, e = buf.find("\r\n", s);
-    std::string h = buf.substr(s, e == std::string::npos ? std::string::npos : e - s);
-    size_t colon = h.find(':');
-    if (colon != std::string::npos) {
-      std::string name = h.substr(0, colon);
-      std::transform(name.begin(), name.end(), name.begin(), ::tolower);
-      if (name == "content-length") r->length = atoll(h.c_str() + colon + 1);
-    }
-    p = e;
-  }
-  return true;
+bool read_request(int sock, Request* r) {
+	std::string buf;
+	char chunk[512];
+	uint32_t last = now_ms();
+	size_t end;
+	while ((end = buf.find("\r\n\r\n")) == std::string::npos) {
+		if (buf.size() > HEADER_MAX) return false;
+		int n = hal_net_read(sock, chunk, sizeof(chunk));
+		if (n < 0) return false;
+		if (n == 0) {
+			if (now_ms() - last > 5000) return false;
+			sleep_ms(2);
+			continue;
+		}
+		buf.append(chunk, (size_t)n);
+		last = now_ms();
+	}
+	r->body = buf.substr(end + 4);
+	buf.resize(end);
+	size_t eol = buf.find("\r\n");
+	std::string line = buf.substr(0, eol);
+	size_t a = line.find(' '), b = line.rfind(' ');
+	if (a == std::string::npos || b <= a) return false;
+	r->method = line.substr(0, a);
+	std::string target = line.substr(a + 1, b - a - 1);
+	size_t qm = target.find('?');
+	r->path = target.substr(0, qm);
+	if (qm != std::string::npos) {
+		std::string qs = target.substr(qm + 1);
+		size_t pos = 0;
+		while (pos <= qs.size()) {
+			size_t amp = qs.find('&', pos);
+			std::string kv = qs.substr(pos, amp == std::string::npos ? std::string::npos : amp - pos);
+			size_t eq = kv.find('=');
+			if (!kv.empty())
+				r->query.push_back(
+					{url_decode(kv.substr(0, eq)), eq == std::string::npos ? "" : url_decode(kv.substr(eq + 1))});
+			if (amp == std::string::npos) break;
+			pos = amp + 1;
+		}
+	}
+	for (size_t p = eol; p != std::string::npos && p < buf.size();) {
+		size_t s = p + 2, e = buf.find("\r\n", s);
+		std::string h = buf.substr(s, e == std::string::npos ? std::string::npos : e - s);
+		size_t colon = h.find(':');
+		if (colon != std::string::npos) {
+			std::string name = h.substr(0, colon);
+			std::transform(name.begin(), name.end(), name.begin(), ::tolower);
+			if (name == "content-length") r->length = atoll(h.c_str() + colon + 1);
+		}
+		p = e;
+	}
+	return true;
 }
 
 // ---- Paths ----
 
 // A path from the browser, checked: absolute, no "..", no backslashes. The
 // card's file for it in *full. False if it's not allowed.
-bool card_path(const std::string &p, std::string *full) {
-  if (p.empty() || p[0] != '/' || p.size() > 255 || p.find('\\') != std::string::npos) return false;
-  size_t pos = 0;
-  while (pos < p.size()) {
-    size_t next = p.find('/', pos + 1);
-    std::string part = p.substr(pos + 1, next == std::string::npos ? std::string::npos : next - pos - 1);
-    if (part == "..") return false;
-    if (next == std::string::npos) break;
-    pos = next;
-  }
-  std::string clean = p;
-  while (clean.size() > 1 && clean.back() == '/') clean.pop_back();
-  // The Wi-Fi password stays on the card.
-  std::string lower = clean;
-  std::transform(lower.begin(), lower.end(), lower.begin(), ::tolower);
-  if (lower == "/retro_metro/wifi.txt" || lower == "/retro_metro/wifi.txt.part") return false;
-  *full = g_root + (clean == "/" ? "" : clean);
-  return true;
+bool card_path(const std::string& p, std::string* full) {
+	if (p.empty() || p[0] != '/' || p.size() > 255 || p.find('\\') != std::string::npos) return false;
+	size_t pos = 0;
+	while (pos < p.size()) {
+		size_t next = p.find('/', pos + 1);
+		std::string part = p.substr(pos + 1, next == std::string::npos ? std::string::npos : next - pos - 1);
+		if (part == "..") return false;
+		if (next == std::string::npos) break;
+		pos = next;
+	}
+	std::string clean = p;
+	while (clean.size() > 1 && clean.back() == '/') clean.pop_back();
+	// The Wi-Fi password stays on the card.
+	std::string lower = clean;
+	std::transform(lower.begin(), lower.end(), lower.begin(), ::tolower);
+	if (lower == "/retro_metro/wifi.txt" || lower == "/retro_metro/wifi.txt.part") return false;
+	*full = g_root + (clean == "/" ? "" : clean);
+	return true;
 }
 
-std::string json_escape(const std::string &s) {
-  std::string o;
-  for (unsigned char c : s) {
-    if (c == '"' || c == '\\') { o += '\\'; o += (char)c; }
-    else if (c < 0x20) { char b[8]; snprintf(b, sizeof(b), "\\u%04x", c); o += b; }
-    else o += (char)c;
-  }
-  return o;
+std::string json_escape(const std::string& s) {
+	std::string o;
+	for (unsigned char c : s) {
+		if (c == '"' || c == '\\') {
+			o += '\\';
+			o += (char)c;
+		} else if (c < 0x20) {
+			char b[8];
+			snprintf(b, sizeof(b), "\\u%04x", c);
+			o += b;
+		} else o += (char)c;
+	}
+	return o;
 }
 
-const char *mime(const std::string &name) {
-  size_t dot = name.rfind('.');
-  std::string ext = dot == std::string::npos ? "" : name.substr(dot + 1);
-  std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
-  if (ext == "png") return "image/png";
-  if (ext == "jpg" || ext == "jpeg") return "image/jpeg";
-  if (ext == "txt" || ext == "cfg" || ext == "ini") return "text/plain; charset=utf-8";
-  if (ext == "json") return "application/json";
-  if (ext == "xml") return "text/xml";
-  return "application/octet-stream";
+const char* mime(const std::string& name) {
+	size_t dot = name.rfind('.');
+	std::string ext = dot == std::string::npos ? "" : name.substr(dot + 1);
+	std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
+	if (ext == "png") return "image/png";
+	if (ext == "jpg" || ext == "jpeg") return "image/jpeg";
+	if (ext == "txt" || ext == "cfg" || ext == "ini") return "text/plain; charset=utf-8";
+	if (ext == "json") return "application/json";
+	if (ext == "xml") return "text/xml";
+	return "application/octet-stream";
 }
 
 // ---- Handlers ----
 
-void list(int sock, const std::string &full) {
-  DIR *d = opendir(full.empty() ? "/" : full.c_str());
-  if (!d) return reply(sock, 404, "No such folder");
-  std::string out = "[";
-  bool first = true;
-  while (struct dirent *e = readdir(d)) {
-    std::string name = e->d_name;
-    if (name == "." || name == "..") continue;
-    std::string p = full + "/" + name;
-    struct stat st;
-    bool dir = false;
-    long long size = 0, mtime = 0;
-    if (stat(p.c_str(), &st) == 0) {
-      dir = S_ISDIR(st.st_mode);
-      size = (long long)st.st_size;
-      mtime = (long long)st.st_mtime;
-    }
-    char tail[96];
-    snprintf(tail, sizeof(tail), "\",\"dir\":%s,\"size\":%lld,\"mtime\":%lld}", dir ? "true" : "false", dir ? 0LL : size,
-             mtime);
-    out += first ? "{\"name\":\"" : ",{\"name\":\"";
-    out += json_escape(name);
-    out += tail;
-    first = false;
-  }
-  closedir(d);
-  out += "]";
-  reply(sock, 200, out, "application/json");
+void list(int sock, const std::string& full) {
+	DIR* d = opendir(full.empty() ? "/" : full.c_str());
+	if (!d) return reply(sock, 404, "No such folder");
+	std::string out = "[";
+	bool first = true;
+	while (struct dirent* e = readdir(d)) {
+		std::string name = e->d_name;
+		if (name == "." || name == "..") continue;
+		std::string p = full + "/" + name;
+		struct stat st;
+		bool dir = false;
+		long long size = 0, mtime = 0;
+		if (stat(p.c_str(), &st) == 0) {
+			dir = S_ISDIR(st.st_mode);
+			size = (long long)st.st_size;
+			mtime = (long long)st.st_mtime;
+		}
+		char tail[96];
+		snprintf(tail, sizeof(tail), "\",\"dir\":%s,\"size\":%lld,\"mtime\":%lld}", dir ? "true" : "false",
+		         dir ? 0LL : size, mtime);
+		out += first ? "{\"name\":\"" : ",{\"name\":\"";
+		out += json_escape(name);
+		out += tail;
+		first = false;
+	}
+	closedir(d);
+	out += "]";
+	reply(sock, 200, out, "application/json");
 }
 
-void download(int sock, const std::string &full) {
-  struct stat st;
-  if (stat(full.c_str(), &st) != 0 || S_ISDIR(st.st_mode)) return reply(sock, 404, "No such file");
-  FILE *f = fopen(full.c_str(), "rb");
-  if (!f) return reply(sock, 500, "Couldn't open it");
-  std::string name = full.substr(full.rfind('/') + 1);
-  std::string safe;
-  for (char c : name) safe += (c == '"' || (unsigned char)c < 0x20) ? '_' : c;
-  if (!send_head(sock, 200, mime(name), (uint64_t)st.st_size, "Content-Disposition: attachment; filename=\"" + safe + "\"\r\n")) {
-    fclose(f);
-    return;
-  }
-  std::vector<char> buf(CARD_IO);
-  size_t n;
-  uint64_t t0 = now_us(), card = 0, net = 0, sent = 0;
-  for (;;) {
-    uint64_t a = now_us();
-    n = fread(buf.data(), 1, buf.size(), f);
-    uint64_t b = now_us();
-    card += b - a;
-    if (!n) break;
-    bool ok = send_all(sock, buf.data(), n);
-    net += now_us() - b;
-    if (!ok) break;
-    sent += n;
-  }
-  fclose(f);
-  uint64_t us = now_us() - t0;
-  logf("web: sent %s, %llu bytes in %llu ms (%llu KB/s): network %llu ms, card %llu ms", name.c_str(),
-       (unsigned long long)sent, (unsigned long long)(us / 1000), (unsigned long long)(us ? sent * 1000000 / us / 1024 : 0),
-       (unsigned long long)(net / 1000), (unsigned long long)(card / 1000));
+void download(int sock, const std::string& full) {
+	struct stat st;
+	if (stat(full.c_str(), &st) != 0 || S_ISDIR(st.st_mode)) return reply(sock, 404, "No such file");
+	FILE* f = fopen(full.c_str(), "rb");
+	if (!f) return reply(sock, 500, "Couldn't open it");
+	std::string name = full.substr(full.rfind('/') + 1);
+	std::string safe;
+	for (char c : name) safe += (c == '"' || (unsigned char)c < 0x20) ? '_' : c;
+	if (!send_head(sock, 200, mime(name), (uint64_t)st.st_size,
+	               "Content-Disposition: attachment; filename=\"" + safe + "\"\r\n")) {
+		fclose(f);
+		return;
+	}
+	std::vector<char> buf(CARD_IO);
+	size_t n;
+	uint64_t t0 = now_us(), card = 0, net = 0, sent = 0;
+	for (;;) {
+		uint64_t a = now_us();
+		n = fread(buf.data(), 1, buf.size(), f);
+		uint64_t b = now_us();
+		card += b - a;
+		if (!n) break;
+		bool ok = send_all(sock, buf.data(), n);
+		net += now_us() - b;
+		if (!ok) break;
+		sent += n;
+	}
+	fclose(f);
+	uint64_t us = now_us() - t0;
+	logf("web: sent %s, %llu bytes in %llu ms (%llu KB/s): network %llu ms, card %llu ms", name.c_str(),
+	     (unsigned long long)sent, (unsigned long long)(us / 1000),
+	     (unsigned long long)(us ? sent * 1000000 / us / 1024 : 0), (unsigned long long)(net / 1000),
+	     (unsigned long long)(card / 1000));
 }
 
-void upload(int sock, const Request &r, const std::string &full) {
-  if (r.length < 0) return reply(sock, 411, "Needs a Content-Length");
-  struct stat st;
-  if (stat(full.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) return reply(sock, 409, "A folder has that name");
-  std::string part = full + ".part";
-  FILE *f = fopen(part.c_str(), "wb");
-  if (!f) return reply(sock, 500, "Couldn't create the file (does the folder exist?)");
-  long long left = r.length;
-  bool ok = true;
-  if (!r.body.empty()) {
-    size_t k = (size_t)std::min<long long>((long long)r.body.size(), left);
-    ok = fwrite(r.body.data(), 1, k, f) == k;
-    left -= (long long)k;
-  }
-  std::vector<char> buf(CARD_IO);
-  size_t fill = 0;  // gathered for the card
-  uint32_t last = now_ms();
-  uint64_t t0 = now_us(), card = 0, net = 0, idle = 0;
-  unsigned reads = 0, empty = 0;
-  while (ok && left > 0) {
-    uint64_t a = now_us();
-    size_t room = std::min<size_t>(IO, buf.size() - fill);
-    int n = hal_net_read(sock, buf.data() + fill, (size_t)std::min<long long>((long long)room, left));
-    uint64_t b = now_us();
-    net += b - a;
-    if (n < 0) { ok = false; break; }
-    if (n == 0) {
-      empty++;
-      if (now_ms() - last > IDLE_MS) { ok = false; break; }
-      sleep_ms(1);
-      idle += now_us() - b;
-      continue;
-    }
-    reads++;
-    last = now_ms();
-    fill += (size_t)n;
-    left -= n;
-    if (fill == buf.size() || left == 0) {
-      if (fwrite(buf.data(), 1, fill, f) != fill) { ok = false; break; }
-      fill = 0;
-    }
-    card += now_us() - b;
-  }
-  {
-    uint64_t us = now_us() - t0, got = (uint64_t)(r.length - left);
-    logf("web: got %s, %llu bytes in %llu ms (%llu KB/s): network %llu ms in %u reads (+%u empty, %llu ms waiting), card %llu ms",
-         full.c_str() + g_root.size(), (unsigned long long)got, (unsigned long long)(us / 1000),
-         (unsigned long long)(us ? got * 1000000 / us / 1024 : 0), (unsigned long long)(net / 1000), reads, empty,
-         (unsigned long long)(idle / 1000), (unsigned long long)(card / 1000));
-  }
-  if (fclose(f) != 0) ok = false;
-  if (!ok) {
-    remove(part.c_str());
-    return reply(sock, 500, left > 0 ? "The upload stopped part way" : "Couldn't write to the SD card (is it full?)");
-  }
-  remove(full.c_str());  // FAT won't rename over a file
-  if (rename(part.c_str(), full.c_str()) != 0) {
-    remove(part.c_str());
-    return reply(sock, 500, "Couldn't finish the file");
-  }
-  reply(sock, 200, "ok");
+void upload(int sock, const Request& r, const std::string& full) {
+	if (r.length < 0) return reply(sock, 411, "Needs a Content-Length");
+	struct stat st;
+	if (stat(full.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) return reply(sock, 409, "A folder has that name");
+	std::string part = full + ".part";
+	FILE* f = fopen(part.c_str(), "wb");
+	if (!f) return reply(sock, 500, "Couldn't create the file (does the folder exist?)");
+	long long left = r.length;
+	bool ok = true;
+	if (!r.body.empty()) {
+		size_t k = (size_t)std::min<long long>((long long)r.body.size(), left);
+		ok = fwrite(r.body.data(), 1, k, f) == k;
+		left -= (long long)k;
+	}
+	std::vector<char> buf(CARD_IO);
+	size_t fill = 0;  // gathered for the card
+	uint32_t last = now_ms();
+	uint64_t t0 = now_us(), card = 0, net = 0, idle = 0;
+	unsigned reads = 0, empty = 0;
+	while (ok && left > 0) {
+		uint64_t a = now_us();
+		size_t room = std::min<size_t>(IO, buf.size() - fill);
+		int n = hal_net_read(sock, buf.data() + fill, (size_t)std::min<long long>((long long)room, left));
+		uint64_t b = now_us();
+		net += b - a;
+		if (n < 0) {
+			ok = false;
+			break;
+		}
+		if (n == 0) {
+			empty++;
+			if (now_ms() - last > IDLE_MS) {
+				ok = false;
+				break;
+			}
+			sleep_ms(1);
+			idle += now_us() - b;
+			continue;
+		}
+		reads++;
+		last = now_ms();
+		fill += (size_t)n;
+		left -= n;
+		if (fill == buf.size() || left == 0) {
+			if (fwrite(buf.data(), 1, fill, f) != fill) {
+				ok = false;
+				break;
+			}
+			fill = 0;
+		}
+		card += now_us() - b;
+	}
+	{
+		uint64_t us = now_us() - t0, got = (uint64_t)(r.length - left);
+		logf(
+			"web: got %s, %llu bytes in %llu ms (%llu KB/s): network %llu ms in %u reads (+%u empty, %llu ms waiting), "
+			"card %llu ms",
+			full.c_str() + g_root.size(), (unsigned long long)got, (unsigned long long)(us / 1000),
+			(unsigned long long)(us ? got * 1000000 / us / 1024 : 0), (unsigned long long)(net / 1000), reads, empty,
+			(unsigned long long)(idle / 1000), (unsigned long long)(card / 1000));
+	}
+	if (fclose(f) != 0) ok = false;
+	if (!ok) {
+		remove(part.c_str());
+		return reply(sock, 500,
+		             left > 0 ? "The upload stopped part way" : "Couldn't write to the SD card (is it full?)");
+	}
+	remove(full.c_str());  // FAT won't rename over a file
+	if (rename(part.c_str(), full.c_str()) != 0) {
+		remove(part.c_str());
+		return reply(sock, 500, "Couldn't finish the file");
+	}
+	reply(sock, 200, "ok");
 }
 
 // A change on the card: if it's under /roms, the game lists are out of date.
-void touched(const std::string &path) {
-  std::string lower = path;
-  std::transform(lower.begin(), lower.end(), lower.begin(), ::tolower);
-  if (lower.compare(0, 6, "/roms/") != 0 && lower != "/roms") return;
-  g_roms_at = now_ms();
-  g_roms_dirty = true;
+void touched(const std::string& path) {
+	std::string lower = path;
+	std::transform(lower.begin(), lower.end(), lower.begin(), ::tolower);
+	if (lower.compare(0, 6, "/roms/") != 0 && lower != "/roms") return;
+	g_roms_at = now_ms();
+	g_roms_dirty = true;
 }
 
 void handle(int sock, bool on) {
-  Request r;
-  if (!read_request(sock, &r)) return;
-  if (on && r.method != "GET" && r.path.compare(0, 5, "/api/") == 0) touched(arg(r, "path"));
-  if (!on) return reply(sock, 503, "The web file manager is off. Turn it on in the console's Network settings.");
-  if (r.path == "/" || r.path == "/index.html") {
-    if (r.method != "GET") return reply(sock, 405, "GET only");
-    if (send_head(sock, 200, "text/html; charset=utf-8", sizeof(PAGE) - 1)) send_all(sock, PAGE, sizeof(PAGE) - 1);
-    return;
-  }
-  if (r.path == "/api/info") {
-    uint64_t total = 0, free_bytes = 0;
-    if (g_space) g_space(&total, &free_bytes);
-    char j[96];
-    snprintf(j, sizeof(j), "{\"total\":%llu,\"free\":%llu}", (unsigned long long)total, (unsigned long long)free_bytes);
-    return reply(sock, 200, j, "application/json");
-  }
-  std::string full;
-  if (r.path.compare(0, 5, "/api/") == 0 && !card_path(arg(r, "path"), &full)) return reply(sock, 403, "Not allowed");
-  if (r.path == "/api/list" && r.method == "GET") return list(sock, full);
-  if (r.path == "/api/file") {
-    if (r.method == "GET") return download(sock, full);
-    if (r.method == "PUT") return upload(sock, r, full);
-    if (r.method == "DELETE") {
-      if (full == g_root) return reply(sock, 403, "Not allowed");
-      struct stat st;
-      if (stat(full.c_str(), &st) != 0) return reply(sock, 404, "No such file");
-      int rc = S_ISDIR(st.st_mode) ? rmdir(full.c_str()) : remove(full.c_str());
-      return rc == 0 ? reply(sock, 200, "ok") : reply(sock, 409, S_ISDIR(st.st_mode) ? "The folder isn't empty" : "Couldn't delete it");
-    }
-    return reply(sock, 405, "Not allowed");
-  }
-  if (r.path == "/api/mkdir" && r.method == "POST")
-    return mkdir(full.c_str(), 0775) == 0 ? reply(sock, 200, "ok") : reply(sock, 409, "Couldn't make the folder (is the name taken?)");
-  if (r.path == "/api/rename" && r.method == "POST") {
-    std::string to = arg(r, "to");
-    if (to.empty() || to.find('/') != std::string::npos || to == "." || to == ".." || full == g_root)
-      return reply(sock, 400, "Not a name");
-    std::string dir = arg(r, "path");
-    while (dir.size() > 1 && dir.back() == '/') dir.pop_back();
-    dir = dir.substr(0, dir.rfind('/') + 1);
-    std::string dest;
-    if (!card_path(dir + to, &dest)) return reply(sock, 403, "Not allowed");
-    struct stat st;
-    if (stat(dest.c_str(), &st) == 0) return reply(sock, 409, "Something already has that name");
-    return rename(full.c_str(), dest.c_str()) == 0 ? reply(sock, 200, "ok") : reply(sock, 500, "Couldn't rename it");
-  }
-  reply(sock, 404, "Not found");
+	Request r;
+	if (!read_request(sock, &r)) return;
+	if (on && r.method != "GET" && r.path.compare(0, 5, "/api/") == 0) touched(arg(r, "path"));
+	if (!on) return reply(sock, 503, "The web file manager is off. Turn it on in the console's Network settings.");
+	if (r.path == "/" || r.path == "/index.html") {
+		if (r.method != "GET") return reply(sock, 405, "GET only");
+		if (send_head(sock, 200, "text/html; charset=utf-8", sizeof(PAGE) - 1)) send_all(sock, PAGE, sizeof(PAGE) - 1);
+		return;
+	}
+	if (r.path == "/api/info") {
+		uint64_t total = 0, free_bytes = 0;
+		if (g_space) g_space(&total, &free_bytes);
+		char j[96];
+		snprintf(j, sizeof(j), "{\"total\":%llu,\"free\":%llu}", (unsigned long long)total,
+		         (unsigned long long)free_bytes);
+		return reply(sock, 200, j, "application/json");
+	}
+	std::string full;
+	if (r.path.compare(0, 5, "/api/") == 0 && !card_path(arg(r, "path"), &full)) return reply(sock, 403, "Not allowed");
+	if (r.path == "/api/list" && r.method == "GET") return list(sock, full);
+	if (r.path == "/api/file") {
+		if (r.method == "GET") return download(sock, full);
+		if (r.method == "PUT") return upload(sock, r, full);
+		if (r.method == "DELETE") {
+			if (full == g_root) return reply(sock, 403, "Not allowed");
+			struct stat st;
+			if (stat(full.c_str(), &st) != 0) return reply(sock, 404, "No such file");
+			int rc = S_ISDIR(st.st_mode) ? rmdir(full.c_str()) : remove(full.c_str());
+			return rc == 0 ? reply(sock, 200, "ok")
+			               : reply(sock, 409, S_ISDIR(st.st_mode) ? "The folder isn't empty" : "Couldn't delete it");
+		}
+		return reply(sock, 405, "Not allowed");
+	}
+	if (r.path == "/api/mkdir" && r.method == "POST")
+		return mkdir(full.c_str(), 0775) == 0 ? reply(sock, 200, "ok")
+		                                      : reply(sock, 409, "Couldn't make the folder (is the name taken?)");
+	if (r.path == "/api/rename" && r.method == "POST") {
+		std::string to = arg(r, "to");
+		if (to.empty() || to.find('/') != std::string::npos || to == "." || to == ".." || full == g_root)
+			return reply(sock, 400, "Not a name");
+		std::string dir = arg(r, "path");
+		while (dir.size() > 1 && dir.back() == '/') dir.pop_back();
+		dir = dir.substr(0, dir.rfind('/') + 1);
+		std::string dest;
+		if (!card_path(dir + to, &dest)) return reply(sock, 403, "Not allowed");
+		struct stat st;
+		if (stat(dest.c_str(), &st) == 0) return reply(sock, 409, "Something already has that name");
+		return rename(full.c_str(), dest.c_str()) == 0 ? reply(sock, 200, "ok")
+		                                               : reply(sock, 500, "Couldn't rename it");
+	}
+	reply(sock, 404, "Not found");
 }
 
 }  // namespace
 
-void rm_web_begin(const char *root, bool (*card_space)(uint64_t *, uint64_t *)) {
-  g_root = root ? root : "";
-  while (!g_root.empty() && g_root.back() == '/') g_root.pop_back();
-  g_space = card_space;
+void rm_web_begin(const char* root, bool (*card_space)(uint64_t*, uint64_t*)) {
+	g_root = root ? root : "";
+	while (!g_root.empty() && g_root.back() == '/') g_root.pop_back();
+	g_space = card_space;
 }
 
-void rm_web_reset(void) { g_server = -1; }
-void rm_web_set_log(void (*log)(const char *line)) { g_log = log; }
+void rm_web_reset(void) {
+	g_server = -1;
+}
+void rm_web_set_log(void (*log)(const char* line)) {
+	g_log = log;
+}
 
 bool rm_web_roms_changed(uint32_t quiet_ms) {
-  if (!g_roms_dirty || now_ms() - g_roms_at < quiet_ms) return false;
-  g_roms_dirty = false;
-  return true;
+	if (!g_roms_dirty || now_ms() - g_roms_at < quiet_ms) return false;
+	g_roms_dirty = false;
+	return true;
 }
 
 void rm_web_poll(bool on) {
-  if (g_server < 0) {
-    if (!on || (int32_t)(now_ms() - g_retry_at) < 0) return;
-    g_server = hal_net_listen(PORT);
-    if (g_server < 0) {
-      g_retry_at = now_ms() + 5000;
-      return;
-    }
-  }
-  int c = hal_net_accept(g_server);
-  if (c < 0) return;
-  handle(c, on);
-  hal_net_close(c);
+	if (g_server < 0) {
+		if (!on || (int32_t)(now_ms() - g_retry_at) < 0) return;
+		g_server = hal_net_listen(PORT);
+		if (g_server < 0) {
+			g_retry_at = now_ms() + 5000;
+			return;
+		}
+	}
+	int c = hal_net_accept(g_server);
+	if (c < 0) return;
+	handle(c, on);
+	hal_net_close(c);
 }

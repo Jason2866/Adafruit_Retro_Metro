@@ -24,8 +24,8 @@ extern "C" {
  *      TYPEDEFS
  **********************/
 typedef struct {
-    void * data;
-    void (* free_cb)(void * data);
+	void* data;
+	void (*free_cb)(void* data);
 } lv_ext_data_t;
 
 /**********************

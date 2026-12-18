@@ -30,14 +30,14 @@ extern "C" {
  * GLOBAL PROTOTYPES
  **********************/
 
-lv_indev_t * lv_wayland_touch_create(void);
+lv_indev_t* lv_wayland_touch_create(void);
 
 /**
  * Get touchscreen input device for given LVGL display
  * @param display LVGL display
  * @return input device connected to touchscreen, or NULL on error
  */
-lv_indev_t * lv_wayland_get_touchscreen(lv_display_t * display);
+lv_indev_t* lv_wayland_get_touchscreen(lv_display_t* display);
 
 /**********************
  *      MACROS

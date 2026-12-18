@@ -44,10 +44,10 @@ mLOG_DEFINE_CATEGORY(GBA_DEBUG, "GBA Debug", "gba.debug");
 const uint32_t GBA_COMPONENT_MAGIC = 0x1000000;
 
 static const size_t GBA_ROM_MAGIC_OFFSET = 3;
-static const uint8_t GBA_ROM_MAGIC[] = { 0xEA };
+static const uint8_t GBA_ROM_MAGIC[] = {0xEA};
 
 static const size_t GBA_ROM_MAGIC_OFFSET2 = 0xB2;
-static const uint8_t GBA_ROM_MAGIC2[] = { 0x96 };
+static const uint8_t GBA_ROM_MAGIC2[] = {0x96};
 
 static const size_t GBA_MB_MAGIC_OFFSET = 0xC0;
 
@@ -81,7 +81,7 @@ void GBACreate(struct GBA* gba) {
 }
 
 static void GBAInit(void* cpu, struct mCPUComponent* component) {
-	struct GBA* gba = (struct GBA*) component;
+	struct GBA* gba = (struct GBA*)component;
 	gba->cpu = cpu;
 	gba->debugger = 0;
 	gba->sync = 0;
@@ -258,7 +258,7 @@ void GBAReset(struct ARMCore* cpu) {
 	ARMSetPrivilegeMode(cpu, MODE_SYSTEM);
 	cpu->gprs[ARM_SP] = GBA_SP_BASE_SYSTEM;
 
-	struct GBA* gba = (struct GBA*) cpu->master;
+	struct GBA* gba = (struct GBA*)cpu->master;
 	gba->memory.savedata.maskWriteback = false;
 	GBASavedataUnmask(&gba->memory.savedata);
 
@@ -344,7 +344,7 @@ void GBASkipBIOS(struct GBA* gba) {
 }
 
 static void GBAProcessEvents(struct ARMCore* cpu) {
-	struct GBA* gba = (struct GBA*) cpu->master;
+	struct GBA* gba = (struct GBA*)cpu->master;
 
 	gba->bus = cpu->prefetch[1];
 	if (cpu->executionMode == MODE_THUMB) {
@@ -380,7 +380,7 @@ static void GBAProcessEvents(struct ARMCore* cpu) {
 
 #ifdef ENABLE_DEBUGGERS
 void GBAAttachDebugger(struct GBA* gba, struct mDebugger* debugger) {
-	gba->debugger = (struct ARMDebugger*) debugger->platform;
+	gba->debugger = (struct ARMDebugger*)debugger->platform;
 	gba->debugger->setSoftwareBreakpoint = _setSoftwareBreakpoint;
 	gba->debugger->clearSoftwareBreakpoint = _clearSoftwareBreakpoint;
 	gba->cpu->components[CPU_COMPONENT_DEBUGGER] = &debugger->d;
@@ -414,7 +414,7 @@ bool GBALoadNull(struct GBA* gba) {
 	if (gba->cpu) {
 		gba->cpu->memory.setActiveRegion(gba->cpu, gba->cpu->gprs[ARM_PC], false);
 	}
-	GBAHardwareInit(&gba->memory.hw, &((uint16_t*) gba->memory.rom)[GPIO_REG_DATA >> 1]);
+	GBAHardwareInit(&gba->memory.hw, &((uint16_t*)gba->memory.rom)[GPIO_REG_DATA >> 1]);
 	return true;
 }
 
@@ -521,7 +521,7 @@ bool GBALoadROM(struct GBA* gba, struct VFile* vf) {
 			return false;
 		}
 		memcpy(newRom, gba->memory.rom, gba->pristineRomSize);
-		memset((uint8_t*) newRom + gba->pristineRomSize, 0xFF, newRomSize - gba->pristineRomSize);
+		memset((uint8_t*)newRom + gba->pristineRomSize, 0xFF, newRomSize - gba->pristineRomSize);
 		gba->memory.rom = newRom;
 #endif
 		gba->memory.romSize = newRomSize;
@@ -531,7 +531,7 @@ bool GBALoadROM(struct GBA* gba, struct VFile* vf) {
 	if (gba->cpu && gba->memory.activeRegion >= GBA_REGION_ROM0) {
 		gba->cpu->memory.setActiveRegion(gba->cpu, gba->cpu->gprs[ARM_PC], false);
 	}
-	GBAHardwareInit(&gba->memory.hw, &((uint16_t*) gba->memory.rom)[GPIO_REG_DATA >> 1]);
+	GBAHardwareInit(&gba->memory.hw, &((uint16_t*)gba->memory.rom)[GPIO_REG_DATA >> 1]);
 	GBAUnlCartDetect(gba);
 	// TODO: error check
 	return true;
@@ -567,19 +567,13 @@ void GBALoadBIOS(struct GBA* gba, struct VFile* vf) {
 	uint32_t checksum = GBAChecksum(bios, GBA_SIZE_BIOS);
 	mLOG(GBA, DEBUG, "BIOS Checksum: 0x%X", checksum);
 	switch (checksum) {
-	case GBA_BIOS_CHECKSUM:
-		mLOG(GBA, INFO, "Official GBA BIOS detected");
-		break;
-	case GBA_DS_BIOS_CHECKSUM:
-		mLOG(GBA, INFO, "Official GBA (DS) BIOS detected");
-		break;
-	case GBA_DEBUG_BIOS_CHECKSUM:
-		mLOG(GBA, WARN, "Known broken GBA BIOS detected, disabling");
-		vf->unmap(vf, bios, GBA_SIZE_BIOS);
-		return;
-	default:
-		mLOG(GBA, WARN, "BIOS checksum incorrect");
-		break;
+		case GBA_BIOS_CHECKSUM: mLOG(GBA, INFO, "Official GBA BIOS detected"); break;
+		case GBA_DS_BIOS_CHECKSUM: mLOG(GBA, INFO, "Official GBA (DS) BIOS detected"); break;
+		case GBA_DEBUG_BIOS_CHECKSUM:
+			mLOG(GBA, WARN, "Known broken GBA BIOS detected, disabling");
+			vf->unmap(vf, bios, GBA_SIZE_BIOS);
+			return;
+		default: mLOG(GBA, WARN, "BIOS checksum incorrect"); break;
 	}
 
 	if (gba->biosVf) {
@@ -616,7 +610,7 @@ void GBAApplyPatch(struct GBA* gba, struct Patch* patch) {
 	}
 	gba->isPristine = false;
 	gba->memory.rom = newRom;
-	gba->memory.hw.gpioBase = &((uint16_t*) gba->memory.rom)[GPIO_REG_DATA >> 1];
+	gba->memory.hw.gpioBase = &((uint16_t*)gba->memory.rom)[GPIO_REG_DATA >> 1];
 	gba->memory.romSize = patchedSize;
 	gba->memory.romMask = toPow2(patchedSize) - 1;
 	gba->romCrc32 = doCrc32(gba->memory.rom, gba->memory.romSize);
@@ -628,7 +622,7 @@ MGBA_HOT void GBARaiseIRQ(struct GBA* gba, enum GBAIRQ irq, uint32_t cyclesLate)
 }
 
 void GBATestIRQNoDelay(struct ARMCore* cpu) {
-	struct GBA* gba = (struct GBA*) cpu->master;
+	struct GBA* gba = (struct GBA*)cpu->master;
 	GBATestIRQ(gba, 0);
 }
 
@@ -854,7 +848,8 @@ bool GBAIsMB(struct VFile* vf) {
 		if (info.mnemonic != ARM_MN_LDR) {
 			continue;
 		}
-		if ((info.operandFormat & ARM_OPERAND_MEMORY) && info.memory.baseReg == ARM_PC && info.memory.format & ARM_MEMORY_IMMEDIATE_OFFSET) {
+		if ((info.operandFormat & ARM_OPERAND_MEMORY) && info.memory.baseReg == ARM_PC &&
+		    info.memory.format & ARM_MEMORY_IMMEDIATE_OFFSET) {
 			uint32_t immediate = info.memory.offset.immediate;
 			if (info.memory.format & ARM_MEMORY_OFFSET_SUBTRACT) {
 				immediate = -immediate;
@@ -910,9 +905,9 @@ void GBAGetGameInfo(const struct GBA* gba, struct mGameInfo* info) {
 	strlcpy(info->system, "AGB", sizeof(info->system));
 	struct GBACartridge* cart = NULL;
 	if (gba->memory.rom) {
-		cart = (struct GBACartridge*) gba->memory.rom;
+		cart = (struct GBACartridge*)gba->memory.rom;
 	} else if (gba->mbVf && gba->memory.wram) {
-		cart = (struct GBACartridge*) gba->memory.wram;
+		cart = (struct GBACartridge*)gba->memory.wram;
 	}
 
 	if (cart) {
@@ -926,26 +921,21 @@ void GBAGetGameInfo(const struct GBA* gba, struct mGameInfo* info) {
 }
 
 void GBAHitStub(struct ARMCore* cpu, uint32_t opcode) {
-	struct GBA* gba = (struct GBA*) cpu->master;
+	struct GBA* gba = (struct GBA*)cpu->master;
 	UNUSED(gba);
 #ifdef ENABLE_DEBUGGERS
 	if (gba->debugger) {
-		struct mDebuggerEntryInfo info = {
-			.address = _ARMPCAddress(cpu),
-			.type.bp.opcode = opcode
-		};
+		struct mDebuggerEntryInfo info = {.address = _ARMPCAddress(cpu), .type.bp.opcode = opcode};
 		mDebuggerEnter(gba->debugger->d.p, DEBUGGER_ENTER_ILLEGAL_OP, &info);
 	}
 #endif
 	// TODO: More sensible category?
-	mLOG(GBA, ERROR, "Stub opcode: %08x @ PC=%08x mode=%s lr=%08x",
-	     opcode, _ARMPCAddress(cpu),
-	     cpu->executionMode == MODE_THUMB ? "T" : "A",
-	     cpu->gprs[14]);
+	mLOG(GBA, ERROR, "Stub opcode: %08x @ PC=%08x mode=%s lr=%08x", opcode, _ARMPCAddress(cpu),
+	     cpu->executionMode == MODE_THUMB ? "T" : "A", cpu->gprs[14]);
 }
 
 void GBAIllegal(struct ARMCore* cpu, uint32_t opcode) {
-	struct GBA* gba = (struct GBA*) cpu->master;
+	struct GBA* gba = (struct GBA*)cpu->master;
 	if (cpu->executionMode == MODE_THUMB && (opcode & 0xFFC0) == 0xE800) {
 		mLOG(GBA, INFO, "Hit Wii U VC opcode: %08x", opcode);
 		return;
@@ -956,10 +946,7 @@ void GBAIllegal(struct ARMCore* cpu, uint32_t opcode) {
 	}
 #ifdef ENABLE_DEBUGGERS
 	if (gba->debugger) {
-		struct mDebuggerEntryInfo info = {
-			.address = _ARMPCAddress(cpu),
-			.type.bp.opcode = opcode
-		};
+		struct mDebuggerEntryInfo info = {.address = _ARMPCAddress(cpu), .type.bp.opcode = opcode};
 		mDebuggerEnter(gba->debugger->d.p, DEBUGGER_ENTER_ILLEGAL_OP, &info);
 	}
 #endif
@@ -967,41 +954,37 @@ void GBAIllegal(struct ARMCore* cpu, uint32_t opcode) {
 }
 
 void GBABreakpoint(struct ARMCore* cpu, int immediate) {
-	struct GBA* gba = (struct GBA*) cpu->master;
+	struct GBA* gba = (struct GBA*)cpu->master;
 	switch (immediate) {
 #ifdef ENABLE_DEBUGGERS
-	case CPU_COMPONENT_DEBUGGER:
-		if (gba->debugger) {
-			struct mDebuggerEntryInfo info = {
-				.address = _ARMPCAddress(cpu),
-				.type.bp.breakType = BREAKPOINT_SOFTWARE,
-				.pointId = -1
-			};
-			mDebuggerEnter(gba->debugger->d.p, DEBUGGER_ENTER_BREAKPOINT, &info);
-			return;
-		}
-		break;
+		case CPU_COMPONENT_DEBUGGER:
+			if (gba->debugger) {
+				struct mDebuggerEntryInfo info = {
+					.address = _ARMPCAddress(cpu), .type.bp.breakType = BREAKPOINT_SOFTWARE, .pointId = -1};
+				mDebuggerEnter(gba->debugger->d.p, DEBUGGER_ENTER_BREAKPOINT, &info);
+				return;
+			}
+			break;
 #endif
-	case CPU_COMPONENT_CHEAT_DEVICE:
-		if (gba->cpu->components[CPU_COMPONENT_CHEAT_DEVICE]) {
-			struct mCheatDevice* device = (struct mCheatDevice*) gba->cpu->components[CPU_COMPONENT_CHEAT_DEVICE];
-			struct GBACheatHook* hook = 0;
-			size_t i;
-			for (i = 0; i < mCheatSetsSize(&device->cheats); ++i) {
-				struct GBACheatSet* cheats = (struct GBACheatSet*) *mCheatSetsGetPointer(&device->cheats, i);
-				if (cheats->hook && cheats->hook->address == _ARMPCAddress(cpu)) {
-					mCheatRefresh(device, &cheats->d);
-					hook = cheats->hook;
+		case CPU_COMPONENT_CHEAT_DEVICE:
+			if (gba->cpu->components[CPU_COMPONENT_CHEAT_DEVICE]) {
+				struct mCheatDevice* device = (struct mCheatDevice*)gba->cpu->components[CPU_COMPONENT_CHEAT_DEVICE];
+				struct GBACheatHook* hook = 0;
+				size_t i;
+				for (i = 0; i < mCheatSetsSize(&device->cheats); ++i) {
+					struct GBACheatSet* cheats = (struct GBACheatSet*)*mCheatSetsGetPointer(&device->cheats, i);
+					if (cheats->hook && cheats->hook->address == _ARMPCAddress(cpu)) {
+						mCheatRefresh(device, &cheats->d);
+						hook = cheats->hook;
+					}
 				}
+				if (hook) {
+					ARMRunFake(cpu, hook->patchedOpcode);
+				}
+				return;
 			}
-			if (hook) {
-				ARMRunFake(cpu, hook->patchedOpcode);
-			}
-			return;
-		}
-		break;
-	default:
-		break;
+			break;
+		default: break;
 	}
 	ARMRaiseUndefined(cpu);
 }
@@ -1016,10 +999,10 @@ void GBAFrameEnded(struct GBA* gba) {
 	GBASavedataClean(&gba->memory.savedata, gba->video.frameCounter);
 
 	if (gba->cpu->components && gba->cpu->components[CPU_COMPONENT_CHEAT_DEVICE]) {
-		struct mCheatDevice* device = (struct mCheatDevice*) gba->cpu->components[CPU_COMPONENT_CHEAT_DEVICE];
+		struct mCheatDevice* device = (struct mCheatDevice*)gba->cpu->components[CPU_COMPONENT_CHEAT_DEVICE];
 		size_t i;
 		for (i = 0; i < mCheatSetsSize(&device->cheats); ++i) {
-			struct GBACheatSet* cheats = (struct GBACheatSet*) *mCheatSetsGetPointer(&device->cheats, i);
+			struct GBACheatSet* cheats = (struct GBACheatSet*)*mCheatSetsGetPointer(&device->cheats, i);
 			if (!cheats->hook) {
 				mCheatRefresh(device, &cheats->d);
 			}
@@ -1029,7 +1012,7 @@ void GBAFrameEnded(struct GBA* gba) {
 	if (gba->stream && gba->stream->postVideoFrame) {
 		const mColor* pixels;
 		size_t stride;
-		gba->video.renderer->getPixels(gba->video.renderer, &stride, (const void**) &pixels);
+		gba->video.renderer->getPixels(gba->video.renderer, &stride, (const void**)&pixels);
 		gba->stream->postVideoFrame(gba->stream, pixels, stride);
 	}
 
@@ -1093,7 +1076,8 @@ static void _triggerIRQ(struct mTiming* timing, void* user, uint32_t cyclesLate)
 	}
 }
 
-void GBASetBreakpoint(struct GBA* gba, struct mCPUComponent* component, uint32_t address, enum ExecutionMode mode, uint32_t* opcode) {
+void GBASetBreakpoint(struct GBA* gba, struct mCPUComponent* component, uint32_t address, enum ExecutionMode mode,
+                      uint32_t* opcode) {
 	size_t immediate;
 	for (immediate = 0; immediate < gba->cpu->numComponents; ++immediate) {
 		if (gba->cpu->components[immediate] == component) {
@@ -1117,7 +1101,7 @@ void GBASetBreakpoint(struct GBA* gba, struct mCPUComponent* component, uint32_t
 		value = 0xBE00;
 		value |= immediate & 0xFF;
 		GBAPatch16(gba->cpu, address, value, &old);
-		*opcode = (uint16_t) old;
+		*opcode = (uint16_t)old;
 	}
 }
 
@@ -1130,12 +1114,14 @@ void GBAClearBreakpoint(struct GBA* gba, uint32_t address, enum ExecutionMode mo
 }
 
 #ifdef ENABLE_DEBUGGERS
-static bool _setSoftwareBreakpoint(struct ARMDebugger* debugger, uint32_t address, enum ExecutionMode mode, uint32_t* opcode) {
-	GBASetBreakpoint((struct GBA*) debugger->cpu->master, &debugger->d.p->d, address, mode, opcode);
+static bool _setSoftwareBreakpoint(struct ARMDebugger* debugger, uint32_t address, enum ExecutionMode mode,
+                                   uint32_t* opcode) {
+	GBASetBreakpoint((struct GBA*)debugger->cpu->master, &debugger->d.p->d, address, mode, opcode);
 	return true;
 }
 
 static void _clearSoftwareBreakpoint(struct ARMDebugger* debugger, const struct ARMDebugBreakpoint* breakpoint) {
-	GBAClearBreakpoint((struct GBA*) debugger->cpu->master, breakpoint->d.address, breakpoint->sw.mode, breakpoint->sw.opcode);
+	GBAClearBreakpoint((struct GBA*)debugger->cpu->master, breakpoint->d.address, breakpoint->sw.mode,
+	                   breakpoint->sw.opcode);
 }
 #endif

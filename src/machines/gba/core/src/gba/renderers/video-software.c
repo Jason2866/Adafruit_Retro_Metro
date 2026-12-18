@@ -46,14 +46,16 @@ static void GBAVideoSoftwareRendererSaveState(struct GBAVideoRenderer* renderer,
 static void GBAVideoSoftwareRendererWriteVRAM(struct GBAVideoRenderer* renderer, uint32_t address);
 static void GBAVideoSoftwareRendererWriteOAM(struct GBAVideoRenderer* renderer, uint32_t oam);
 static void GBAVideoSoftwareRendererWritePalette(struct GBAVideoRenderer* renderer, uint32_t address, uint16_t value);
-static uint16_t GBAVideoSoftwareRendererWriteVideoRegister(struct GBAVideoRenderer* renderer, uint32_t address, uint16_t value);
+static uint16_t GBAVideoSoftwareRendererWriteVideoRegister(struct GBAVideoRenderer* renderer, uint32_t address,
+                                                           uint16_t value);
 static void GBAVideoSoftwareRendererDrawScanline(struct GBAVideoRenderer* renderer, int y);
 static void GBAVideoSoftwareRendererFinishFrame(struct GBAVideoRenderer* renderer);
 static void GBAVideoSoftwareRendererGetPixels(struct GBAVideoRenderer* renderer, size_t* stride, const void** pixels);
 static void GBAVideoSoftwareRendererPutPixels(struct GBAVideoRenderer* renderer, size_t stride, const void* pixels);
 
 static void GBAVideoSoftwareRendererUpdateDISPCNT(struct GBAVideoSoftwareRenderer* renderer);
-static void GBAVideoSoftwareRendererWriteBGCNT(struct GBAVideoSoftwareRenderer* renderer, struct GBAVideoSoftwareBackground* bg, uint16_t value);
+static void GBAVideoSoftwareRendererWriteBGCNT(struct GBAVideoSoftwareRenderer* renderer,
+                                               struct GBAVideoSoftwareBackground* bg, uint16_t value);
 static void GBAVideoSoftwareRendererWriteBGX_LO(struct GBAVideoSoftwareBackground* bg, uint16_t value);
 static void GBAVideoSoftwareRendererWriteBGX_HI(struct GBAVideoSoftwareBackground* bg, uint16_t value);
 static void GBAVideoSoftwareRendererWriteBGY_LO(struct GBAVideoSoftwareBackground* bg, uint16_t value);
@@ -114,7 +116,7 @@ void GBAVideoSoftwareRendererCreate(struct GBAVideoSoftwareRenderer* renderer) {
 static void GBAVideoSoftwareRendererInit(struct GBAVideoRenderer* renderer) {
 	GBAVideoSoftwareRendererReset(renderer);
 
-	struct GBAVideoSoftwareRenderer* softwareRenderer = (struct GBAVideoSoftwareRenderer*) renderer;
+	struct GBAVideoSoftwareRenderer* softwareRenderer = (struct GBAVideoSoftwareRenderer*)renderer;
 
 	int y;
 	for (y = 0; y < GBA_VIDEO_VERTICAL_PIXELS; ++y) {
@@ -127,7 +129,7 @@ static void GBAVideoSoftwareRendererInit(struct GBAVideoRenderer* renderer) {
 }
 
 static void GBAVideoSoftwareRendererReset(struct GBAVideoRenderer* renderer) {
-	struct GBAVideoSoftwareRenderer* softwareRenderer = (struct GBAVideoSoftwareRenderer*) renderer;
+	struct GBAVideoSoftwareRenderer* softwareRenderer = (struct GBAVideoSoftwareRenderer*)renderer;
 	int i;
 
 	softwareRenderer->dispcnt = 0x0080;
@@ -149,10 +151,10 @@ static void GBAVideoSoftwareRendererReset(struct GBAVideoRenderer* renderer) {
 	softwareRenderer->bldb = 0;
 	softwareRenderer->bldy = 0;
 
-	softwareRenderer->winN[0] = (struct WindowN) { .control = { .priority = 0 } };
-	softwareRenderer->winN[1] = (struct WindowN) { .control = { .priority = 1 } };
-	softwareRenderer->objwin = (struct WindowControl) { .priority = 2 };
-	softwareRenderer->winout = (struct WindowControl) { .priority = 3 };
+	softwareRenderer->winN[0] = (struct WindowN){.control = {.priority = 0}};
+	softwareRenderer->winN[1] = (struct WindowN){.control = {.priority = 1}};
+	softwareRenderer->objwin = (struct WindowControl){.priority = 2};
+	softwareRenderer->winout = (struct WindowControl){.priority = 3};
 	softwareRenderer->oamDirty = 1;
 	softwareRenderer->oamMax = 0;
 
@@ -180,7 +182,7 @@ static void GBAVideoSoftwareRendererReset(struct GBAVideoRenderer* renderer) {
 }
 
 static void GBAVideoSoftwareRendererDeinit(struct GBAVideoRenderer* renderer) {
-	struct GBAVideoSoftwareRenderer* softwareRenderer = (struct GBAVideoSoftwareRenderer*) renderer;
+	struct GBAVideoSoftwareRenderer* softwareRenderer = (struct GBAVideoSoftwareRenderer*)renderer;
 	UNUSED(softwareRenderer);
 }
 
@@ -204,215 +206,197 @@ static void GBAVideoSoftwareRendererSaveState(struct GBAVideoRenderer* renderer,
 	// TODO
 }
 
-static uint16_t GBAVideoSoftwareRendererWriteVideoRegister(struct GBAVideoRenderer* renderer, uint32_t address, uint16_t value) {
-	struct GBAVideoSoftwareRenderer* softwareRenderer = (struct GBAVideoSoftwareRenderer*) renderer;
+static uint16_t GBAVideoSoftwareRendererWriteVideoRegister(struct GBAVideoRenderer* renderer, uint32_t address,
+                                                           uint16_t value) {
+	struct GBAVideoSoftwareRenderer* softwareRenderer = (struct GBAVideoSoftwareRenderer*)renderer;
 	if (renderer->cache) {
 		GBAVideoCacheWriteVideoRegister(renderer->cache, address, value);
 	}
 
 	switch (address) {
-	case GBA_REG_DISPCNT:
-		value &= 0xFFF7;
-		softwareRenderer->dispcnt = value;
-		GBAVideoSoftwareRendererUpdateDISPCNT(softwareRenderer);
-		break;
-	case GBA_REG_STEREOCNT:
-		softwareRenderer->stereo = value & 1;
-		break;
-	case GBA_REG_BG0CNT:
-		value &= 0xDFFF;
-		GBAVideoSoftwareRendererWriteBGCNT(softwareRenderer, &softwareRenderer->bg[0], value);
-		break;
-	case GBA_REG_BG1CNT:
-		value &= 0xDFFF;
-		GBAVideoSoftwareRendererWriteBGCNT(softwareRenderer, &softwareRenderer->bg[1], value);
-		break;
-	case GBA_REG_BG2CNT:
-		value &= 0xFFFF;
-		GBAVideoSoftwareRendererWriteBGCNT(softwareRenderer, &softwareRenderer->bg[2], value);
-		break;
-	case GBA_REG_BG3CNT:
-		value &= 0xFFFF;
-		GBAVideoSoftwareRendererWriteBGCNT(softwareRenderer, &softwareRenderer->bg[3], value);
-		break;
-	case GBA_REG_BG0HOFS:
-		value &= 0x01FF;
-		softwareRenderer->bg[0].x = value;
-		break;
-	case GBA_REG_BG0VOFS:
-		value &= 0x01FF;
-		softwareRenderer->bg[0].y = value;
-		break;
-	case GBA_REG_BG1HOFS:
-		value &= 0x01FF;
-		softwareRenderer->bg[1].x = value;
-		break;
-	case GBA_REG_BG1VOFS:
-		value &= 0x01FF;
-		softwareRenderer->bg[1].y = value;
-		break;
-	case GBA_REG_BG2HOFS:
-		value &= 0x01FF;
-		softwareRenderer->bg[2].x = value;
-		break;
-	case GBA_REG_BG2VOFS:
-		value &= 0x01FF;
-		softwareRenderer->bg[2].y = value;
-		break;
-	case GBA_REG_BG3HOFS:
-		value &= 0x01FF;
-		softwareRenderer->bg[3].x = value;
-		break;
-	case GBA_REG_BG3VOFS:
-		value &= 0x01FF;
-		softwareRenderer->bg[3].y = value;
-		break;
-	case GBA_REG_BG2PA:
-		softwareRenderer->bg[2].dx = value;
-		break;
-	case GBA_REG_BG2PB:
-		softwareRenderer->bg[2].dmx = value;
-		break;
-	case GBA_REG_BG2PC:
-		softwareRenderer->bg[2].dy = value;
-		break;
-	case GBA_REG_BG2PD:
-		softwareRenderer->bg[2].dmy = value;
-		break;
-	case GBA_REG_BG2X_LO:
-		GBAVideoSoftwareRendererWriteBGX_LO(&softwareRenderer->bg[2], value);
-		if (softwareRenderer->bg[2].sx != softwareRenderer->cache[softwareRenderer->nextY].scale[0][0]) {
-			DIRTY_SCANLINE(softwareRenderer, softwareRenderer->nextY);
-		}
-		break;
-	case GBA_REG_BG2X_HI:
-		GBAVideoSoftwareRendererWriteBGX_HI(&softwareRenderer->bg[2], value);
-		if (softwareRenderer->bg[2].sx != softwareRenderer->cache[softwareRenderer->nextY].scale[0][0]) {
-			DIRTY_SCANLINE(softwareRenderer, softwareRenderer->nextY);
-		}
-		break;
-	case GBA_REG_BG2Y_LO:
-		GBAVideoSoftwareRendererWriteBGY_LO(&softwareRenderer->bg[2], value);
-		if (softwareRenderer->bg[2].sy != softwareRenderer->cache[softwareRenderer->nextY].scale[0][1]) {
-			DIRTY_SCANLINE(softwareRenderer, softwareRenderer->nextY);
-		}
-		break;
-	case GBA_REG_BG2Y_HI:
-		GBAVideoSoftwareRendererWriteBGY_HI(&softwareRenderer->bg[2], value);
-		if (softwareRenderer->bg[2].sy != softwareRenderer->cache[softwareRenderer->nextY].scale[0][1]) {
-			DIRTY_SCANLINE(softwareRenderer, softwareRenderer->nextY);
-		}
-		break;
-	case GBA_REG_BG3PA:
-		softwareRenderer->bg[3].dx = value;
-		break;
-	case GBA_REG_BG3PB:
-		softwareRenderer->bg[3].dmx = value;
-		break;
-	case GBA_REG_BG3PC:
-		softwareRenderer->bg[3].dy = value;
-		break;
-	case GBA_REG_BG3PD:
-		softwareRenderer->bg[3].dmy = value;
-		break;
-	case GBA_REG_BG3X_LO:
-		GBAVideoSoftwareRendererWriteBGX_LO(&softwareRenderer->bg[3], value);
-		if (softwareRenderer->bg[3].sx != softwareRenderer->cache[softwareRenderer->nextY].scale[1][0]) {
-			DIRTY_SCANLINE(softwareRenderer, softwareRenderer->nextY);
-		}
-		break;
-	case GBA_REG_BG3X_HI:
-		GBAVideoSoftwareRendererWriteBGX_HI(&softwareRenderer->bg[3], value);
-		if (softwareRenderer->bg[3].sx != softwareRenderer->cache[softwareRenderer->nextY].scale[1][0]) {
-			DIRTY_SCANLINE(softwareRenderer, softwareRenderer->nextY);
-		}
-		break;
-	case GBA_REG_BG3Y_LO:
-		GBAVideoSoftwareRendererWriteBGY_LO(&softwareRenderer->bg[3], value);
-		if (softwareRenderer->bg[3].sy != softwareRenderer->cache[softwareRenderer->nextY].scale[1][1]) {
-			DIRTY_SCANLINE(softwareRenderer, softwareRenderer->nextY);
-		}
-		break;
-	case GBA_REG_BG3Y_HI:
-		GBAVideoSoftwareRendererWriteBGY_HI(&softwareRenderer->bg[3], value);
-		if (softwareRenderer->bg[3].sy != softwareRenderer->cache[softwareRenderer->nextY].scale[1][1]) {
-			DIRTY_SCANLINE(softwareRenderer, softwareRenderer->nextY);
-		}
-		break;
-	case GBA_REG_BLDCNT:
-		GBAVideoSoftwareRendererWriteBLDCNT(softwareRenderer, value);
-		value &= 0x3FFF;
-		break;
-	case GBA_REG_BLDALPHA:
-		softwareRenderer->blda = value & 0x1F;
-		if (softwareRenderer->blda > 0x10) {
-			softwareRenderer->blda = 0x10;
-		}
-		softwareRenderer->bldb = (value >> 8) & 0x1F;
-		if (softwareRenderer->bldb > 0x10) {
-			softwareRenderer->bldb = 0x10;
-		}
-		value &= 0x1F1F;
-		break;
-	case GBA_REG_BLDY:
-		value &= 0x1F;
-		if (value > 0x10) {
-			value = 0x10;
-		}
-		if (softwareRenderer->bldy != value) {
-			softwareRenderer->bldy = value;
-			softwareRenderer->blendDirty = true;
-		}
-		break;
-	case GBA_REG_WIN0H:
-		softwareRenderer->winN[0].h.end = value;
-		softwareRenderer->winN[0].h.start = value >> 8;
-		if (softwareRenderer->winN[0].h.start > GBA_VIDEO_HORIZONTAL_PIXELS && softwareRenderer->winN[0].h.start > softwareRenderer->winN[0].h.end) {
-			softwareRenderer->winN[0].h.start = 0;
-		}
-		if (softwareRenderer->winN[0].h.end > GBA_VIDEO_HORIZONTAL_PIXELS) {
-			softwareRenderer->winN[0].h.end = GBA_VIDEO_HORIZONTAL_PIXELS;
-			if (softwareRenderer->winN[0].h.start > GBA_VIDEO_HORIZONTAL_PIXELS) {
-				softwareRenderer->winN[0].h.start = GBA_VIDEO_HORIZONTAL_PIXELS;
+		case GBA_REG_DISPCNT:
+			value &= 0xFFF7;
+			softwareRenderer->dispcnt = value;
+			GBAVideoSoftwareRendererUpdateDISPCNT(softwareRenderer);
+			break;
+		case GBA_REG_STEREOCNT: softwareRenderer->stereo = value & 1; break;
+		case GBA_REG_BG0CNT:
+			value &= 0xDFFF;
+			GBAVideoSoftwareRendererWriteBGCNT(softwareRenderer, &softwareRenderer->bg[0], value);
+			break;
+		case GBA_REG_BG1CNT:
+			value &= 0xDFFF;
+			GBAVideoSoftwareRendererWriteBGCNT(softwareRenderer, &softwareRenderer->bg[1], value);
+			break;
+		case GBA_REG_BG2CNT:
+			value &= 0xFFFF;
+			GBAVideoSoftwareRendererWriteBGCNT(softwareRenderer, &softwareRenderer->bg[2], value);
+			break;
+		case GBA_REG_BG3CNT:
+			value &= 0xFFFF;
+			GBAVideoSoftwareRendererWriteBGCNT(softwareRenderer, &softwareRenderer->bg[3], value);
+			break;
+		case GBA_REG_BG0HOFS:
+			value &= 0x01FF;
+			softwareRenderer->bg[0].x = value;
+			break;
+		case GBA_REG_BG0VOFS:
+			value &= 0x01FF;
+			softwareRenderer->bg[0].y = value;
+			break;
+		case GBA_REG_BG1HOFS:
+			value &= 0x01FF;
+			softwareRenderer->bg[1].x = value;
+			break;
+		case GBA_REG_BG1VOFS:
+			value &= 0x01FF;
+			softwareRenderer->bg[1].y = value;
+			break;
+		case GBA_REG_BG2HOFS:
+			value &= 0x01FF;
+			softwareRenderer->bg[2].x = value;
+			break;
+		case GBA_REG_BG2VOFS:
+			value &= 0x01FF;
+			softwareRenderer->bg[2].y = value;
+			break;
+		case GBA_REG_BG3HOFS:
+			value &= 0x01FF;
+			softwareRenderer->bg[3].x = value;
+			break;
+		case GBA_REG_BG3VOFS:
+			value &= 0x01FF;
+			softwareRenderer->bg[3].y = value;
+			break;
+		case GBA_REG_BG2PA: softwareRenderer->bg[2].dx = value; break;
+		case GBA_REG_BG2PB: softwareRenderer->bg[2].dmx = value; break;
+		case GBA_REG_BG2PC: softwareRenderer->bg[2].dy = value; break;
+		case GBA_REG_BG2PD: softwareRenderer->bg[2].dmy = value; break;
+		case GBA_REG_BG2X_LO:
+			GBAVideoSoftwareRendererWriteBGX_LO(&softwareRenderer->bg[2], value);
+			if (softwareRenderer->bg[2].sx != softwareRenderer->cache[softwareRenderer->nextY].scale[0][0]) {
+				DIRTY_SCANLINE(softwareRenderer, softwareRenderer->nextY);
 			}
-		}
-		break;
-	case GBA_REG_WIN1H:
-		softwareRenderer->winN[1].h.end = value;
-		softwareRenderer->winN[1].h.start = value >> 8;
-		if (softwareRenderer->winN[1].h.start > GBA_VIDEO_HORIZONTAL_PIXELS && softwareRenderer->winN[1].h.start > softwareRenderer->winN[1].h.end) {
-			softwareRenderer->winN[1].h.start = 0;
-		}
-		if (softwareRenderer->winN[1].h.end > GBA_VIDEO_HORIZONTAL_PIXELS) {
-			softwareRenderer->winN[1].h.end = GBA_VIDEO_HORIZONTAL_PIXELS;
-			if (softwareRenderer->winN[1].h.start > GBA_VIDEO_HORIZONTAL_PIXELS) {
-				softwareRenderer->winN[1].h.start = GBA_VIDEO_HORIZONTAL_PIXELS;
+			break;
+		case GBA_REG_BG2X_HI:
+			GBAVideoSoftwareRendererWriteBGX_HI(&softwareRenderer->bg[2], value);
+			if (softwareRenderer->bg[2].sx != softwareRenderer->cache[softwareRenderer->nextY].scale[0][0]) {
+				DIRTY_SCANLINE(softwareRenderer, softwareRenderer->nextY);
 			}
-		}
-		break;
-	case GBA_REG_WIN0V:
-		softwareRenderer->winN[0].v.end = value;
-		softwareRenderer->winN[0].v.start = value >> 8;
-		break;
-	case GBA_REG_WIN1V:
-		softwareRenderer->winN[1].v.end = value;
-		softwareRenderer->winN[1].v.start = value >> 8;
-		break;
-	case GBA_REG_WININ:
-		value &= 0x3F3F;
-		softwareRenderer->winN[0].control.packed = value;
-		softwareRenderer->winN[1].control.packed = value >> 8;
-		break;
-	case GBA_REG_WINOUT:
-		value &= 0x3F3F;
-		softwareRenderer->winout.packed = value;
-		softwareRenderer->objwin.packed = value >> 8;
-		break;
-	case GBA_REG_MOSAIC:
-		softwareRenderer->mosaic = value;
-		break;
-	default:
-		mLOG(GBA_VIDEO, GAME_ERROR, "Invalid video register: 0x%03X", address);
+			break;
+		case GBA_REG_BG2Y_LO:
+			GBAVideoSoftwareRendererWriteBGY_LO(&softwareRenderer->bg[2], value);
+			if (softwareRenderer->bg[2].sy != softwareRenderer->cache[softwareRenderer->nextY].scale[0][1]) {
+				DIRTY_SCANLINE(softwareRenderer, softwareRenderer->nextY);
+			}
+			break;
+		case GBA_REG_BG2Y_HI:
+			GBAVideoSoftwareRendererWriteBGY_HI(&softwareRenderer->bg[2], value);
+			if (softwareRenderer->bg[2].sy != softwareRenderer->cache[softwareRenderer->nextY].scale[0][1]) {
+				DIRTY_SCANLINE(softwareRenderer, softwareRenderer->nextY);
+			}
+			break;
+		case GBA_REG_BG3PA: softwareRenderer->bg[3].dx = value; break;
+		case GBA_REG_BG3PB: softwareRenderer->bg[3].dmx = value; break;
+		case GBA_REG_BG3PC: softwareRenderer->bg[3].dy = value; break;
+		case GBA_REG_BG3PD: softwareRenderer->bg[3].dmy = value; break;
+		case GBA_REG_BG3X_LO:
+			GBAVideoSoftwareRendererWriteBGX_LO(&softwareRenderer->bg[3], value);
+			if (softwareRenderer->bg[3].sx != softwareRenderer->cache[softwareRenderer->nextY].scale[1][0]) {
+				DIRTY_SCANLINE(softwareRenderer, softwareRenderer->nextY);
+			}
+			break;
+		case GBA_REG_BG3X_HI:
+			GBAVideoSoftwareRendererWriteBGX_HI(&softwareRenderer->bg[3], value);
+			if (softwareRenderer->bg[3].sx != softwareRenderer->cache[softwareRenderer->nextY].scale[1][0]) {
+				DIRTY_SCANLINE(softwareRenderer, softwareRenderer->nextY);
+			}
+			break;
+		case GBA_REG_BG3Y_LO:
+			GBAVideoSoftwareRendererWriteBGY_LO(&softwareRenderer->bg[3], value);
+			if (softwareRenderer->bg[3].sy != softwareRenderer->cache[softwareRenderer->nextY].scale[1][1]) {
+				DIRTY_SCANLINE(softwareRenderer, softwareRenderer->nextY);
+			}
+			break;
+		case GBA_REG_BG3Y_HI:
+			GBAVideoSoftwareRendererWriteBGY_HI(&softwareRenderer->bg[3], value);
+			if (softwareRenderer->bg[3].sy != softwareRenderer->cache[softwareRenderer->nextY].scale[1][1]) {
+				DIRTY_SCANLINE(softwareRenderer, softwareRenderer->nextY);
+			}
+			break;
+		case GBA_REG_BLDCNT:
+			GBAVideoSoftwareRendererWriteBLDCNT(softwareRenderer, value);
+			value &= 0x3FFF;
+			break;
+		case GBA_REG_BLDALPHA:
+			softwareRenderer->blda = value & 0x1F;
+			if (softwareRenderer->blda > 0x10) {
+				softwareRenderer->blda = 0x10;
+			}
+			softwareRenderer->bldb = (value >> 8) & 0x1F;
+			if (softwareRenderer->bldb > 0x10) {
+				softwareRenderer->bldb = 0x10;
+			}
+			value &= 0x1F1F;
+			break;
+		case GBA_REG_BLDY:
+			value &= 0x1F;
+			if (value > 0x10) {
+				value = 0x10;
+			}
+			if (softwareRenderer->bldy != value) {
+				softwareRenderer->bldy = value;
+				softwareRenderer->blendDirty = true;
+			}
+			break;
+		case GBA_REG_WIN0H:
+			softwareRenderer->winN[0].h.end = value;
+			softwareRenderer->winN[0].h.start = value >> 8;
+			if (softwareRenderer->winN[0].h.start > GBA_VIDEO_HORIZONTAL_PIXELS &&
+			    softwareRenderer->winN[0].h.start > softwareRenderer->winN[0].h.end) {
+				softwareRenderer->winN[0].h.start = 0;
+			}
+			if (softwareRenderer->winN[0].h.end > GBA_VIDEO_HORIZONTAL_PIXELS) {
+				softwareRenderer->winN[0].h.end = GBA_VIDEO_HORIZONTAL_PIXELS;
+				if (softwareRenderer->winN[0].h.start > GBA_VIDEO_HORIZONTAL_PIXELS) {
+					softwareRenderer->winN[0].h.start = GBA_VIDEO_HORIZONTAL_PIXELS;
+				}
+			}
+			break;
+		case GBA_REG_WIN1H:
+			softwareRenderer->winN[1].h.end = value;
+			softwareRenderer->winN[1].h.start = value >> 8;
+			if (softwareRenderer->winN[1].h.start > GBA_VIDEO_HORIZONTAL_PIXELS &&
+			    softwareRenderer->winN[1].h.start > softwareRenderer->winN[1].h.end) {
+				softwareRenderer->winN[1].h.start = 0;
+			}
+			if (softwareRenderer->winN[1].h.end > GBA_VIDEO_HORIZONTAL_PIXELS) {
+				softwareRenderer->winN[1].h.end = GBA_VIDEO_HORIZONTAL_PIXELS;
+				if (softwareRenderer->winN[1].h.start > GBA_VIDEO_HORIZONTAL_PIXELS) {
+					softwareRenderer->winN[1].h.start = GBA_VIDEO_HORIZONTAL_PIXELS;
+				}
+			}
+			break;
+		case GBA_REG_WIN0V:
+			softwareRenderer->winN[0].v.end = value;
+			softwareRenderer->winN[0].v.start = value >> 8;
+			break;
+		case GBA_REG_WIN1V:
+			softwareRenderer->winN[1].v.end = value;
+			softwareRenderer->winN[1].v.start = value >> 8;
+			break;
+		case GBA_REG_WININ:
+			value &= 0x3F3F;
+			softwareRenderer->winN[0].control.packed = value;
+			softwareRenderer->winN[1].control.packed = value >> 8;
+			break;
+		case GBA_REG_WINOUT:
+			value &= 0x3F3F;
+			softwareRenderer->winout.packed = value;
+			softwareRenderer->objwin.packed = value >> 8;
+			break;
+		case GBA_REG_MOSAIC: softwareRenderer->mosaic = value; break;
+		default: mLOG(GBA_VIDEO, GAME_ERROR, "Invalid video register: 0x%03X", address);
 	}
 	softwareRenderer->nextIo[address >> 1] = value;
 	if (softwareRenderer->cache[softwareRenderer->nextY].io[address >> 1] != value) {
@@ -423,7 +407,7 @@ static uint16_t GBAVideoSoftwareRendererWriteVideoRegister(struct GBAVideoRender
 }
 
 static void GBAVideoSoftwareRendererWriteVRAM(struct GBAVideoRenderer* renderer, uint32_t address) {
-	struct GBAVideoSoftwareRenderer* softwareRenderer = (struct GBAVideoSoftwareRenderer*) renderer;
+	struct GBAVideoSoftwareRenderer* softwareRenderer = (struct GBAVideoSoftwareRenderer*)renderer;
 	if (renderer->cache) {
 		mCacheSetWriteVRAM(renderer->cache, address);
 	}
@@ -435,14 +419,14 @@ static void GBAVideoSoftwareRendererWriteVRAM(struct GBAVideoRenderer* renderer,
 }
 
 static void GBAVideoSoftwareRendererWriteOAM(struct GBAVideoRenderer* renderer, uint32_t oam) {
-	struct GBAVideoSoftwareRenderer* softwareRenderer = (struct GBAVideoSoftwareRenderer*) renderer;
+	struct GBAVideoSoftwareRenderer* softwareRenderer = (struct GBAVideoSoftwareRenderer*)renderer;
 	UNUSED(oam);
 	softwareRenderer->oamDirty = 1;
 	memset(softwareRenderer->scanlineDirty, 0xFFFFFFFF, sizeof(softwareRenderer->scanlineDirty));
 }
 
 static void GBAVideoSoftwareRendererWritePalette(struct GBAVideoRenderer* renderer, uint32_t address, uint16_t value) {
-	struct GBAVideoSoftwareRenderer* softwareRenderer = (struct GBAVideoSoftwareRenderer*) renderer;
+	struct GBAVideoSoftwareRenderer* softwareRenderer = (struct GBAVideoSoftwareRenderer*)renderer;
 	mColor color = mColorFrom555(value);
 	softwareRenderer->normalPalette[address >> 1] = color;
 	if (softwareRenderer->blendEffect == BLEND_BRIGHTEN) {
@@ -452,8 +436,12 @@ static void GBAVideoSoftwareRendererWritePalette(struct GBAVideoRenderer* render
 	}
 	int highlightAmount = renderer->highlightAmount >> 4;
 	if (highlightAmount) {
-		softwareRenderer->highlightPalette[address >> 1] = mColorMix5Bit(0x10 - highlightAmount, softwareRenderer->normalPalette[address >> 1], highlightAmount, renderer->highlightColor);
-		softwareRenderer->highlightVariantPalette[address >> 1] = mColorMix5Bit(0x10 - highlightAmount, softwareRenderer->variantPalette[address >> 1], highlightAmount, renderer->highlightColor);
+		softwareRenderer->highlightPalette[address >> 1] =
+			mColorMix5Bit(0x10 - highlightAmount, softwareRenderer->normalPalette[address >> 1], highlightAmount,
+			              renderer->highlightColor);
+		softwareRenderer->highlightVariantPalette[address >> 1] =
+			mColorMix5Bit(0x10 - highlightAmount, softwareRenderer->variantPalette[address >> 1], highlightAmount,
+			              renderer->highlightColor);
 	} else {
 		softwareRenderer->highlightPalette[address >> 1] = softwareRenderer->normalPalette[address >> 1];
 		softwareRenderer->highlightVariantPalette[address >> 1] = softwareRenderer->variantPalette[address >> 1];
@@ -466,7 +454,7 @@ static void GBAVideoSoftwareRendererWritePalette(struct GBAVideoRenderer* render
 
 static void _breakWindow(struct GBAVideoSoftwareRenderer* softwareRenderer, struct WindowN* win) {
 	if (win->h.end > GBA_VIDEO_HORIZONTAL_PIXELS || win->h.end < win->h.start) {
-		struct WindowN splits[2] = { *win, *win };
+		struct WindowN splits[2] = {*win, *win};
 		splits[0].h.start = 0;
 		splits[1].h.end = GBA_VIDEO_HORIZONTAL_PIXELS;
 		_breakWindowInner(softwareRenderer, &splits[0]);
@@ -498,7 +486,9 @@ static void _breakWindowInner(struct GBAVideoSoftwareRenderer* softwareRenderer,
 				softwareRenderer->windows[activeWindow].endX = win->h.end;
 				if (win->h.end >= oldWindow.endX) {
 					// Trim off extra windows we've overwritten
-					for (++activeWindow; softwareRenderer->nWindows > activeWindow + 1 && win->h.end >= softwareRenderer->windows[activeWindow].endX; ++activeWindow) {
+					for (++activeWindow; softwareRenderer->nWindows > activeWindow + 1 &&
+					                     win->h.end >= softwareRenderer->windows[activeWindow].endX;
+					     ++activeWindow) {
 						if (VIDEO_CHECKS && activeWindow >= MAX_WINDOW) {
 							mLOG(GBA_VIDEO, FATAL, "Out of bounds window write will occur");
 							return;
@@ -531,56 +521,56 @@ static void GBAVideoSoftwareRendererPrepareWindow(struct GBAVideoSoftwareRendere
 	int objwinSlowPath = GBARegisterDISPCNTIsObjwinEnable(renderer->dispcnt);
 	if (objwinSlowPath) {
 		renderer->bg[0].objwinForceEnable = GBAWindowControlIsBg0Enable(renderer->objwin.packed) &&
-		    GBAWindowControlIsBg0Enable(renderer->currentWindow.packed);
+		                                    GBAWindowControlIsBg0Enable(renderer->currentWindow.packed);
 		renderer->bg[0].objwinOnly = !GBAWindowControlIsBg0Enable(renderer->objwin.packed);
 		renderer->bg[1].objwinForceEnable = GBAWindowControlIsBg1Enable(renderer->objwin.packed) &&
-		    GBAWindowControlIsBg1Enable(renderer->currentWindow.packed);
+		                                    GBAWindowControlIsBg1Enable(renderer->currentWindow.packed);
 		renderer->bg[1].objwinOnly = !GBAWindowControlIsBg1Enable(renderer->objwin.packed);
 		renderer->bg[2].objwinForceEnable = GBAWindowControlIsBg2Enable(renderer->objwin.packed) &&
-		    GBAWindowControlIsBg2Enable(renderer->currentWindow.packed);
+		                                    GBAWindowControlIsBg2Enable(renderer->currentWindow.packed);
 		renderer->bg[2].objwinOnly = !GBAWindowControlIsBg2Enable(renderer->objwin.packed);
 		renderer->bg[3].objwinForceEnable = GBAWindowControlIsBg3Enable(renderer->objwin.packed) &&
-		    GBAWindowControlIsBg3Enable(renderer->currentWindow.packed);
+		                                    GBAWindowControlIsBg3Enable(renderer->currentWindow.packed);
 		renderer->bg[3].objwinOnly = !GBAWindowControlIsBg3Enable(renderer->objwin.packed);
 	}
 
 	switch (GBARegisterDISPCNTGetMode(renderer->dispcnt)) {
-	case 0:
-		if (renderer->bg[0].enabled == ENABLED_MAX) {
-			_updateFlags(renderer, &renderer->bg[0]);
-		}
-		if (renderer->bg[1].enabled == ENABLED_MAX) {
-			_updateFlags(renderer, &renderer->bg[1]);
-		}
-		// Fall through
-	case 2:
-		if (renderer->bg[3].enabled == ENABLED_MAX) {
-			_updateFlags(renderer, &renderer->bg[3]);
-		}
-		// Fall through
-	case 3:
-	case 4:
-	case 5:
-		if (renderer->bg[2].enabled == ENABLED_MAX) {
-			_updateFlags(renderer, &renderer->bg[2]);
-		}
-		break;
-	case 1:
-		if (renderer->bg[0].enabled == ENABLED_MAX) {
-			_updateFlags(renderer, &renderer->bg[0]);
-		}
-		if (renderer->bg[1].enabled == ENABLED_MAX) {
-			_updateFlags(renderer, &renderer->bg[1]);
-		}
-		if (renderer->bg[2].enabled == ENABLED_MAX) {
-			_updateFlags(renderer, &renderer->bg[2]);
-		}
-		break;
+		case 0:
+			if (renderer->bg[0].enabled == ENABLED_MAX) {
+				_updateFlags(renderer, &renderer->bg[0]);
+			}
+			if (renderer->bg[1].enabled == ENABLED_MAX) {
+				_updateFlags(renderer, &renderer->bg[1]);
+			}
+			// Fall through
+		case 2:
+			if (renderer->bg[3].enabled == ENABLED_MAX) {
+				_updateFlags(renderer, &renderer->bg[3]);
+			}
+			// Fall through
+		case 3:
+		case 4:
+		case 5:
+			if (renderer->bg[2].enabled == ENABLED_MAX) {
+				_updateFlags(renderer, &renderer->bg[2]);
+			}
+			break;
+		case 1:
+			if (renderer->bg[0].enabled == ENABLED_MAX) {
+				_updateFlags(renderer, &renderer->bg[0]);
+			}
+			if (renderer->bg[1].enabled == ENABLED_MAX) {
+				_updateFlags(renderer, &renderer->bg[1]);
+			}
+			if (renderer->bg[2].enabled == ENABLED_MAX) {
+				_updateFlags(renderer, &renderer->bg[2]);
+			}
+			break;
 	}
 }
 
 MGBA_HOT static void GBAVideoSoftwareRendererDrawScanline(struct GBAVideoRenderer* renderer, int y) {
-	struct GBAVideoSoftwareRenderer* softwareRenderer = (struct GBAVideoSoftwareRenderer*) renderer;
+	struct GBAVideoSoftwareRenderer* softwareRenderer = (struct GBAVideoSoftwareRenderer*)renderer;
 
 	if (y == GBA_VIDEO_VERTICAL_PIXELS - 1) {
 		softwareRenderer->nextY = 0;
@@ -643,7 +633,8 @@ MGBA_HOT static void GBAVideoSoftwareRendererDrawScanline(struct GBAVideoRendere
 	}
 
 	GBAVideoSoftwareRendererPreprocessBuffer(softwareRenderer);
-	softwareRenderer->spriteCyclesRemaining = GBARegisterDISPCNTIsHblankIntervalFree(softwareRenderer->dispcnt) ? OBJ_HBLANK_FREE_LENGTH : OBJ_LENGTH;
+	softwareRenderer->spriteCyclesRemaining =
+		GBARegisterDISPCNTIsHblankIntervalFree(softwareRenderer->dispcnt) ? OBJ_HBLANK_FREE_LENGTH : OBJ_LENGTH;
 	int spriteLayers = GBAVideoSoftwareRendererPreprocessSpriteLayer(softwareRenderer, y);
 
 	int w;
@@ -666,32 +657,32 @@ MGBA_HOT static void GBAVideoSoftwareRendererDrawScanline(struct GBAVideoRendere
 			}
 			if (TEST_LAYER_ENABLED(2)) {
 				switch (GBARegisterDISPCNTGetMode(softwareRenderer->dispcnt)) {
-				case 0:
-					GBAVideoSoftwareRendererDrawBackgroundMode0(softwareRenderer, &softwareRenderer->bg[2], y);
-					break;
-				case 1:
-				case 2:
-					GBAVideoSoftwareRendererDrawBackgroundMode2(softwareRenderer, &softwareRenderer->bg[2], y);
-					break;
-				case 3:
-					GBAVideoSoftwareRendererDrawBackgroundMode3(softwareRenderer, &softwareRenderer->bg[2], y);
-					break;
-				case 4:
-					GBAVideoSoftwareRendererDrawBackgroundMode4(softwareRenderer, &softwareRenderer->bg[2], y);
-					break;
-				case 5:
-					GBAVideoSoftwareRendererDrawBackgroundMode5(softwareRenderer, &softwareRenderer->bg[2], y);
-					break;
+					case 0:
+						GBAVideoSoftwareRendererDrawBackgroundMode0(softwareRenderer, &softwareRenderer->bg[2], y);
+						break;
+					case 1:
+					case 2:
+						GBAVideoSoftwareRendererDrawBackgroundMode2(softwareRenderer, &softwareRenderer->bg[2], y);
+						break;
+					case 3:
+						GBAVideoSoftwareRendererDrawBackgroundMode3(softwareRenderer, &softwareRenderer->bg[2], y);
+						break;
+					case 4:
+						GBAVideoSoftwareRendererDrawBackgroundMode4(softwareRenderer, &softwareRenderer->bg[2], y);
+						break;
+					case 5:
+						GBAVideoSoftwareRendererDrawBackgroundMode5(softwareRenderer, &softwareRenderer->bg[2], y);
+						break;
 				}
 			}
 			if (TEST_LAYER_ENABLED(3)) {
 				switch (GBARegisterDISPCNTGetMode(softwareRenderer->dispcnt)) {
-				case 0:
-					GBAVideoSoftwareRendererDrawBackgroundMode0(softwareRenderer, &softwareRenderer->bg[3], y);
-					break;
-				case 2:
-					GBAVideoSoftwareRendererDrawBackgroundMode2(softwareRenderer, &softwareRenderer->bg[3], y);
-					break;
+					case 0:
+						GBAVideoSoftwareRendererDrawBackgroundMode0(softwareRenderer, &softwareRenderer->bg[3], y);
+						break;
+					case 2:
+						GBAVideoSoftwareRendererDrawBackgroundMode2(softwareRenderer, &softwareRenderer->bg[3], y);
+						break;
 				}
 			}
 		}
@@ -738,7 +729,6 @@ MGBA_HOT static void GBAVideoSoftwareRendererDrawScanline(struct GBAVideoRendere
 			row[x + 2] |= softwareRenderer->row[x + 3] & M_COLOR_GREEN;
 			row[x + 3] = softwareRenderer->row[x + 3] & (M_COLOR_RED | M_COLOR_BLUE);
 			row[x + 3] |= softwareRenderer->row[x + 2] & M_COLOR_GREEN;
-
 		}
 	} else {
 #ifdef COLOR_16_BIT
@@ -756,11 +746,12 @@ MGBA_HOT static void GBAVideoSoftwareRendererDrawScanline(struct GBAVideoRendere
 }
 
 MGBA_HOT static void GBAVideoSoftwareRendererFinishFrame(struct GBAVideoRenderer* renderer) {
-	struct GBAVideoSoftwareRenderer* softwareRenderer = (struct GBAVideoSoftwareRenderer*) renderer;
+	struct GBAVideoSoftwareRenderer* softwareRenderer = (struct GBAVideoSoftwareRenderer*)renderer;
 
 	softwareRenderer->nextY = 0;
 	if (softwareRenderer->temporaryBuffer) {
-		mappedMemoryFree(softwareRenderer->temporaryBuffer, GBA_VIDEO_HORIZONTAL_PIXELS * GBA_VIDEO_VERTICAL_PIXELS * 4);
+		mappedMemoryFree(softwareRenderer->temporaryBuffer,
+		                 GBA_VIDEO_HORIZONTAL_PIXELS * GBA_VIDEO_VERTICAL_PIXELS * 4);
 		softwareRenderer->temporaryBuffer = 0;
 	}
 	softwareRenderer->bg[2].sx = softwareRenderer->bg[2].refx;
@@ -788,8 +779,7 @@ MGBA_HOT static void GBAVideoSoftwareRendererFinishFrame(struct GBAVideoRenderer
 			win->on = false;
 		}
 
-		if (win->v.start >= GBA_VIDEO_VERTICAL_PIXELS &&
-		    win->v.start < VIDEO_VERTICAL_TOTAL_PIXELS &&
+		if (win->v.start >= GBA_VIDEO_VERTICAL_PIXELS && win->v.start < VIDEO_VERTICAL_TOTAL_PIXELS &&
 		    win->v.start > win->v.end) {
 			win->on = true;
 		}
@@ -797,18 +787,19 @@ MGBA_HOT static void GBAVideoSoftwareRendererFinishFrame(struct GBAVideoRenderer
 }
 
 static void GBAVideoSoftwareRendererGetPixels(struct GBAVideoRenderer* renderer, size_t* stride, const void** pixels) {
-	struct GBAVideoSoftwareRenderer* softwareRenderer = (struct GBAVideoSoftwareRenderer*) renderer;
+	struct GBAVideoSoftwareRenderer* softwareRenderer = (struct GBAVideoSoftwareRenderer*)renderer;
 	*stride = softwareRenderer->outputBufferStride;
 	*pixels = softwareRenderer->outputBuffer;
 }
 
 static void GBAVideoSoftwareRendererPutPixels(struct GBAVideoRenderer* renderer, size_t stride, const void* pixels) {
-	struct GBAVideoSoftwareRenderer* softwareRenderer = (struct GBAVideoSoftwareRenderer*) renderer;
+	struct GBAVideoSoftwareRenderer* softwareRenderer = (struct GBAVideoSoftwareRenderer*)renderer;
 
 	const mColor* colorPixels = pixels;
 	unsigned i;
 	for (i = 0; i < GBA_VIDEO_VERTICAL_PIXELS; ++i) {
-		memmove(&softwareRenderer->outputBuffer[softwareRenderer->outputBufferStride * i], &colorPixels[stride * i], GBA_VIDEO_HORIZONTAL_PIXELS * BYTES_PER_PIXEL);
+		memmove(&softwareRenderer->outputBuffer[softwareRenderer->outputBufferStride * i], &colorPixels[stride * i],
+		        GBA_VIDEO_HORIZONTAL_PIXELS * BYTES_PER_PIXEL);
 	}
 }
 
@@ -841,7 +832,8 @@ static void GBAVideoSoftwareRendererUpdateDISPCNT(struct GBAVideoSoftwareRendere
 	_enableBg(renderer, 3, GBARegisterDISPCNTGetBg3Enable(renderer->dispcnt));
 }
 
-static void GBAVideoSoftwareRendererWriteBGCNT(struct GBAVideoSoftwareRenderer* renderer, struct GBAVideoSoftwareBackground* bg, uint16_t value) {
+static void GBAVideoSoftwareRendererWriteBGCNT(struct GBAVideoSoftwareRenderer* renderer,
+                                               struct GBAVideoSoftwareBackground* bg, uint16_t value) {
 	UNUSED(renderer);
 	bg->priority = GBARegisterBGCNTGetPriority(value);
 	bg->charBase = GBARegisterBGCNTGetCharBase(value) << 14;
@@ -926,12 +918,16 @@ void GBAVideoSoftwareRendererPreprocessBuffer(struct GBAVideoSoftwareRenderer* s
 
 	softwareRenderer->windows[0].endX = GBA_VIDEO_HORIZONTAL_PIXELS;
 	softwareRenderer->nWindows = 1;
-	if (GBARegisterDISPCNTIsWin0Enable(softwareRenderer->dispcnt) || GBARegisterDISPCNTIsWin1Enable(softwareRenderer->dispcnt) || GBARegisterDISPCNTIsObjwinEnable(softwareRenderer->dispcnt)) {
+	if (GBARegisterDISPCNTIsWin0Enable(softwareRenderer->dispcnt) ||
+	    GBARegisterDISPCNTIsWin1Enable(softwareRenderer->dispcnt) ||
+	    GBARegisterDISPCNTIsObjwinEnable(softwareRenderer->dispcnt)) {
 		softwareRenderer->windows[0].control = softwareRenderer->winout;
-		if (GBARegisterDISPCNTIsWin1Enable(softwareRenderer->dispcnt) && !softwareRenderer->d.disableWIN[1] && softwareRenderer->winN[1].on) {
+		if (GBARegisterDISPCNTIsWin1Enable(softwareRenderer->dispcnt) && !softwareRenderer->d.disableWIN[1] &&
+		    softwareRenderer->winN[1].on) {
 			_breakWindow(softwareRenderer, &softwareRenderer->winN[1]);
 		}
-		if (GBARegisterDISPCNTIsWin0Enable(softwareRenderer->dispcnt) && !softwareRenderer->d.disableWIN[0] && softwareRenderer->winN[0].on) {
+		if (GBARegisterDISPCNTIsWin0Enable(softwareRenderer->dispcnt) && !softwareRenderer->d.disableWIN[0] &&
+		    softwareRenderer->winN[0].on) {
 			_breakWindow(softwareRenderer, &softwareRenderer->winN[0]);
 		}
 	} else {
@@ -958,7 +954,9 @@ void GBAVideoSoftwareRendererPreprocessBuffer(struct GBAVideoSoftwareRenderer* s
 	for (w = 0; w < softwareRenderer->nWindows; ++w) {
 		// TOOD: handle objwin on backdrop
 		uint32_t backdrop = FLAG_UNWRITTEN | FLAG_PRIORITY | FLAG_IS_BACKGROUND;
-		if (!softwareRenderer->target1Bd || softwareRenderer->blendEffect == BLEND_NONE || softwareRenderer->blendEffect == BLEND_ALPHA || !GBAWindowControlIsBlendEnable(softwareRenderer->windows[w].control.packed)) {
+		if (!softwareRenderer->target1Bd || softwareRenderer->blendEffect == BLEND_NONE ||
+		    softwareRenderer->blendEffect == BLEND_ALPHA ||
+		    !GBAWindowControlIsBlendEnable(softwareRenderer->windows[w].control.packed)) {
 			backdrop |= softwareRenderer->normalPalette[0];
 		} else {
 			backdrop |= softwareRenderer->variantPalette[0];
@@ -986,11 +984,15 @@ void GBAVideoSoftwareRendererPreprocessBuffer(struct GBAVideoSoftwareRenderer* s
 
 void GBAVideoSoftwareRendererPostprocessBuffer(struct GBAVideoSoftwareRenderer* softwareRenderer) {
 	int x, w;
-	if ((softwareRenderer->forceTarget1 || softwareRenderer->bg[0].target1 || softwareRenderer->bg[1].target1 || softwareRenderer->bg[2].target1 || softwareRenderer->bg[3].target1) && softwareRenderer->target2Bd) {
+	if ((softwareRenderer->forceTarget1 || softwareRenderer->bg[0].target1 || softwareRenderer->bg[1].target1 ||
+	     softwareRenderer->bg[2].target1 || softwareRenderer->bg[3].target1) &&
+	    softwareRenderer->target2Bd) {
 		x = 0;
 		for (w = 0; w < softwareRenderer->nWindows; ++w) {
 			uint32_t backdrop = 0;
-			if (!softwareRenderer->target1Bd || softwareRenderer->blendEffect == BLEND_NONE || softwareRenderer->blendEffect == BLEND_ALPHA || !GBAWindowControlIsBlendEnable(softwareRenderer->windows[w].control.packed)) {
+			if (!softwareRenderer->target1Bd || softwareRenderer->blendEffect == BLEND_NONE ||
+			    softwareRenderer->blendEffect == BLEND_ALPHA ||
+			    !GBAWindowControlIsBlendEnable(softwareRenderer->windows[w].control.packed)) {
 				backdrop |= softwareRenderer->normalPalette[0];
 			} else {
 				backdrop |= softwareRenderer->variantPalette[0];
@@ -999,12 +1001,14 @@ void GBAVideoSoftwareRendererPostprocessBuffer(struct GBAVideoSoftwareRenderer* 
 			for (; x < end; ++x) {
 				uint32_t color = softwareRenderer->row[x];
 				if (color & FLAG_TARGET_1) {
-					softwareRenderer->row[x] = mColorMix5Bit(softwareRenderer->bldb, backdrop, softwareRenderer->blda, color);
+					softwareRenderer->row[x] =
+						mColorMix5Bit(softwareRenderer->bldb, backdrop, softwareRenderer->blda, color);
 				}
 			}
 		}
 	}
-	if (softwareRenderer->forceTarget1 && (softwareRenderer->blendEffect == BLEND_DARKEN || softwareRenderer->blendEffect == BLEND_BRIGHTEN)) {
+	if (softwareRenderer->forceTarget1 &&
+	    (softwareRenderer->blendEffect == BLEND_DARKEN || softwareRenderer->blendEffect == BLEND_BRIGHTEN)) {
 		x = 0;
 		for (w = 0; w < softwareRenderer->nWindows; ++w) {
 			int end = softwareRenderer->windows[w].endX;
@@ -1078,7 +1082,8 @@ int GBAVideoSoftwareRendererPreprocessSpriteLayer(struct GBAVideoSoftwareRendere
 				renderer->start = renderer->end;
 				renderer->end = renderer->windows[w].endX;
 				// TODO: partial sprite drawing
-				if (!GBAWindowControlIsObjEnable(renderer->currentWindow.packed) && !GBARegisterDISPCNTIsObjwinEnable(renderer->dispcnt)) {
+				if (!GBAWindowControlIsObjEnable(renderer->currentWindow.packed) &&
+				    !GBARegisterDISPCNTIsObjwinEnable(renderer->dispcnt)) {
 					continue;
 				}
 
@@ -1110,14 +1115,17 @@ static void _updatePalettes(struct GBAVideoSoftwareRenderer* renderer) {
 
 	if (highlightAmount) {
 		for (i = 0; i < 512; ++i) {
-			renderer->highlightPalette[i] = mColorMix5Bit(0x10 - highlightAmount, renderer->normalPalette[i], highlightAmount, renderer->d.highlightColor);
-			renderer->highlightVariantPalette[i] = mColorMix5Bit(0x10 - highlightAmount, renderer->variantPalette[i], highlightAmount, renderer->d.highlightColor);
+			renderer->highlightPalette[i] = mColorMix5Bit(0x10 - highlightAmount, renderer->normalPalette[i],
+			                                              highlightAmount, renderer->d.highlightColor);
+			renderer->highlightVariantPalette[i] = mColorMix5Bit(0x10 - highlightAmount, renderer->variantPalette[i],
+			                                                     highlightAmount, renderer->d.highlightColor);
 		}
 	}
 }
 
 void _updateFlags(struct GBAVideoSoftwareRenderer* renderer, struct GBAVideoSoftwareBackground* background) {
-	uint32_t flags = (background->priority << OFFSET_PRIORITY) | (background->index << OFFSET_INDEX) | FLAG_IS_BACKGROUND;
+	uint32_t flags =
+		(background->priority << OFFSET_PRIORITY) | (background->index << OFFSET_INDEX) | FLAG_IS_BACKGROUND;
 	if (background->target2) {
 		flags |= FLAG_TARGET_2;
 	}
@@ -1137,5 +1145,6 @@ void _updateFlags(struct GBAVideoSoftwareRenderer* renderer, struct GBAVideoSoft
 	}
 	background->flags = flags;
 	background->objwinFlags = objwinFlags;
-	background->variant = background->target1 && GBAWindowControlIsBlendEnable(renderer->currentWindow.packed) && (renderer->blendEffect == BLEND_BRIGHTEN || renderer->blendEffect == BLEND_DARKEN);
+	background->variant = background->target1 && GBAWindowControlIsBlendEnable(renderer->currentWindow.packed) &&
+	                      (renderer->blendEffect == BLEND_BRIGHTEN || renderer->blendEffect == BLEND_DARKEN);
 }

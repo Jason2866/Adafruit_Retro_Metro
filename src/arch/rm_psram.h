@@ -34,21 +34,21 @@
 #include <esp_rom_sys.h>
 #endif
 
-static inline void *rm_psram_calloc(size_t size, const char *name) {
-  void *p = NULL;
+static inline void* rm_psram_calloc(size_t size, const char* name) {
+	void* p = NULL;
 #if defined(ESP_PLATFORM)
-  p = heap_caps_calloc(1, size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+	p = heap_caps_calloc(1, size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
 #endif
-  if (!p) p = calloc(1, size);
-  if (!p) {
+	if (!p) p = calloc(1, size);
+	if (!p) {
 #if defined(ESP_PLATFORM)
-    esp_rom_printf("rm_psram: no memory for %s (%u bytes)\n", name, (unsigned)size);  // before stdio exists
+		esp_rom_printf("rm_psram: no memory for %s (%u bytes)\n", name, (unsigned)size);  // before stdio exists
 #else
-    printf("rm_psram: no memory for %s (%u bytes)\n", name, (unsigned)size);
+		printf("rm_psram: no memory for %s (%u bytes)\n", name, (unsigned)size);
 #endif
-    abort();
-  }
-  return p;
+		abort();
+	}
+	return p;
 }
 
 // `count` elements of `type inner` ("inner" is the trailing dimensions,
@@ -56,11 +56,11 @@ static inline void *rm_psram_calloc(size_t size, const char *name) {
 // constructor function (GCC), so this works in C files too; it runs at
 // startup, before setup() and before any C++ static initializer could use
 // the array. A `static` in front applies to the pointer.
-#define RM_PSRAM_ARRAY(type, name, count, inner)                                               \
-  type(*name) inner;                                                                           \
-  __attribute__((constructor)) static void rm_psram_alloc_##name(void) {                       \
-    name = (type(*) inner)rm_psram_calloc((size_t)(count) * sizeof(type inner), #name);         \
-  }                                                                                            \
-  typedef int rm_psram_##name##_semicolon
+#define RM_PSRAM_ARRAY(type, name, count, inner)                                            \
+	type(*name) inner;                                                                      \
+	__attribute__((constructor)) static void rm_psram_alloc_##name(void) {                  \
+		name = (type(*) inner)rm_psram_calloc((size_t)(count) * sizeof(type inner), #name); \
+	}                                                                                       \
+	typedef int rm_psram_##name##_semicolon
 
 #endif  // RM_PSRAM_H

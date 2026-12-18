@@ -27,17 +27,17 @@ extern "C" {
 // Once only: a second call with the same rate returns true, another rate
 // false.
 bool hal_audio_init(uint32_t sample_rate);
-const char *hal_audio_last_error(void);
+const char* hal_audio_last_error(void);
 
 typedef struct {
-  bool running;
-  uint32_t sample_rate;   // as asked for
-  uint32_t block;         // samples per pull
-  uint32_t blocks;        // pulls written since init
-  uint32_t write_errors;  // writes that failed or timed out
-  uint32_t max_pull_us;   // longest pull (ring copy + stereo expand) so far
+	bool running;
+	uint32_t sample_rate;   // as asked for
+	uint32_t block;         // samples per pull
+	uint32_t blocks;        // pulls written since init
+	uint32_t write_errors;  // writes that failed or timed out
+	uint32_t max_pull_us;   // longest pull (ring copy + stereo expand) so far
 } hal_audio_stats_t;
-void hal_audio_get_stats(hal_audio_stats_t *out);
+void hal_audio_get_stats(hal_audio_stats_t* out);
 
 #ifdef __cplusplus
 }

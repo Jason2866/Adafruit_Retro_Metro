@@ -18,55 +18,43 @@
 #include "CartTVBoy.hxx"
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-CartridgeTVBoy::CartridgeTVBoy(const uint8_t* image, uint32_t size,
-                               const Settings& settings)
-  : CartridgeEnhanced(image, size, settings, size),
-    myBankingDisabled(false)
-{
+CartridgeTVBoy::CartridgeTVBoy(const uint8_t* image, uint32_t size, const Settings& settings)
+	: CartridgeEnhanced(image, size, settings, size), myBankingDisabled(false) {}
+
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+CartridgeTVBoy::~CartridgeTVBoy() {}
+
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+bool CartridgeTVBoy::checkSwitchBank(uint16_t address, uint8_t) {
+	if ((address & ADDR_MASK) >= 0x1800 && (address & ADDR_MASK) <= 0x187F) {
+		bank(address & (romBankCount() - 1));
+		return true;
+	}
+	return false;
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-CartridgeTVBoy::~CartridgeTVBoy()
-{
+bool CartridgeTVBoy::bank(uint16_t bank, uint16_t segment) {
+	if (myBankingDisabled) return false;
+
+	bool banked = CartridgeEnhanced::bank(bank, segment);
+
+	// The first switch to a non-zero bank locks all further switching
+	if (banked && bank != 0) myBankingDisabled = true;
+
+	return banked;
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-bool CartridgeTVBoy::checkSwitchBank(uint16_t address, uint8_t)
-{
-  if((address & ADDR_MASK) >= 0x1800 && (address & ADDR_MASK) <= 0x187F)
-  {
-    bank(address & (romBankCount() - 1));
-    return true;
-  }
-  return false;
+bool CartridgeTVBoy::save(Serializer& out) const {
+	CartridgeEnhanced::save(out);
+	out.putBool(myBankingDisabled);
+	return true;
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-bool CartridgeTVBoy::bank(uint16_t bank, uint16_t segment)
-{
-  if(myBankingDisabled) return false;
-
-  bool banked = CartridgeEnhanced::bank(bank, segment);
-
-  // The first switch to a non-zero bank locks all further switching
-  if(banked && bank != 0)
-    myBankingDisabled = true;
-
-  return banked;
-}
-
-// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-bool CartridgeTVBoy::save(Serializer& out) const
-{
-  CartridgeEnhanced::save(out);
-  out.putBool(myBankingDisabled);
-  return true;
-}
-
-// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-bool CartridgeTVBoy::load(Serializer& in)
-{
-  CartridgeEnhanced::load(in);
-  myBankingDisabled = in.getBool();
-  return true;
+bool CartridgeTVBoy::load(Serializer& in) {
+	CartridgeEnhanced::load(in);
+	myBankingDisabled = in.getBool();
+	return true;
 }

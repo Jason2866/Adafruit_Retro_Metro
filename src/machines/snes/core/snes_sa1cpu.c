@@ -24,7 +24,7 @@
 #define S9xOpcodesM1X0 S9xSA1OpcodesM1X0
 #define S9xOpcodesM0X1 S9xSA1OpcodesM0X1
 #define S9xOpcodesM0X0 S9xSA1OpcodesM0X0
-#define S9xOpcodesE1   S9xSA1OpcodesE1
+#define S9xOpcodesE1 S9xSA1OpcodesE1
 #define S9xOpcode_IRQ S9xSA1Opcode_IRQ
 #define S9xOpcode_NMI S9xSA1Opcode_NMI
 #define S9xUnpackStatus S9xSA1UnpackStatus
@@ -61,36 +61,27 @@
 #undef CPU
 #undef ICPU
 
-void S9xSA1MainLoop()
-{
-   int32_t target_cycles = CPU.Cycles * 3;
+void S9xSA1MainLoop() {
+	int32_t target_cycles = CPU.Cycles * 3;
 
-   if (SA1.Flags & IRQ_PENDING_FLAG)
-   {
-      if (SA1.IRQActive)
-      {
-         if (SA1.WaitingForInterrupt)
-         {
-            SA1.WaitingForInterrupt = false;
-            SA1.PC++;
-         }
-         if (!SA1CheckFlag(IRQ))
-            S9xSA1Opcode_IRQ();
-      }
-      else
-         SA1.Flags &= ~IRQ_PENDING_FLAG;
-   }
+	if (SA1.Flags & IRQ_PENDING_FLAG) {
+		if (SA1.IRQActive) {
+			if (SA1.WaitingForInterrupt) {
+				SA1.WaitingForInterrupt = false;
+				SA1.PC++;
+			}
+			if (!SA1CheckFlag(IRQ)) S9xSA1Opcode_IRQ();
+		} else SA1.Flags &= ~IRQ_PENDING_FLAG;
+	}
 
-   if (!SA1.Executing)
-   {
-      SA1.Cycles = target_cycles;
-      return;
-   }
+	if (!SA1.Executing) {
+		SA1.Cycles = target_cycles;
+		return;
+	}
 
-   while (SA1.Cycles < target_cycles && SA1.Executing)
-   {
-      SA1.PCAtOpcodeStart = SA1.PC;
-      SA1.Cycles += SA1.MemSpeed;
-      (*SA1.S9xOpcodes [*SA1.PC++].S9xOpcode)();
-   }
+	while (SA1.Cycles < target_cycles && SA1.Executing) {
+		SA1.PCAtOpcodeStart = SA1.PC;
+		SA1.Cycles += SA1.MemSpeed;
+		(*SA1.S9xOpcodes[*SA1.PC++].S9xOpcode)();
+	}
 }

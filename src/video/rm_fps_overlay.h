@@ -39,7 +39,7 @@ void rm_fps_shown(void);
 
 // The label for the last full second, or NULL for the first second of
 // play (and after a pause, the in-game menu, of over a second).
-const uint16_t *rm_fps_image(uint32_t now_ms, uint16_t *w, uint16_t *h);
+const uint16_t* rm_fps_image(uint32_t now_ms, uint16_t* w, uint16_t* h);
 
 #ifdef __cplusplus
 }

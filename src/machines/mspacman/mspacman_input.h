@@ -27,10 +27,8 @@ extern "C" {
 // toggles the mirror once, not once per frame the button is held). Only
 // player 1's joystick is wired (this cabinet has no second joystick;
 // `start2` still exists as its own coin-op button per MAME's IN1 bit 6).
-void mspacman_input_update(mspacman_system *system,
-                          bool coin, bool start1, bool start2,
-                          bool up, bool down, bool left, bool right,
-                          bool rotate_button, bool mirror_button);
+void mspacman_input_update(mspacman_system* system, bool coin, bool start1, bool start2, bool up, bool down, bool left,
+                           bool right, bool rotate_button, bool mirror_button);
 
 #ifdef __cplusplus
 }

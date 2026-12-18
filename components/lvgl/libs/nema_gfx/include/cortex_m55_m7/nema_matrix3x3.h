@@ -50,8 +50,7 @@ void nema_mat3x3_load_identity(nema_matrix3x3_t m);
  * \param m Source matrix
  *
  */
-void
-nema_mat3x3_copy(nema_matrix3x3_t m, nema_matrix3x3_t _m);
+void nema_mat3x3_copy(nema_matrix3x3_t m, nema_matrix3x3_t _m);
 
 /** \brief Apply translate transformation
  *
@@ -60,7 +59,7 @@ nema_mat3x3_copy(nema_matrix3x3_t m, nema_matrix3x3_t _m);
  * \param ty Y translation factor
  *
  */
-void nema_mat3x3_translate   (nema_matrix3x3_t m, float tx, float ty);
+void nema_mat3x3_translate(nema_matrix3x3_t m, float tx, float ty);
 
 /** \brief Apply scale transformation
  *
@@ -69,7 +68,7 @@ void nema_mat3x3_translate   (nema_matrix3x3_t m, float tx, float ty);
  * \param sy Y scaling factor
  *
  */
-void nema_mat3x3_scale       (nema_matrix3x3_t m, float sx, float sy);
+void nema_mat3x3_scale(nema_matrix3x3_t m, float sx, float sy);
 
 /** \brief Apply shear transformation
  *
@@ -78,7 +77,7 @@ void nema_mat3x3_scale       (nema_matrix3x3_t m, float sx, float sy);
  * \param shy Y shearing factor
  *
  */
-void nema_mat3x3_shear       (nema_matrix3x3_t m, float shx, float shy);
+void nema_mat3x3_shear(nema_matrix3x3_t m, float shx, float shy);
 
 /** \brief Apply mirror transformation
  *
@@ -87,7 +86,7 @@ void nema_mat3x3_shear       (nema_matrix3x3_t m, float shx, float shy);
  * \param my if non-zero, mirror vertically
  *
  */
-void nema_mat3x3_mirror      (nema_matrix3x3_t m, int mx, int my);
+void nema_mat3x3_mirror(nema_matrix3x3_t m, int mx, int my);
 
 /** \brief Apply rotation transformation
  *
@@ -95,7 +94,7 @@ void nema_mat3x3_mirror      (nema_matrix3x3_t m, int mx, int my);
  * \param angle_degrees Angle to rotate in degrees
  *
  */
-void nema_mat3x3_rotate      (nema_matrix3x3_t m, float angle_degrees);
+void nema_mat3x3_rotate(nema_matrix3x3_t m, float angle_degrees);
 
 /** \brief Apply rotation transformation
  *
@@ -104,8 +103,7 @@ void nema_mat3x3_rotate      (nema_matrix3x3_t m, float angle_degrees);
  * \param sina Sin of angle to rotate
  *
  */
-void
-nema_mat3x3_rotate2(nema_matrix3x3_t m, float cosa, float sina);
+void nema_mat3x3_rotate2(nema_matrix3x3_t m, float cosa, float sina);
 
 
 /** \brief Multiply two 3x3 matrices ( m = m*_m)
@@ -123,7 +121,7 @@ void nema_mat3x3_mul(nema_matrix3x3_t m, nema_matrix3x3_t _m);
  * \param y Vector y coefficient
  *
  */
-void nema_mat3x3_mul_vec(nema_matrix3x3_t m, float *x, float *y);
+void nema_mat3x3_mul_vec(nema_matrix3x3_t m, float* x, float* y);
 
 /** \brief Multiply vector with affine matrix
  *
@@ -132,7 +130,7 @@ void nema_mat3x3_mul_vec(nema_matrix3x3_t m, float *x, float *y);
  * \param y Vector y coefficient
  *
  */
-void nema_mat3x3_mul_vec_affine(nema_matrix3x3_t m, float *x, float *y);
+void nema_mat3x3_mul_vec_affine(nema_matrix3x3_t m, float* x, float* y);
 
 /** \brief Calculate adjoint
  *
@@ -158,11 +156,8 @@ void nema_mat3x3_div_scalar(nema_matrix3x3_t m, float s);
 int nema_mat3x3_invert(nema_matrix3x3_t m);
 
 /** \private */
-int nema_mat3x3_square_to_quad(float dx0, float dy0,
-                             float dx1, float dy1,
-                             float dx2, float dy2,
-                             float dx3, float dy3,
-                             nema_matrix3x3_t m);
+int nema_mat3x3_square_to_quad(float dx0, float dy0, float dx1, float dy1, float dx2, float dy2, float dx3, float dy3,
+                               nema_matrix3x3_t m);
 
 /** \brief Map rectangle to quadrilateral
  *
@@ -179,12 +174,8 @@ int nema_mat3x3_square_to_quad(float dx0, float dy0,
  * \param m Mapping matrix
  *
  */
-int nema_mat3x3_quad_to_rect(int width, int height,
-                           float sx0, float sy0,
-                           float sx1, float sy1,
-                           float sx2, float sy2,
-                           float sx3, float sy3,
-                           nema_matrix3x3_t m);
+int nema_mat3x3_quad_to_rect(int width, int height, float sx0, float sy0, float sx1, float sy1, float sx2, float sy2,
+                             float sx3, float sy3, nema_matrix3x3_t m);
 
 /** \brief Apply rotation around a pivot point
  *
@@ -194,8 +185,7 @@ int nema_mat3x3_quad_to_rect(int width, int height,
  * \param y Y coordinate of the pivot point
  *
  */
-void nema_mat3x3_rotate_pivot(nema_matrix3x3_t m, float angle_degrees,
-                              float x, float y);
+void nema_mat3x3_rotate_pivot(nema_matrix3x3_t m, float angle_degrees, float x, float y);
 
 /** \brief Apply scale and then rotation around a pivot point
  *
@@ -207,9 +197,7 @@ void nema_mat3x3_rotate_pivot(nema_matrix3x3_t m, float angle_degrees,
  * \param y Y coordinate of the pivot point
  *
  */
-void nema_mat3x3_scale_rotate_pivot(nema_matrix3x3_t m,
-                                    float sx, float sy,
-                                    float angle_degrees, float x, float y);
+void nema_mat3x3_scale_rotate_pivot(nema_matrix3x3_t m, float sx, float sy, float angle_degrees, float x, float y);
 
 
 /** \brief Copy matrix _m to matrix m
@@ -219,8 +207,7 @@ void nema_mat3x3_scale_rotate_pivot(nema_matrix3x3_t m,
  *
  */
 
-void
-nema_mat3x3_copy(nema_matrix3x3_t m, nema_matrix3x3_t _m);
+void nema_mat3x3_copy(nema_matrix3x3_t m, nema_matrix3x3_t _m);
 
 
 #ifdef __cplusplus

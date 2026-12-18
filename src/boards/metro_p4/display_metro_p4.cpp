@@ -51,208 +51,226 @@ static esp_ldo_channel_handle_t s_phy_ldo = NULL;
 static esp_lcd_dsi_bus_handle_t s_bus = NULL;
 static esp_lcd_panel_io_handle_t s_io = NULL;
 static esp_lcd_panel_handle_t s_panel = NULL;
-static uint16_t *s_fb = NULL;    // on screen
-static uint16_t *s_back = NULL;  // the other framebuffer
+static uint16_t* s_fb = NULL;    // on screen
+static uint16_t* s_back = NULL;  // the other framebuffer
 static SemaphoreHandle_t s_refreshed = NULL;  // given at the end of each frame scanned out
 
 // The end of each frame the panel scans out (an ISR).
-static bool IRAM_ATTR on_refresh_done(esp_lcd_panel_handle_t, esp_lcd_dpi_panel_event_data_t *, void *) {
-  BaseType_t woken = pdFALSE;
-  xSemaphoreGiveFromISR(s_refreshed, &woken);
-  return woken == pdTRUE;
+static bool IRAM_ATTR on_refresh_done(esp_lcd_panel_handle_t, esp_lcd_dpi_panel_event_data_t*, void*) {
+	BaseType_t woken = pdFALSE;
+	xSemaphoreGiveFromISR(s_refreshed, &woken);
+	return woken == pdTRUE;
 }
 static uint16_t s_w = 0, s_h = 0;
 static pd2_model_t s_model = PD2_NONE;
 static char s_err[128] = "not initialised";
 
-static bool fail(const char *what, esp_err_t err) {
-  if (err == ESP_OK) snprintf(s_err, sizeof(s_err), "%s", what);
-  else snprintf(s_err, sizeof(s_err), "%s: %s", what, esp_err_to_name(err));
-  return false;
+static bool fail(const char* what, esp_err_t err) {
+	if (err == ESP_OK) snprintf(s_err, sizeof(s_err), "%s", what);
+	else snprintf(s_err, sizeof(s_err), "%s: %s", what, esp_err_to_name(err));
+	return false;
 }
 
 bool hal_display_init(void) {
-  if (s_panel) return true;
+	if (s_panel) return true;
 
-  // 1. Find the display on the shared bus.
-  if (!rm_i2c_bus(METRO_P4_I2C_SDA, METRO_P4_I2C_SCL)) {
-    return fail("I2C bus init failed", ESP_OK);
-  }
-  uint8_t raw_id = 0;
-  s_model = pd2_detect(&raw_id);
-  if (s_model == PD2_UNSUPPORTED) {
-    snprintf(s_err, sizeof(s_err), "display MCU ID 0x%02X: size not supported", raw_id);
-    return false;
-  }
-  if (s_model == PD2_NONE) {
-    return fail("no display: Pi Touch Display 2 MCU (I2C 0x45) did not answer (ribbon seated? both ends, contacts the right way?)",
-                ESP_OK);
-  }
-  const pd2_timing_t *t = pd2_timing(s_model);
-  pd2_power_off();
-  pd2_set_backlight(0);
+	// 1. Find the display on the shared bus.
+	if (!rm_i2c_bus(METRO_P4_I2C_SDA, METRO_P4_I2C_SCL)) {
+		return fail("I2C bus init failed", ESP_OK);
+	}
+	uint8_t raw_id = 0;
+	s_model = pd2_detect(&raw_id);
+	if (s_model == PD2_UNSUPPORTED) {
+		snprintf(s_err, sizeof(s_err), "display MCU ID 0x%02X: size not supported", raw_id);
+		return false;
+	}
+	if (s_model == PD2_NONE) {
+		return fail(
+			"no display: Pi Touch Display 2 MCU (I2C 0x45) did not answer (ribbon seated? both ends, contacts the "
+			"right way?)",
+			ESP_OK);
+	}
+	const pd2_timing_t* t = pd2_timing(s_model);
+	pd2_power_off();
+	pd2_set_backlight(0);
 
-  // 2. D-PHY power.
-  esp_ldo_channel_config_t ldo_cfg = {};
-  ldo_cfg.chan_id = METRO_P4_DSI_PHY_LDO_CHAN;
-  ldo_cfg.voltage_mv = METRO_P4_DSI_PHY_LDO_VOLTAGE_MV;
-  esp_err_t err = esp_ldo_acquire_channel(&ldo_cfg, &s_phy_ldo);
-  if (err != ESP_OK) return fail("D-PHY LDO", err);
+	// 2. D-PHY power.
+	esp_ldo_channel_config_t ldo_cfg = {};
+	ldo_cfg.chan_id = METRO_P4_DSI_PHY_LDO_CHAN;
+	ldo_cfg.voltage_mv = METRO_P4_DSI_PHY_LDO_VOLTAGE_MV;
+	esp_err_t err = esp_ldo_acquire_channel(&ldo_cfg, &s_phy_ldo);
+	if (err != ESP_OK) return fail("D-PHY LDO", err);
 
-  // 3. DSI bus + command channel. v1 (pre-3.0) silicon needs the legacy
-  // PLL_F20M PHY reference; v3+ defaults to XTAL.
-  esp_lcd_dsi_bus_config_t bus_cfg = {};
-  bus_cfg.bus_id = 0;
-  bus_cfg.num_data_lanes = METRO_P4_DSI_LANES;
+	// 3. DSI bus + command channel. v1 (pre-3.0) silicon needs the legacy
+	// PLL_F20M PHY reference; v3+ defaults to XTAL.
+	esp_lcd_dsi_bus_config_t bus_cfg = {};
+	bus_cfg.bus_id = 0;
+	bus_cfg.num_data_lanes = METRO_P4_DSI_LANES;
 #if CONFIG_ESP32P4_SELECTS_REV_LESS_V3
-  bus_cfg.phy_clk_src = MIPI_DSI_PHY_PLLREF_CLK_SRC_DEFAULT_LEGACY;
+	bus_cfg.phy_clk_src = MIPI_DSI_PHY_PLLREF_CLK_SRC_DEFAULT_LEGACY;
 #else
-  bus_cfg.phy_clk_src = MIPI_DSI_PHY_PLLREF_CLK_SRC_DEFAULT;
+	bus_cfg.phy_clk_src = MIPI_DSI_PHY_PLLREF_CLK_SRC_DEFAULT;
 #endif
-  bus_cfg.lane_bit_rate_mbps = DSI_LANE_MBPS;
-  err = esp_lcd_new_dsi_bus(&bus_cfg, &s_bus);
-  if (err != ESP_OK) return fail("DSI bus", err);
+	bus_cfg.lane_bit_rate_mbps = DSI_LANE_MBPS;
+	err = esp_lcd_new_dsi_bus(&bus_cfg, &s_bus);
+	if (err != ESP_OK) return fail("DSI bus", err);
 
-  esp_lcd_dbi_io_config_t dbi_cfg = {};
-  dbi_cfg.virtual_channel = 0;
-  dbi_cfg.lcd_cmd_bits = 8;
-  dbi_cfg.lcd_param_bits = 8;
-  err = esp_lcd_new_panel_io_dbi(s_bus, &dbi_cfg, &s_io);
-  if (err != ESP_OK) return fail("DBI command channel", err);
+	esp_lcd_dbi_io_config_t dbi_cfg = {};
+	dbi_cfg.virtual_channel = 0;
+	dbi_cfg.lcd_cmd_bits = 8;
+	dbi_cfg.lcd_param_bits = 8;
+	err = esp_lcd_new_panel_io_dbi(s_bus, &dbi_cfg, &s_io);
+	if (err != ESP_OK) return fail("DBI command channel", err);
 
-  // 4. Panel registers, before any video is sent.
-  if (!pd2_panel_init(s_model, s_io)) {
-    return fail("ILI9881C init over DBI failed (panel did not ACK commands)", ESP_OK);
-  }
+	// 4. Panel registers, before any video is sent.
+	if (!pd2_panel_init(s_model, s_io)) {
+		return fail("ILI9881C init over DBI failed (panel did not ACK commands)", ESP_OK);
+	}
 
-  // 5. Video. The framebuffer and wire are RGB565. The ILI9881C takes the
-  // format from each DSI packet's data type, so no COLMOD command is needed.
-  esp_lcd_dpi_panel_config_t dpi_cfg = {};
-  dpi_cfg.virtual_channel = 0;
-  dpi_cfg.dpi_clk_src = MIPI_DSI_DPI_CLK_SRC_DEFAULT;
-  dpi_cfg.dpi_clock_freq_mhz = DPI_CLOCK_MHZ;
-  dpi_cfg.flags.disable_lp = false;
-  dpi_cfg.in_color_format = LCD_COLOR_FMT_RGB565;
-  dpi_cfg.out_color_format = LCD_COLOR_FMT_RGB565;
-  dpi_cfg.num_fbs = 2;  // double buffered: hal_display_back_buffer(), hal_display_swap()
-  dpi_cfg.video_timing.h_size = t->h_active;
-  dpi_cfg.video_timing.v_size = t->v_active;
-  dpi_cfg.video_timing.hsync_pulse_width = t->h_sync;
-  dpi_cfg.video_timing.hsync_back_porch = t->h_back;
-  dpi_cfg.video_timing.hsync_front_porch = t->h_front;
-  dpi_cfg.video_timing.vsync_pulse_width = t->v_sync;
-  dpi_cfg.video_timing.vsync_back_porch = t->v_back;
-  dpi_cfg.video_timing.vsync_front_porch = t->v_front;
+	// 5. Video. The framebuffer and wire are RGB565. The ILI9881C takes the
+	// format from each DSI packet's data type, so no COLMOD command is needed.
+	esp_lcd_dpi_panel_config_t dpi_cfg = {};
+	dpi_cfg.virtual_channel = 0;
+	dpi_cfg.dpi_clk_src = MIPI_DSI_DPI_CLK_SRC_DEFAULT;
+	dpi_cfg.dpi_clock_freq_mhz = DPI_CLOCK_MHZ;
+	dpi_cfg.flags.disable_lp = false;
+	dpi_cfg.in_color_format = LCD_COLOR_FMT_RGB565;
+	dpi_cfg.out_color_format = LCD_COLOR_FMT_RGB565;
+	dpi_cfg.num_fbs = 2;  // double buffered: hal_display_back_buffer(), hal_display_swap()
+	dpi_cfg.video_timing.h_size = t->h_active;
+	dpi_cfg.video_timing.v_size = t->v_active;
+	dpi_cfg.video_timing.hsync_pulse_width = t->h_sync;
+	dpi_cfg.video_timing.hsync_back_porch = t->h_back;
+	dpi_cfg.video_timing.hsync_front_porch = t->h_front;
+	dpi_cfg.video_timing.vsync_pulse_width = t->v_sync;
+	dpi_cfg.video_timing.vsync_back_porch = t->v_back;
+	dpi_cfg.video_timing.vsync_front_porch = t->v_front;
 #if ESP_IDF_VERSION_MAJOR < 6
-  dpi_cfg.flags.use_dma2d = 1;
+	dpi_cfg.flags.use_dma2d = 1;
 #endif
-  err = esp_lcd_new_panel_dpi(s_bus, &dpi_cfg, &s_panel);
-  if (err != ESP_OK) return fail("DPI panel", err);
+	err = esp_lcd_new_panel_dpi(s_bus, &dpi_cfg, &s_panel);
+	if (err != ESP_OK) return fail("DPI panel", err);
 #if ESP_IDF_VERSION_MAJOR >= 6  // the flag became a call
-  err = esp_lcd_dpi_panel_enable_dma2d(s_panel);
-  if (err != ESP_OK) return fail("DPI panel DMA2D", err);
+	err = esp_lcd_dpi_panel_enable_dma2d(s_panel);
+	if (err != ESP_OK) return fail("DPI panel DMA2D", err);
 #endif
-  err = esp_lcd_panel_init(s_panel);
-  if (err != ESP_OK) return fail("DPI panel start", err);
+	err = esp_lcd_panel_init(s_panel);
+	if (err != ESP_OK) return fail("DPI panel start", err);
 
-  void *fb0 = NULL, *fb1 = NULL;
-  err = esp_lcd_dpi_panel_get_frame_buffer(s_panel, 2, &fb0, &fb1);
-  if (err != ESP_OK || !fb0 || !fb1) return fail("framebuffers", err);
-  s_fb = (uint16_t *)fb0;  // the driver scans out the first until told otherwise
-  s_back = (uint16_t *)fb1;
-  s_w = t->h_active;
-  s_h = t->v_active;
-  memset(s_back, 0, (size_t)s_w * s_h * 2);
-  esp_cache_msync(s_back, (size_t)s_w * s_h * 2, ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_UNALIGNED);
-  memset(s_fb, 0, (size_t)s_w * s_h * 2);
-  hal_display_flush();
-  s_refreshed = xSemaphoreCreateBinary();
-  if (!s_refreshed) return fail("semaphore", ESP_ERR_NO_MEM);
-  esp_lcd_dpi_panel_event_callbacks_t cbs = {};
-  cbs.on_refresh_done = on_refresh_done;
-  err = esp_lcd_dpi_panel_register_event_callbacks(s_panel, &cbs, NULL);
-  if (err != ESP_OK) return fail("refresh callback", err);
+	void *fb0 = NULL, *fb1 = NULL;
+	err = esp_lcd_dpi_panel_get_frame_buffer(s_panel, 2, &fb0, &fb1);
+	if (err != ESP_OK || !fb0 || !fb1) return fail("framebuffers", err);
+	s_fb = (uint16_t*)fb0;  // the driver scans out the first until told otherwise
+	s_back = (uint16_t*)fb1;
+	s_w = t->h_active;
+	s_h = t->v_active;
+	memset(s_back, 0, (size_t)s_w * s_h * 2);
+	esp_cache_msync(s_back, (size_t)s_w * s_h * 2, ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_UNALIGNED);
+	memset(s_fb, 0, (size_t)s_w * s_h * 2);
+	hal_display_flush();
+	s_refreshed = xSemaphoreCreateBinary();
+	if (!s_refreshed) return fail("semaphore", ESP_ERR_NO_MEM);
+	esp_lcd_dpi_panel_event_callbacks_t cbs = {};
+	cbs.on_refresh_done = on_refresh_done;
+	err = esp_lcd_dpi_panel_register_event_callbacks(s_panel, &cbs, NULL);
+	if (err != ESP_OK) return fail("refresh callback", err);
 
-  // 6. Light.
-  pd2_set_backlight(31);
-  snprintf(s_err, sizeof(s_err), "ok");
-  return true;
+	// 6. Light.
+	pd2_set_backlight(31);
+	snprintf(s_err, sizeof(s_err), "ok");
+	return true;
 }
 
-const char *hal_display_last_error(void) { return s_err; }
-const char *hal_display_name(void) { return pd2_model_name(s_model); }
-bool hal_display_rotated(void) { return true; }
-uint16_t hal_display_width(void) { return s_w; }
-uint16_t hal_display_height(void) { return s_h; }
-uint16_t *hal_display_framebuffer(void) { return s_fb; }
+const char* hal_display_last_error(void) {
+	return s_err;
+}
+const char* hal_display_name(void) {
+	return pd2_model_name(s_model);
+}
+bool hal_display_rotated(void) {
+	return true;
+}
+uint16_t hal_display_width(void) {
+	return s_w;
+}
+uint16_t hal_display_height(void) {
+	return s_h;
+}
+uint16_t* hal_display_framebuffer(void) {
+	return s_fb;
+}
 
 void hal_display_flush_rows(uint16_t y0, uint16_t y1) {
-  if (!s_fb || y0 >= y1) return;
-  if (y1 > s_h) y1 = s_h;
-  // Write the CPU cache back to PSRAM so the DPI DMA reads what we drew.
-  // Rounded out to whole cache lines; UNALIGNED tells the driver that is
-  // fine for a framebuffer that nobody else shares.
-  esp_cache_msync((uint8_t *)s_fb + (size_t)y0 * s_w * 2, (size_t)(y1 - y0) * s_w * 2,
-                  ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_UNALIGNED);
+	if (!s_fb || y0 >= y1) return;
+	if (y1 > s_h) y1 = s_h;
+	// Write the CPU cache back to PSRAM so the DPI DMA reads what we drew.
+	// Rounded out to whole cache lines; UNALIGNED tells the driver that is
+	// fine for a framebuffer that nobody else shares.
+	esp_cache_msync((uint8_t*)s_fb + (size_t)y0 * s_w * 2, (size_t)(y1 - y0) * s_w * 2,
+	                ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_UNALIGNED);
 }
 
-void hal_display_flush(void) { hal_display_flush_rows(0, s_h); }
+void hal_display_flush(void) {
+	hal_display_flush_rows(0, s_h);
+}
 
-uint16_t *hal_display_back_buffer(void) { return s_back; }
+uint16_t* hal_display_back_buffer(void) {
+	return s_back;
+}
 
 static bool s_switching = false;  // a switch asked for; the old front may still be scanned out
 
 void hal_display_swap_begin(void) {
-  if (!s_panel) return;
-  hal_display_back_ready();  // one switch at a time
+	if (!s_panel) return;
+	hal_display_back_ready();  // one switch at a time
   // Handing the driver one of its own framebuffers switches the scan-out to
   // it at the next frame, without a copy. The end of the frame after the
   // request means the old one is out of use (hal_display_back_ready()).
-  xSemaphoreTake(s_refreshed, 0);  // a stale end-of-frame from before the request
-  esp_lcd_panel_draw_bitmap(s_panel, 0, 0, s_w, s_h, s_back);
-  uint16_t *old = s_fb;
-  s_fb = s_back;
-  s_back = old;
-  s_switching = true;
+	xSemaphoreTake(s_refreshed, 0);  // a stale end-of-frame from before the request
+	esp_lcd_panel_draw_bitmap(s_panel, 0, 0, s_w, s_h, s_back);
+	uint16_t* old = s_fb;
+	s_fb = s_back;
+	s_back = old;
+	s_switching = true;
 }
 
 void hal_display_back_ready(void) {
-  if (!s_switching) return;
-  xSemaphoreTake(s_refreshed, pdMS_TO_TICKS(50));
-  s_switching = false;
+	if (!s_switching) return;
+	xSemaphoreTake(s_refreshed, pdMS_TO_TICKS(50));
+	s_switching = false;
 }
 
 void hal_display_swap(void) {
-  hal_display_swap_begin();
-  hal_display_back_ready();
+	hal_display_swap_begin();
+	hal_display_back_ready();
 }
 
 void hal_display_set_backlight(uint8_t percent) {
-  if (percent > 100) percent = 100;
-  pd2_set_backlight((uint8_t)((percent * 31 + 50) / 100));
+	if (percent > 100) percent = 100;
+	pd2_set_backlight((uint8_t)((percent * 31 + 50) / 100));
 }
 
 void hal_display_test_pattern(bool on) {
-  if (!s_panel) return;
-  esp_lcd_dpi_panel_set_pattern(s_panel, on ? MIPI_DSI_PATTERN_BAR_HORIZONTAL : MIPI_DSI_PATTERN_NONE);
+	if (!s_panel) return;
+	esp_lcd_dpi_panel_set_pattern(s_panel, on ? MIPI_DSI_PATTERN_BAR_HORIZONTAL : MIPI_DSI_PATTERN_NONE);
 }
 
 static bool s_touch_ok = false;
 
 bool hal_touch_init(void) {
-  if (s_hdmi) return false;
-  s_touch_ok = pd2_touch_begin();
-  return s_touch_ok;
+	if (s_hdmi) return false;
+	s_touch_ok = pd2_touch_begin();
+	return s_touch_ok;
 }
 
-const char *hal_touch_last_error(void) {
-  if (s_hdmi) return "no touch on HDMI";
-  return s_touch_ok ? "ok: GT911 at 0x5D" : "GT911 did not answer at 0x5D";
+const char* hal_touch_last_error(void) {
+	if (s_hdmi) return "no touch on HDMI";
+	return s_touch_ok ? "ok: GT911 at 0x5D" : "GT911 did not answer at 0x5D";
 }
 
-int hal_touch_read(uint16_t *xs, uint16_t *ys, int max_points) {
-  if (!s_touch_ok || !xs || !ys || max_points <= 0) return 0;
-  return pd2_touch_read(xs, ys, max_points);
+int hal_touch_read(uint16_t* xs, uint16_t* ys, int max_points) {
+	if (!s_touch_ok || !xs || !ys || max_points <= 0) return 0;
+	return pd2_touch_read(xs, ys, max_points);
 }
 
 #endif  // RM_BOARD_METRO_P4

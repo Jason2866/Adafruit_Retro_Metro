@@ -47,13 +47,12 @@ extern "C" {
 // different questions: a sustained per-channel cost increase moves the
 // average, while a rare outlier (a channel hitting a loop-restart edge
 // case) moves only the max. DEVNOTES.md problem #35.
-void galaga_audio_debug_take_isr_stats(uint32_t *total_us, uint32_t *calls,
-                                       uint32_t *max_call_us);
+void galaga_audio_debug_take_isr_stats(uint32_t* total_us, uint32_t* calls, uint32_t* max_call_us);
 
 #endif
 
 #define GALAGA_AUDIO_SAMPLE_RATE 22050  // Hz, output rate fed to hal_audio_init()
-#define GALAGA_WAVE_PROM_SIZE    0x0100 // prom-1.1d -- 8 waveforms x 32 samples
+#define GALAGA_WAVE_PROM_SIZE 0x0100 // prom-1.1d -- 8 waveforms x 32 samples
 
 // Raw waveform PROM staging buffer -- filled by galaga_assets.cpp's loader.
 // Each byte's low nibble is one 4-bit sample biased by 8 (value - 8 =
@@ -65,7 +64,7 @@ extern uint8_t galaga_wave_prom[GALAGA_WAVE_PROM_SIZE];
 // been loaded. `system` is read (under hal_audio_enter_critical()) each
 // time the fill callback runs, for the current wsg_regs state -- the chip
 // is a free-running oscillator, so there is no play/stop API.
-void galaga_audio_init(galaga_system *system);
+void galaga_audio_init(galaga_system* system);
 
 #ifdef __cplusplus
 }

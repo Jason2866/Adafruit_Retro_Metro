@@ -14,20 +14,25 @@
 #define REBALANCE_THRESHOLD 4
 
 #define TABLE_COMPARATOR(LIST, INDEX) LIST->list[(INDEX)].key == key
-#define HASH_TABLE_STRNCMP_COMPARATOR(LIST, INDEX) LIST->list[(INDEX)].key == hash && strncmp(LIST->list[(INDEX)].stringKey, key, LIST->list[(INDEX)].keylen) == 0
-#define HASH_TABLE_MEMCMP_COMPARATOR(LIST, INDEX) LIST->list[(INDEX)].key == hash && LIST->list[(INDEX)].keylen == keylen && memcmp(LIST->list[(INDEX)].stringKey, key, LIST->list[(INDEX)].keylen) == 0
-#define HASH_TABLE_CUSTOM_COMPARATOR(LIST, INDEX) LIST->list[(INDEX)].key == hash && table->fn.equal(LIST->list[(INDEX)].stringKey, key)
+#define HASH_TABLE_STRNCMP_COMPARATOR(LIST, INDEX) \
+	LIST->list[(INDEX)].key == hash&& strncmp(LIST->list[(INDEX)].stringKey, key, LIST->list[(INDEX)].keylen) == 0
+#define HASH_TABLE_MEMCMP_COMPARATOR(LIST, INDEX) \
+	LIST->list[(INDEX)].key == hash &&            \
+		LIST->list[(INDEX)].keylen ==             \
+			keylen&& memcmp(LIST->list[(INDEX)].stringKey, key, LIST->list[(INDEX)].keylen) == 0
+#define HASH_TABLE_CUSTOM_COMPARATOR(LIST, INDEX) \
+	LIST->list[(INDEX)].key == hash && table->fn.equal(LIST->list[(INDEX)].stringKey, key)
 
-#define TABLE_LOOKUP_START(COMPARATOR, LIST) \
-	size_t i; \
-	for (i = 0; i < LIST->nEntries; ++i) { \
-		if (COMPARATOR(LIST, i)) { \
+#define TABLE_LOOKUP_START(COMPARATOR, LIST)                  \
+	size_t i;                                                 \
+	for (i = 0; i < LIST->nEntries; ++i) {                    \
+		if (COMPARATOR(LIST, i)) {                            \
 			struct TableTuple* lookupResult = &LIST->list[i]; \
 			UNUSED(lookupResult);
 
 #define TABLE_LOOKUP_END \
-			break; \
-		} \
+	break;               \
+	}                    \
 	}
 
 struct TableTuple {
@@ -93,7 +98,8 @@ static void _rebalance(struct Table* table) {
 		size_t j;
 		for (j = 0; j < list->nEntries; ++j) {
 			if (!table->fn.equal) {
-				HashTableInsertBinaryMoveKey(&newTable, list->list[j].stringKey, list->list[j].keylen, list->list[j].value);
+				HashTableInsertBinaryMoveKey(&newTable, list->list[j].stringKey, list->list[j].keylen,
+				                             list->list[j].value);
 			} else {
 				HashTableInsertCustom(&newTable, list->list[j].stringKey, list->list[j].value);
 				table->fn.deref(list->list[j].stringKey);
@@ -116,9 +122,7 @@ void TableInit(struct Table* table, size_t initialSize, void (*deinitializer)(vo
 	table->tableSize = initialSize;
 	table->table = calloc(table->tableSize, sizeof(struct TableList));
 	table->size = 0;
-	table->fn = (struct TableFunctions) {
-		.deinitializer = deinitializer
-	};
+	table->fn = (struct TableFunctions){.deinitializer = deinitializer};
 	table->seed = 0;
 
 	size_t i;
@@ -155,7 +159,8 @@ void* TableLookup(const struct Table* table, uint32_t key) {
 	const struct TableList* list = _getConstList(table, key);
 	TABLE_LOOKUP_START(TABLE_COMPARATOR, list) {
 		return lookupResult->value;
-	} TABLE_LOOKUP_END;
+	}
+	TABLE_LOOKUP_END;
 	return 0;
 }
 
@@ -187,7 +192,8 @@ void TableInsert(struct Table* table, uint32_t key, void* value) {
 			lookupResult->value = value;
 		}
 		return;
-	} TABLE_LOOKUP_END;
+	}
+	TABLE_LOOKUP_END;
 	list = _resizeAsNeeded(table, list, key);
 	list->list[list->nEntries].key = key;
 	list->list[list->nEntries].stringKey = 0;
@@ -200,7 +206,8 @@ void TableRemove(struct Table* table, uint32_t key) {
 	struct TableList* list = _getList(table, key);
 	TABLE_LOOKUP_START(TABLE_COMPARATOR, list) {
 		_removeItemFromList(table, list, i); // TODO: Move i out of the macro
-	} TABLE_LOOKUP_END;
+	}
+	TABLE_LOOKUP_END;
 }
 
 void TableClear(struct Table* table) {
@@ -277,7 +284,8 @@ bool TableIteratorLookup(const struct Table* table, struct TableIterator* iter, 
 		iter->bucket = bucket;
 		iter->entry = i;
 		return true;
-	} TABLE_LOOKUP_END;
+	}
+	TABLE_LOOKUP_END;
 	return false;
 }
 
@@ -305,7 +313,8 @@ void* HashTableLookup(const struct Table* table, const char* key) {
 	const struct TableList* list = _getConstList(table, hash);
 	TABLE_LOOKUP_START(HASH_TABLE_STRNCMP_COMPARATOR, list) {
 		return lookupResult->value;
-	} TABLE_LOOKUP_END;
+	}
+	TABLE_LOOKUP_END;
 	return 0;
 }
 
@@ -319,7 +328,8 @@ void* HashTableLookupBinary(const struct Table* table, const void* key, size_t k
 	const struct TableList* list = _getConstList(table, hash);
 	TABLE_LOOKUP_START(HASH_TABLE_MEMCMP_COMPARATOR, list) {
 		return lookupResult->value;
-	} TABLE_LOOKUP_END;
+	}
+	TABLE_LOOKUP_END;
 	return 0;
 }
 
@@ -328,7 +338,8 @@ void* HashTableLookupCustom(const struct Table* table, void* key) {
 	const struct TableList* list = _getConstList(table, hash);
 	TABLE_LOOKUP_START(HASH_TABLE_CUSTOM_COMPARATOR, list) {
 		return lookupResult->value;
-	} TABLE_LOOKUP_END;
+	}
+	TABLE_LOOKUP_END;
 	return 0;
 }
 
@@ -357,7 +368,8 @@ void HashTableInsert(struct Table* table, const char* key, void* value) {
 			lookupResult->value = value;
 		}
 		return;
-	} TABLE_LOOKUP_END;
+	}
+	TABLE_LOOKUP_END;
 	list = _resizeAsNeeded(table, list, hash);
 	list->list[list->nEntries].key = hash;
 	list->list[list->nEntries].stringKey = strdup(key);
@@ -392,7 +404,8 @@ void HashTableInsertBinary(struct Table* table, const void* key, size_t keylen, 
 			lookupResult->value = value;
 		}
 		return;
-	} TABLE_LOOKUP_END;
+	}
+	TABLE_LOOKUP_END;
 	list = _resizeAsNeeded(table, list, hash);
 	list->list[list->nEntries].key = hash;
 	list->list[list->nEntries].stringKey = malloc(keylen);
@@ -419,7 +432,8 @@ void HashTableInsertCustom(struct Table* table, void* key, void* value) {
 			lookupResult->value = value;
 		}
 		return;
-	} TABLE_LOOKUP_END;
+	}
+	TABLE_LOOKUP_END;
 	list = _resizeAsNeeded(table, list, hash);
 	list->list[list->nEntries].key = hash;
 	list->list[list->nEntries].stringKey = table->fn.ref(key);
@@ -454,7 +468,8 @@ void HashTableInsertBinaryMoveKey(struct Table* table, void* key, size_t keylen,
 			lookupResult->value = value;
 		}
 		return;
-	} TABLE_LOOKUP_END;
+	}
+	TABLE_LOOKUP_END;
 	list = _resizeAsNeeded(table, list, hash);
 	list->list[list->nEntries].key = hash;
 	list->list[list->nEntries].stringKey = key;
@@ -475,7 +490,8 @@ void HashTableRemove(struct Table* table, const char* key) {
 	struct TableList* list = _getList(table, hash);
 	TABLE_LOOKUP_START(HASH_TABLE_STRNCMP_COMPARATOR, list) {
 		_removeItemFromList(table, list, i); // TODO: Move i out of the macro
-	} TABLE_LOOKUP_END;
+	}
+	TABLE_LOOKUP_END;
 }
 
 void HashTableRemoveBinary(struct Table* table, const void* key, size_t keylen) {
@@ -488,7 +504,8 @@ void HashTableRemoveBinary(struct Table* table, const void* key, size_t keylen) 
 	struct TableList* list = _getList(table, hash);
 	TABLE_LOOKUP_START(HASH_TABLE_MEMCMP_COMPARATOR, list) {
 		_removeItemFromList(table, list, i); // TODO: Move i out of the macro
-	} TABLE_LOOKUP_END;
+	}
+	TABLE_LOOKUP_END;
 }
 
 void HashTableRemoveCustom(struct Table* table, void* key) {
@@ -496,7 +513,8 @@ void HashTableRemoveCustom(struct Table* table, void* key) {
 	struct TableList* list = _getList(table, hash);
 	TABLE_LOOKUP_START(HASH_TABLE_CUSTOM_COMPARATOR, list) {
 		_removeItemFromList(table, list, i); // TODO: Move i out of the macro
-	} TABLE_LOOKUP_END;
+	}
+	TABLE_LOOKUP_END;
 }
 
 void HashTableClear(struct Table* table) {
@@ -521,7 +539,8 @@ void HashTableClear(struct Table* table) {
 	}
 }
 
-void HashTableEnumerate(const struct Table* table, void (*handler)(const char* key, void* value, void* user), void* user) {
+void HashTableEnumerate(const struct Table* table, void (*handler)(const char* key, void* value, void* user),
+                        void* user) {
 	size_t i;
 	for (i = 0; i < table->tableSize; ++i) {
 		const struct TableList* list = &table->table[i];
@@ -532,7 +551,8 @@ void HashTableEnumerate(const struct Table* table, void (*handler)(const char* k
 	}
 }
 
-void HashTableEnumerateBinary(const struct Table* table, void (*handler)(const char* key, size_t keylen, void* value, void* user), void* user) {
+void HashTableEnumerateBinary(const struct Table* table,
+                              void (*handler)(const char* key, size_t keylen, void* value, void* user), void* user) {
 	size_t i;
 	for (i = 0; i < table->tableSize; ++i) {
 		const struct TableList* list = &table->table[i];
@@ -543,18 +563,20 @@ void HashTableEnumerateBinary(const struct Table* table, void (*handler)(const c
 	}
 }
 
-void HashTableEnumerateCustom(const struct Table* table, void (*handler)(void* key, void* value, void* user), void* user) {
+void HashTableEnumerateCustom(const struct Table* table, void (*handler)(void* key, void* value, void* user),
+                              void* user) {
 	size_t i;
 	for (i = 0; i < table->tableSize; ++i) {
 		const struct TableList* list = &table->table[i];
 		size_t j;
 		for (j = 0; j < list->nEntries; ++j) {
-			handler((char*) list->list[j].stringKey, list->list[j].value, user);
+			handler((char*)list->list[j].stringKey, list->list[j].value, user);
 		}
 	}
 }
 
-const char* HashTableSearch(const struct Table* table, bool (*predicate)(const char* key, const void* value, const void* user), const void* user) {
+const char* HashTableSearch(const struct Table* table,
+                            bool (*predicate)(const char* key, const void* value, const void* user), const void* user) {
 	size_t i;
 	const char* result = NULL;
 	for (i = 0; i < table->tableSize; ++i) {
@@ -590,7 +612,7 @@ static bool HashTableMemcmp(const char* key, const void* value, const void* user
 }
 
 const char* HashTableSearchData(const struct Table* table, const void* value, const size_t bytes) {
-	struct HashTableSearchParam ref = { value, bytes };
+	struct HashTableSearchParam ref = {value, bytes};
 	return HashTableSearch(table, HashTableMemcmp, &ref);
 }
 
@@ -628,7 +650,7 @@ size_t HashTableIteratorGetBinaryKeyLen(const struct Table* table, const struct 
 }
 
 void* HashTableIteratorGetCustomKey(const struct Table* table, const struct TableIterator* iter) {
-	return (char*) table->table[iter->bucket].list[iter->entry].stringKey;
+	return (char*)table->table[iter->bucket].list[iter->entry].stringKey;
 }
 
 void* HashTableIteratorGetValue(const struct Table* table, const struct TableIterator* iter) {
@@ -648,11 +670,13 @@ bool HashTableIteratorLookup(const struct Table* table, struct TableIterator* it
 		iter->bucket = bucket;
 		iter->entry = i;
 		return true;
-	} TABLE_LOOKUP_END;
+	}
+	TABLE_LOOKUP_END;
 	return false;
 }
 
-bool HashTableIteratorLookupBinary(const struct Table* table, struct TableIterator* iter, const void* key, size_t keylen) {
+bool HashTableIteratorLookupBinary(const struct Table* table, struct TableIterator* iter, const void* key,
+                                   size_t keylen) {
 	uint32_t hash;
 	if (table->fn.hash) {
 		hash = table->fn.hash(key, keylen, table->seed);
@@ -665,7 +689,8 @@ bool HashTableIteratorLookupBinary(const struct Table* table, struct TableIterat
 		iter->bucket = bucket;
 		iter->entry = i;
 		return true;
-	} TABLE_LOOKUP_END;
+	}
+	TABLE_LOOKUP_END;
 	return false;
 }
 
@@ -677,6 +702,7 @@ bool HashTableIteratorLookupCustom(const struct Table* table, struct TableIterat
 		iter->bucket = bucket;
 		iter->entry = i;
 		return true;
-	} TABLE_LOOKUP_END;
+	}
+	TABLE_LOOKUP_END;
 	return false;
 }

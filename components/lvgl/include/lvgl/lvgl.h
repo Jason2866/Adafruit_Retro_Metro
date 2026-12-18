@@ -211,13 +211,13 @@
 /* Define LV_DISABLE_API_MAPPING using a compiler option
  * to make sure your application is not using deprecated names */
 #ifndef LV_DISABLE_API_MAPPING
-    #include "api_map/lv_api_map_v8.h"
-    #include "api_map/lv_api_map_v9_0.h"
-    #include "api_map/lv_api_map_v9_1.h"
-    #include "api_map/lv_api_map_v9_2.h"
-    #include "api_map/lv_api_map_v9_3.h"
-    #include "api_map/lv_api_map_v9_4.h"
-    #include "api_map/lv_api_map_v9_5.h"
+#include "api_map/lv_api_map_v8.h"
+#include "api_map/lv_api_map_v9_0.h"
+#include "api_map/lv_api_map_v9_1.h"
+#include "api_map/lv_api_map_v9_2.h"
+#include "api_map/lv_api_map_v9_3.h"
+#include "api_map/lv_api_map_v9_4.h"
+#include "api_map/lv_api_map_v9_5.h"
 #endif /*LV_DISABLE_API_MAPPING*/
 
 /**
@@ -250,29 +250,26 @@
  * @param y  minor version to check against
  * @param z  patch version to check against
  */
-#define LV_VERSION_CHECK(x, y, z) (x == LVGL_VERSION_MAJOR && (y < LVGL_VERSION_MINOR || (y == LVGL_VERSION_MINOR && z <= LVGL_VERSION_PATCH)))
+#define LV_VERSION_CHECK(x, y, z) \
+	(x == LVGL_VERSION_MAJOR && (y < LVGL_VERSION_MINOR || (y == LVGL_VERSION_MINOR && z <= LVGL_VERSION_PATCH)))
 
 /**
  * Wrapper functions for VERSION macros
  */
 
-static inline int lv_version_major(void)
-{
-    return LVGL_VERSION_MAJOR;
+static inline int lv_version_major(void) {
+	return LVGL_VERSION_MAJOR;
 }
 
-static inline int lv_version_minor(void)
-{
-    return LVGL_VERSION_MINOR;
+static inline int lv_version_minor(void) {
+	return LVGL_VERSION_MINOR;
 }
 
-static inline int lv_version_patch(void)
-{
-    return LVGL_VERSION_PATCH;
+static inline int lv_version_patch(void) {
+	return LVGL_VERSION_PATCH;
 }
 
-static inline const char * lv_version_info(void)
-{
-    return LVGL_VERSION_INFO;
+static inline const char* lv_version_info(void) {
+	return LVGL_VERSION_INFO;
 }
 #endif /*LVGL_H*/

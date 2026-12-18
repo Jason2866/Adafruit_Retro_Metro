@@ -36,24 +36,25 @@ extern "C" {
 
 // Error Handling
 
-#define  NEMA_ERR_NO_ERROR                     (0x00000000U) /**< No error has occured */
-#define  NEMA_ERR_SYS_INIT_FAILURE             (0x00000001U) /**< System initialization failure */
-#define  NEMA_ERR_GPU_ABSENT                   (0x00000002U) /**< Nema GPU is absent */
-#define  NEMA_ERR_RB_INIT_FAILURE              (0x00000004U) /**< Ring buffer initialization failure */
-#define  NEMA_ERR_NON_EXPANDABLE_CL_FULL       (0x00000008U) /**< Non expandable command list is full*/
-#define  NEMA_ERR_CL_EXPANSION                 (0x00000010U) /**< Command list expansion error */
-#define  NEMA_ERR_OUT_OF_GFX_MEMORY            (0x00000020U) /**< Graphics memory is full */
-#define  NEMA_ERR_OUT_OF_HOST_MEMORY           (0x00000040U) /**< Host memory is full */
-#define  NEMA_ERR_NO_BOUND_CL                  (0x00000080U) /**< There is no bound command list */
-#define  NEMA_ERR_NO_BOUND_FONT                (0x00000100U) /**< There is no bound font */
-#define  NEMA_ERR_GFX_MEMORY_INIT              (0x00000200U) /**< Graphics memory initialization failure */
-#define  NEMA_ERR_DRIVER_FAILURE               (0x00000400U) /**< Nema GPU Kernel Driver failure*/
-#define  NEMA_ERR_MUTEX_INIT                   (0x00000800U) /**< Mutex initialization failure*/
-#define  NEMA_ERR_INVALID_BO                   (0x00001000U) /**< Invalid buffer provided*/
-#define  NEMA_ERR_INVALID_CL                   (0x00002000U) /**< Invalid CL provided*/
-#define  NEMA_ERR_INVALID_CL_ALIGMENT          (0x00004000U) /**< Invalid CL buffer alignment*/
-#define  NEMA_ERR_NO_INIT                      (0x00008000U) /**< GFX uninitialised*/
-#define  NEMA_ERR_INVALID_SECTORED_CL_SIZE     (0x00010000U) /**< Invalid sectored CL size, each sector should be at least 512 bytes */
+#define NEMA_ERR_NO_ERROR (0x00000000U) /**< No error has occured */
+#define NEMA_ERR_SYS_INIT_FAILURE (0x00000001U) /**< System initialization failure */
+#define NEMA_ERR_GPU_ABSENT (0x00000002U) /**< Nema GPU is absent */
+#define NEMA_ERR_RB_INIT_FAILURE (0x00000004U) /**< Ring buffer initialization failure */
+#define NEMA_ERR_NON_EXPANDABLE_CL_FULL (0x00000008U) /**< Non expandable command list is full*/
+#define NEMA_ERR_CL_EXPANSION (0x00000010U) /**< Command list expansion error */
+#define NEMA_ERR_OUT_OF_GFX_MEMORY (0x00000020U) /**< Graphics memory is full */
+#define NEMA_ERR_OUT_OF_HOST_MEMORY (0x00000040U) /**< Host memory is full */
+#define NEMA_ERR_NO_BOUND_CL (0x00000080U) /**< There is no bound command list */
+#define NEMA_ERR_NO_BOUND_FONT (0x00000100U) /**< There is no bound font */
+#define NEMA_ERR_GFX_MEMORY_INIT (0x00000200U) /**< Graphics memory initialization failure */
+#define NEMA_ERR_DRIVER_FAILURE (0x00000400U) /**< Nema GPU Kernel Driver failure*/
+#define NEMA_ERR_MUTEX_INIT (0x00000800U) /**< Mutex initialization failure*/
+#define NEMA_ERR_INVALID_BO (0x00001000U) /**< Invalid buffer provided*/
+#define NEMA_ERR_INVALID_CL (0x00002000U) /**< Invalid CL provided*/
+#define NEMA_ERR_INVALID_CL_ALIGMENT (0x00004000U) /**< Invalid CL buffer alignment*/
+#define NEMA_ERR_NO_INIT (0x00008000U) /**< GFX uninitialised*/
+#define NEMA_ERR_INVALID_SECTORED_CL_SIZE \
+	(0x00010000U) /**< Invalid sectored CL size, each sector should be at least 512 bytes */
 
 
 /** \brief Return Error Id

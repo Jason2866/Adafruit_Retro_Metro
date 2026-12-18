@@ -17,12 +17,7 @@ CXX_GUARD_START
 #define GDB_STUB_MAX_LINE 1400
 #define GDB_STUB_INTERVAL 32
 
-enum GDBStubAckState {
-	GDB_ACK_PENDING = 0,
-	GDB_ACK_RECEIVED,
-	GDB_NAK_RECEIVED,
-	GDB_ACK_OFF
-};
+enum GDBStubAckState { GDB_ACK_PENDING = 0, GDB_ACK_RECEIVED, GDB_NAK_RECEIVED, GDB_ACK_OFF };
 
 enum GDBWatchpointsBehvaior {
 	GDB_WATCHPOINT_STANDARD_LOGIC = 0,
@@ -50,7 +45,8 @@ struct GDBStub {
 };
 
 void GDBStubCreate(struct GDBStub*);
-bool GDBStubListen(struct GDBStub*, int port, const struct Address* bindAddress, enum GDBWatchpointsBehvaior watchpointsBehavior);
+bool GDBStubListen(struct GDBStub*, int port, const struct Address* bindAddress,
+                   enum GDBWatchpointsBehvaior watchpointsBehavior);
 
 void GDBStubHangup(struct GDBStub*);
 void GDBStubShutdown(struct GDBStub*);

@@ -31,7 +31,7 @@ extern "C" {
  *      TYPEDEFS
  **********************/
 struct _lv_win_t {
-    lv_obj_t obj;
+	lv_obj_t obj;
 };
 
 

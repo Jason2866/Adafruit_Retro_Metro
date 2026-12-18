@@ -28,7 +28,8 @@ void GBAVideoSoftwareRendererDrawBackgroundMode4(struct GBAVideoSoftwareRenderer
 void GBAVideoSoftwareRendererDrawBackgroundMode5(struct GBAVideoSoftwareRenderer* renderer,
                                                  struct GBAVideoSoftwareBackground* background, int y);
 
-int GBAVideoSoftwareRendererPreprocessSprite(struct GBAVideoSoftwareRenderer* renderer, struct GBAObj* sprite, int index, int y);
+int GBAVideoSoftwareRendererPreprocessSprite(struct GBAVideoSoftwareRenderer* renderer, struct GBAObj* sprite,
+                                             int index, int y);
 void GBAVideoSoftwareRendererPostprocessSprite(struct GBAVideoSoftwareRenderer* renderer, unsigned priority);
 
 static inline unsigned _brighten(unsigned color, int y);
@@ -38,7 +39,8 @@ static inline unsigned _darken(unsigned color, int y);
 // The lower the number, the higher the priority, and sprites take precedence over backgrounds
 // We want to do special processing if the color pixel is target 1, however
 
-static inline void _compositeBlendObjwin(struct GBAVideoSoftwareRenderer* renderer, uint32_t* pixel, uint32_t color, uint32_t current) {
+static inline void _compositeBlendObjwin(struct GBAVideoSoftwareRenderer* renderer, uint32_t* pixel, uint32_t color,
+                                         uint32_t current) {
 	if (color >= current) {
 		if (current & FLAG_TARGET_1 && color & FLAG_TARGET_2) {
 			color = mColorMix5Bit(renderer->blda, current, renderer->bldb, color);
@@ -51,7 +53,8 @@ static inline void _compositeBlendObjwin(struct GBAVideoSoftwareRenderer* render
 	*pixel = color;
 }
 
-static inline void _compositeBlendNoObjwin(struct GBAVideoSoftwareRenderer* renderer, uint32_t* pixel, uint32_t color, uint32_t current) {
+static inline void _compositeBlendNoObjwin(struct GBAVideoSoftwareRenderer* renderer, uint32_t* pixel, uint32_t color,
+                                           uint32_t current) {
 	if (color >= current) {
 		if (current & FLAG_TARGET_1 && color & FLAG_TARGET_2) {
 			color = mColorMix5Bit(renderer->blda, current, renderer->bldb, color);
@@ -84,78 +87,78 @@ static inline void _compositeNoBlendNoObjwin(struct GBAVideoSoftwareRenderer* re
 	*pixel = color;
 }
 
-#define COMPOSITE_16_OBJWIN(BLEND, IDX)  \
+#define COMPOSITE_16_OBJWIN(BLEND, IDX)                                                          \
 	if (background->objwinForceEnable || (!(current & FLAG_OBJWIN)) == background->objwinOnly) { \
-		unsigned color; \
-		unsigned mergedFlags = flags; \
-		if (current & FLAG_OBJWIN) { \
-			mergedFlags = objwinFlags; \
-			color = objwinPalette[paletteData | pixelData]; \
-		} else if ((current & (FLAG_IS_BACKGROUND | FLAG_REBLEND)) == FLAG_REBLEND) { \
-			color = renderer->normalPalette[paletteData | pixelData]; \
-		} else { \
-			color = palette[paletteData | pixelData]; \
-		} \
-		_composite ## BLEND ## Objwin(renderer, &pixel[IDX], color | mergedFlags, current); \
+		unsigned color;                                                                          \
+		unsigned mergedFlags = flags;                                                            \
+		if (current & FLAG_OBJWIN) {                                                             \
+			mergedFlags = objwinFlags;                                                           \
+			color = objwinPalette[paletteData | pixelData];                                      \
+		} else if ((current & (FLAG_IS_BACKGROUND | FLAG_REBLEND)) == FLAG_REBLEND) {            \
+			color = renderer->normalPalette[paletteData | pixelData];                            \
+		} else {                                                                                 \
+			color = palette[paletteData | pixelData];                                            \
+		}                                                                                        \
+		_composite##BLEND##Objwin(renderer, &pixel[IDX], color | mergedFlags, current);          \
 	}
 
-#define COMPOSITE_16_NO_OBJWIN(BLEND, IDX) \
-	{ \
-		unsigned color; \
-		if ((current & (FLAG_IS_BACKGROUND | FLAG_REBLEND)) == FLAG_REBLEND) { \
-			color = renderer->normalPalette[paletteData | pixelData]; \
-		} else { \
-			color = palette[paletteData | pixelData]; \
-		} \
-		_composite ## BLEND ## NoObjwin(renderer, &pixel[IDX], color | flags, current); \
+#define COMPOSITE_16_NO_OBJWIN(BLEND, IDX)                                          \
+	{                                                                               \
+		unsigned color;                                                             \
+		if ((current & (FLAG_IS_BACKGROUND | FLAG_REBLEND)) == FLAG_REBLEND) {      \
+			color = renderer->normalPalette[paletteData | pixelData];               \
+		} else {                                                                    \
+			color = palette[paletteData | pixelData];                               \
+		}                                                                           \
+		_composite##BLEND##NoObjwin(renderer, &pixel[IDX], color | flags, current); \
 	}
 
-#define COMPOSITE_256_OBJWIN(BLEND, IDX) \
+#define COMPOSITE_256_OBJWIN(BLEND, IDX)                                                         \
 	if (background->objwinForceEnable || (!(current & FLAG_OBJWIN)) == background->objwinOnly) { \
-		unsigned color; \
-		unsigned mergedFlags = flags; \
-		if (current & FLAG_OBJWIN) { \
-			mergedFlags = objwinFlags; \
-			color = objwinPalette[pixelData]; \
-		} else if ((current & (FLAG_IS_BACKGROUND | FLAG_REBLEND)) == FLAG_REBLEND) { \
-			color = renderer->normalPalette[pixelData]; \
-		} else { \
-			color = palette[pixelData]; \
-		} \
-		_composite ## BLEND ## Objwin(renderer, &pixel[IDX], color | mergedFlags, current); \
+		unsigned color;                                                                          \
+		unsigned mergedFlags = flags;                                                            \
+		if (current & FLAG_OBJWIN) {                                                             \
+			mergedFlags = objwinFlags;                                                           \
+			color = objwinPalette[pixelData];                                                    \
+		} else if ((current & (FLAG_IS_BACKGROUND | FLAG_REBLEND)) == FLAG_REBLEND) {            \
+			color = renderer->normalPalette[pixelData];                                          \
+		} else {                                                                                 \
+			color = palette[pixelData];                                                          \
+		}                                                                                        \
+		_composite##BLEND##Objwin(renderer, &pixel[IDX], color | mergedFlags, current);          \
 	}
 
-#define COMPOSITE_256_NO_OBJWIN(BLEND, IDX) \
-	{ \
-		unsigned color; \
-		if ((current & (FLAG_IS_BACKGROUND | FLAG_REBLEND)) == FLAG_REBLEND) { \
-			color = renderer->normalPalette[pixelData]; \
-		} else { \
-			color = palette[pixelData]; \
-		} \
-		_composite ## BLEND ## NoObjwin(renderer, &pixel[IDX], color | flags, current); \
+#define COMPOSITE_256_NO_OBJWIN(BLEND, IDX)                                         \
+	{                                                                               \
+		unsigned color;                                                             \
+		if ((current & (FLAG_IS_BACKGROUND | FLAG_REBLEND)) == FLAG_REBLEND) {      \
+			color = renderer->normalPalette[pixelData];                             \
+		} else {                                                                    \
+			color = palette[pixelData];                                             \
+		}                                                                           \
+		_composite##BLEND##NoObjwin(renderer, &pixel[IDX], color | flags, current); \
 	}
 
 #define BACKGROUND_DRAW_PIXEL_16(BLEND, OBJWIN, IDX) \
-	pixelData = tileData & 0xF; \
-	current = pixel[IDX]; \
-	if (pixelData && IS_WRITABLE(current)) { \
-		COMPOSITE_16_ ## OBJWIN (BLEND, IDX); \
-	} \
+	pixelData = tileData & 0xF;                      \
+	current = pixel[IDX];                            \
+	if (pixelData && IS_WRITABLE(current)) {         \
+		COMPOSITE_16_##OBJWIN(BLEND, IDX);           \
+	}                                                \
 	tileData >>= 4;
 
 #define BACKGROUND_DRAW_PIXEL_256(BLEND, OBJWIN, IDX) \
-	pixelData = tileData & 0xFF; \
-	current = pixel[IDX]; \
-	if (pixelData && IS_WRITABLE(current)) { \
-		COMPOSITE_256_ ## OBJWIN (BLEND, IDX); \
-	} \
+	pixelData = tileData & 0xFF;                      \
+	current = pixel[IDX];                             \
+	if (pixelData && IS_WRITABLE(current)) {          \
+		COMPOSITE_256_##OBJWIN(BLEND, IDX);           \
+	}                                                 \
 	tileData >>= 8;
 
 // TODO: Remove UNUSEDs after implementing OBJWIN for modes 3 - 5
 #define PREPARE_OBJWIN                                                                            \
 	int objwinSlowPath = GBARegisterDISPCNTIsObjwinEnable(renderer->dispcnt);                     \
-	mColor* objwinPalette = renderer->normalPalette;                                             \
+	mColor* objwinPalette = renderer->normalPalette;                                              \
 	if (renderer->d.highlightAmount && background->highlight) {                                   \
 		objwinPalette = renderer->highlightPalette;                                               \
 	}                                                                                             \
@@ -170,49 +173,49 @@ static inline void _compositeNoBlendNoObjwin(struct GBAVideoSoftwareRenderer* re
 		}                                                                                         \
 	}
 
-#define BACKGROUND_BITMAP_INIT                                                                                        \
-	int32_t x = background->sx + (renderer->start - 1) * background->dx;                                              \
-	int32_t y = background->sy + (renderer->start - 1) * background->dy;                                              \
-	int mosaicH = 0;                                                                                                  \
-	int mosaicWait = 0;                                                                                               \
-	int32_t localX;                                                                                                   \
-	int32_t localY;                                                                                                   \
-	if (background->mosaic) {                                                                                         \
-		int mosaicV = GBAMosaicControlGetBgV(renderer->mosaic) + 1;                                                   \
-		mosaicH = GBAMosaicControlGetBgH(renderer->mosaic) + 1;                                                       \
-		mosaicWait = (mosaicH - renderer->start + GBA_VIDEO_HORIZONTAL_PIXELS * mosaicH) % mosaicH;                   \
-		int32_t startX = renderer->start - (renderer->start % mosaicH);                                               \
-		--mosaicH;                                                                                                    \
-		localX = -(inY % mosaicV) * background->dmx;                                                                  \
-		localY = -(inY % mosaicV) * background->dmy;                                                                  \
-		x += localX;                                                                                                  \
-		y += localY;                                                                                                  \
-		localX += background->sx + startX * background->dx;                                                           \
-		localY += background->sy + startX * background->dy;                                                           \
-	}                                                                                                                 \
-                                                                                                                      \
-	uint32_t flags = background->flags;                                                                               \
-	uint32_t objwinFlags = background->objwinFlags;                                                                   \
-	bool variant = background->variant;                                                                               \
-	mColor* palette = renderer->normalPalette;                                                                       \
-	if (renderer->d.highlightAmount && background->highlight) {                                                       \
-		palette = renderer->highlightPalette;                                                                         \
-	}                                                                                                                 \
-	if (variant) {                                                                                                    \
-		palette = renderer->variantPalette;                                                                           \
-		if (renderer->d.highlightAmount && background->highlight) {                                                   \
-			palette = renderer->highlightVariantPalette;                                                              \
-		}                                                                                                             \
-	}                                                                                                                 \
-	UNUSED(palette);                                                                                                  \
+#define BACKGROUND_BITMAP_INIT                                                                      \
+	int32_t x = background->sx + (renderer->start - 1) * background->dx;                            \
+	int32_t y = background->sy + (renderer->start - 1) * background->dy;                            \
+	int mosaicH = 0;                                                                                \
+	int mosaicWait = 0;                                                                             \
+	int32_t localX;                                                                                 \
+	int32_t localY;                                                                                 \
+	if (background->mosaic) {                                                                       \
+		int mosaicV = GBAMosaicControlGetBgV(renderer->mosaic) + 1;                                 \
+		mosaicH = GBAMosaicControlGetBgH(renderer->mosaic) + 1;                                     \
+		mosaicWait = (mosaicH - renderer->start + GBA_VIDEO_HORIZONTAL_PIXELS * mosaicH) % mosaicH; \
+		int32_t startX = renderer->start - (renderer->start % mosaicH);                             \
+		--mosaicH;                                                                                  \
+		localX = -(inY % mosaicV) * background->dmx;                                                \
+		localY = -(inY % mosaicV) * background->dmy;                                                \
+		x += localX;                                                                                \
+		y += localY;                                                                                \
+		localX += background->sx + startX * background->dx;                                         \
+		localY += background->sy + startX * background->dy;                                         \
+	}                                                                                               \
+                                                                                                    \
+	uint32_t flags = background->flags;                                                             \
+	uint32_t objwinFlags = background->objwinFlags;                                                 \
+	bool variant = background->variant;                                                             \
+	mColor* palette = renderer->normalPalette;                                                      \
+	if (renderer->d.highlightAmount && background->highlight) {                                     \
+		palette = renderer->highlightPalette;                                                       \
+	}                                                                                               \
+	if (variant) {                                                                                  \
+		palette = renderer->variantPalette;                                                         \
+		if (renderer->d.highlightAmount && background->highlight) {                                 \
+			palette = renderer->highlightVariantPalette;                                            \
+		}                                                                                           \
+	}                                                                                               \
+	UNUSED(palette);                                                                                \
 	PREPARE_OBJWIN;
 
-#define TEST_LAYER_ENABLED(X) \
-	!softwareRenderer->d.disableBG[X] && \
-	(softwareRenderer->bg[X].enabled == ENABLED_MAX && \
-	(GBAWindowControlIsBg ## X ## Enable(softwareRenderer->currentWindow.packed) || \
-	(GBARegisterDISPCNTIsObjwinEnable(softwareRenderer->dispcnt) && GBAWindowControlIsBg ## X ## Enable (softwareRenderer->objwin.packed))) && \
-	softwareRenderer->bg[X].priority == priority)
+#define TEST_LAYER_ENABLED(X)                                                                                         \
+	!softwareRenderer->d.disableBG[X] && (softwareRenderer->bg[X].enabled == ENABLED_MAX &&                           \
+	                                      (GBAWindowControlIsBg##X##Enable(softwareRenderer->currentWindow.packed) || \
+	                                       (GBARegisterDISPCNTIsObjwinEnable(softwareRenderer->dispcnt) &&            \
+	                                        GBAWindowControlIsBg##X##Enable(softwareRenderer->objwin.packed))) &&     \
+	                                      softwareRenderer->bg[X].priority == priority)
 
 static inline unsigned _brighten(unsigned color, int y) {
 	unsigned c = 0;

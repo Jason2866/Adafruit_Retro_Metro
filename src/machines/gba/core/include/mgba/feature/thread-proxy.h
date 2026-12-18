@@ -15,11 +15,7 @@ CXX_GUARD_START
 #include <mgba-util/threading.h>
 #include <mgba-util/ring-fifo.h>
 
-enum mVideoThreadProxyState {
-	PROXY_THREAD_STOPPED = 0,
-	PROXY_THREAD_IDLE,
-	PROXY_THREAD_BUSY
-};
+enum mVideoThreadProxyState { PROXY_THREAD_STOPPED = 0, PROXY_THREAD_IDLE, PROXY_THREAD_BUSY };
 
 struct mVideoThreadProxy {
 	struct mVideoLogger d;

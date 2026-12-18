@@ -64,14 +64,16 @@ void mInputBindAxis(struct mInputMap*, uint32_t type, int axis, const struct mIn
 void mInputUnbindAxis(struct mInputMap*, uint32_t type, int axis);
 void mInputUnbindAllAxes(struct mInputMap*, uint32_t type);
 const struct mInputAxis* mInputQueryAxis(const struct mInputMap*, uint32_t type, int axis);
-void mInputEnumerateAxes(const struct mInputMap*, uint32_t type, void (handler(int axis, const struct mInputAxis* description, void* user)), void* user);
+void mInputEnumerateAxes(const struct mInputMap*, uint32_t type,
+                         void(handler(int axis, const struct mInputAxis* description, void* user)), void* user);
 
 int mInputMapHat(const struct mInputMap*, uint32_t type, int id, int direction);
 void mInputBindHat(struct mInputMap*, uint32_t type, int id, const struct mInputHatBindings* bindings);
 bool mInputQueryHat(const struct mInputMap*, uint32_t type, int id, struct mInputHatBindings* bindings);
 void mInputUnbindHat(struct mInputMap*, uint32_t type, int id);
 void mInputUnbindAllHats(struct mInputMap*, uint32_t type);
-void mInputEnumerateHats(const struct mInputMap*, uint32_t type, void (handler(int hat, const struct mInputHatBindings* bindings, void* user)), void* user);
+void mInputEnumerateHats(const struct mInputMap*, uint32_t type,
+                         void(handler(int hat, const struct mInputHatBindings* bindings, void* user)), void* user);
 
 bool mInputMapLoad(struct mInputMap*, uint32_t type, const struct Configuration*);
 void mInputMapSave(const struct mInputMap*, uint32_t type, struct Configuration*);
@@ -79,15 +81,19 @@ void mInputMapSave(const struct mInputMap*, uint32_t type, struct Configuration*
 bool mInputProfileLoad(struct mInputMap*, uint32_t type, const struct Configuration*, const char* profile);
 void mInputProfileSave(const struct mInputMap*, uint32_t type, struct Configuration*, const char* profile);
 
-const char* mInputGetPreferredDeviceType(const struct Configuration*, const char* platformName, uint32_t type, int playerId);
-const char* mInputGetPreferredDeviceSerial(const struct Configuration*, const char* platformName, uint32_t type, int playerId);
-void mInputSetPreferredDeviceType(struct Configuration*, const char* platformName, uint32_t type, int playerId, const char* deviceType);
-void mInputSetPreferredDeviceSerial(struct Configuration*, const char* platformName, uint32_t type, int playerId, const char* serial);
+const char* mInputGetPreferredDeviceType(const struct Configuration*, const char* platformName, uint32_t type,
+                                         int playerId);
+const char* mInputGetPreferredDeviceSerial(const struct Configuration*, const char* platformName, uint32_t type,
+                                           int playerId);
+void mInputSetPreferredDeviceType(struct Configuration*, const char* platformName, uint32_t type, int playerId,
+                                  const char* deviceType);
+void mInputSetPreferredDeviceSerial(struct Configuration*, const char* platformName, uint32_t type, int playerId,
+                                    const char* serial);
 
-const char* mInputGetCustomValue(const struct Configuration* config, const char* platformName, uint32_t type, const char* key,
-                                 const char* profile);
-void mInputSetCustomValue(struct Configuration* config, const char* platformName, uint32_t type, const char* key, const char* value,
-                          const char* profile);
+const char* mInputGetCustomValue(const struct Configuration* config, const char* platformName, uint32_t type,
+                                 const char* key, const char* profile);
+void mInputSetCustomValue(struct Configuration* config, const char* platformName, uint32_t type, const char* key,
+                          const char* value, const char* profile);
 
 CXX_GUARD_END
 

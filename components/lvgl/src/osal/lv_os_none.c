@@ -37,9 +37,8 @@
  **********************/
 
 #ifndef __linux__
-uint32_t lv_os_get_idle_percent(void)
-{
-    return lv_timer_get_idle();
+uint32_t lv_os_get_idle_percent(void) {
+	return lv_timer_get_idle();
 }
 #endif /*__linux__*/
 

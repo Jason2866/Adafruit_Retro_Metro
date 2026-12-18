@@ -27,70 +27,60 @@ static input_t ports[2];
 static int strobe = 0;
 
 
-void input_write(uint32 address, uint8 value)
-{
-    value &= 1;
+void input_write(uint32 address, uint8 value) {
+	value &= 1;
 
-    if (!value && strobe)
-    {
-        ports[0].reads = 0;
-        ports[1].reads = 0;
-    }
+	if (!value && strobe) {
+		ports[0].reads = 0;
+		ports[1].reads = 0;
+	}
 
-    strobe = value;
+	strobe = value;
 }
 
-uint8 input_read(uint32 address)
-{
-    /* 0x4016 = JOY0, 0x4017 = JOY1 */
-    input_t *port = &ports[address & 1];
-    unsigned retval = 0;
-    unsigned value = 0;
+uint8 input_read(uint32 address) {
+	/* 0x4016 = JOY0, 0x4017 = JOY1 */
+	input_t* port = &ports[address & 1];
+	unsigned retval = 0;
+	unsigned value = 0;
 
-    if (port->type == NES_JOYPAD)
-    {
-        value = port->state;
-    }
+	if (port->type == NES_JOYPAD) {
+		value = port->state;
+	}
 
-    /* mask out left/right simultaneous keypresses */
-    if ((value & NES_PAD_UP) && (value & NES_PAD_DOWN))
-        value &= ~(NES_PAD_UP | NES_PAD_DOWN);
+	/* mask out left/right simultaneous keypresses */
+	if ((value & NES_PAD_UP) && (value & NES_PAD_DOWN)) value &= ~(NES_PAD_UP | NES_PAD_DOWN);
 
-    if ((value & NES_PAD_LEFT) && (value & NES_PAD_RIGHT))
-        value &= ~(NES_PAD_LEFT | NES_PAD_RIGHT);
+	if ((value & NES_PAD_LEFT) && (value & NES_PAD_RIGHT)) value &= ~(NES_PAD_LEFT | NES_PAD_RIGHT);
 
-    /* return (0x40 | value) due to bus conflicts */
-    retval |= (0x40 | ((value >> port->reads++) & 1));
+	/* return (0x40 | value) due to bus conflicts */
+	retval |= (0x40 | ((value >> port->reads++) & 1));
 
-    if (address == 0x4017 && port->type == NES_ZAPPER) // JOY1 also manages the zapper
-    {
-        retval |= port->state;
-    }
+	if (address == 0x4017 && port->type == NES_ZAPPER) // JOY1 also manages the zapper
+	{
+		retval |= port->state;
+	}
 
-    return retval;
+	return retval;
 }
 
-void input_connect(int port, nes_dev_t type)
-{
-    ports[port & 1].type = type;
-    ports[port & 1].reads = 0;
-    ports[port & 1].state = 0;
+void input_connect(int port, nes_dev_t type) {
+	ports[port & 1].type = type;
+	ports[port & 1].reads = 0;
+	ports[port & 1].state = 0;
 }
 
-void input_update(int port, int state)
-{
-    ports[port & 1].state = state;
+void input_update(int port, int state) {
+	ports[port & 1].state = state;
 }
 
-input_t *input_init(void)
-{
-    input_connect(0, NES_JOYPAD);
-    input_connect(1, NES_NOTHING);
-    return (input_t *)ports;
+input_t* input_init(void) {
+	input_connect(0, NES_JOYPAD);
+	input_connect(1, NES_NOTHING);
+	return (input_t*)ports;
 }
 
-void input_reset(void)
-{
-    ports[0].reads = ports[1].reads = 0;
-    ports[0].state = ports[1].state = 0;
+void input_reset(void) {
+	ports[0].reads = ports[1].reads = 0;
+	ports[0].state = ports[1].state = 0;
 }

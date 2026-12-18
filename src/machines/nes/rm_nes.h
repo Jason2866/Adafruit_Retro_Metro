@@ -35,27 +35,26 @@ extern "C" {
 
 // Starts a game. `rom` must stay valid (and writable) until rm_nes_stop().
 // False with a message in `err` if the ROM isn't usable.
-bool rm_nes_start(uint8_t *rom, size_t size, uint32_t sample_rate, const char *save_path, char *err,
-                  size_t err_cap);
+bool rm_nes_start(uint8_t* rom, size_t size, uint32_t sample_rate, const char* save_path, char* err, size_t err_cap);
 void rm_nes_stop(void);  // saves, then frees what start allocated
 bool rm_nes_running(void);
 
 void rm_nes_set_pad(uint8_t nes_buttons);  // NES_BTN_* bits, player 1
 
 void rm_nes_run_frame(void);
-const uint16_t *rm_nes_frame(void);        // NES_LCD_W x NES_LCD_H RGB565, the last frame
-uint32_t rm_nes_audio(int16_t *out, uint32_t cap);  // that frame's mono samples, returns the count
+const uint16_t* rm_nes_frame(void);        // NES_LCD_W x NES_LCD_H RGB565, the last frame
+uint32_t rm_nes_audio(int16_t* out, uint32_t cap);  // that frame's mono samples, returns the count
 
 bool rm_nes_has_battery(void);
 bool rm_nes_save(void);                    // writes the save file if cartridge RAM changed
 
 // Save states: the whole machine to/from a file (nofrendo's SNSS format).
 // Load restores the picture on the next rm_nes_run_frame().
-bool rm_nes_state_save(const char *path);
-bool rm_nes_state_load(const char *path);
+bool rm_nes_state_save(const char* path);
+bool rm_nes_state_load(const char* path);
 void rm_nes_reset(void);                   // the console's RESET button
 
-const char *rm_nes_mapper(void);           // "MMC1", ...
+const char* rm_nes_mapper(void);           // "MMC1", ...
 void rm_nes_set_palette(uint32_t n);       // nes_core_palette_count() palettes
 
 #ifdef __cplusplus

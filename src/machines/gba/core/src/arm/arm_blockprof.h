@@ -67,55 +67,83 @@ ARMBlockProfEntry* ARMBlockProfFind(uint32_t tag, uint32_t set);
 void ARMBlockProfBuilt(uint32_t tag, uint32_t set);
 void ARMBlockProfEvent(const char* name, uint32_t host);
 
-#define BP_NOW() ((uint32_t) esp_cpu_get_cycle_count())
+#define BP_NOW() ((uint32_t)esp_cpu_get_cycle_count())
 
 // The profiler's own lookups are kept out of the block's time.
-#define BP_ENTER(CPU) do { g_bp.t0 = BP_NOW(); g_bp.g0 = (CPU)->cycles; } while (0)
-#define BP_BUILD_BEGIN() do { g_bp.t_build = BP_NOW(); g_bp.n_ops = 0; } while (0)
-#define BP_BUILD_OP(OP) do { if (g_bp.n_ops < BP_MAX_OPS) g_bp.ops[g_bp.n_ops++] = (OP); } while (0)
-#define BP_BUILD_END(TAG, SET) do { \
+#define BP_ENTER(CPU)            \
+	do {                         \
+		g_bp.t0 = BP_NOW();      \
+		g_bp.g0 = (CPU)->cycles; \
+	} while (0)
+#define BP_BUILD_BEGIN()         \
+	do {                         \
+		g_bp.t_build = BP_NOW(); \
+		g_bp.n_ops = 0;          \
+	} while (0)
+#define BP_BUILD_OP(OP)                                             \
+	do {                                                            \
+		if (g_bp.n_ops < BP_MAX_OPS) g_bp.ops[g_bp.n_ops++] = (OP); \
+	} while (0)
+#define BP_BUILD_END(TAG, SET)                    \
+	do {                                          \
 		uint32_t bp_dt = BP_NOW() - g_bp.t_build; \
-		g_bp.build_host += bp_dt; \
-		ARMBlockProfBuilt((TAG), (SET)); \
-		g_bp.t0 += BP_NOW() - g_bp.t_build; \
+		g_bp.build_host += bp_dt;                 \
+		ARMBlockProfBuilt((TAG), (SET));          \
+		g_bp.t0 += BP_NOW() - g_bp.t_build;       \
 	} while (0)
-#define BP_BLOCK_BEGIN(TAG, SET) do { \
-		uint32_t bp_t = BP_NOW(); \
+#define BP_BLOCK_BEGIN(TAG, SET)                   \
+	do {                                           \
+		uint32_t bp_t = BP_NOW();                  \
 		g_bp.cur = ARMBlockProfFind((TAG), (SET)); \
-		g_bp.t0 += BP_NOW() - bp_t; \
+		g_bp.t0 += BP_NOW() - bp_t;                \
 	} while (0)
-#define BP_BLOCK_END(CPU, HANDLERS) do { \
-		uint32_t bp_dt = BP_NOW() - g_bp.t0; \
-		g_bp.cur->host += bp_dt; \
-		g_bp.cur->guest += (uint32_t) ((CPU)->cycles - g_bp.g0); \
-		g_bp.cur->handlers += (HANDLERS); \
-		++g_bp.cur->execs; \
-		BP_ENTER(CPU); \
+#define BP_BLOCK_END(CPU, HANDLERS)                             \
+	do {                                                        \
+		uint32_t bp_dt = BP_NOW() - g_bp.t0;                    \
+		g_bp.cur->host += bp_dt;                                \
+		g_bp.cur->guest += (uint32_t)((CPU)->cycles - g_bp.g0); \
+		g_bp.cur->handlers += (HANDLERS);                       \
+		++g_bp.cur->execs;                                      \
+		BP_ENTER(CPU);                                          \
 	} while (0)
-#define BP_EVENTS_BEGIN() do { g_bp.t0 = BP_NOW(); } while (0)
-#define BP_EVENTS_END() do { g_bp.events_host += (uint32_t) (BP_NOW() - g_bp.t0); } while (0)
+#define BP_EVENTS_BEGIN()   \
+	do {                    \
+		g_bp.t0 = BP_NOW(); \
+	} while (0)
+#define BP_EVENTS_END()                                     \
+	do {                                                    \
+		g_bp.events_host += (uint32_t)(BP_NOW() - g_bp.t0); \
+	} while (0)
 // Around one timing event's callback.
-#define BP_EVENT_BEGIN(NAME) const char* bp_event = (NAME); uint32_t bp_event_t = BP_NOW()
+#define BP_EVENT_BEGIN(NAME)       \
+	const char* bp_event = (NAME); \
+	uint32_t bp_event_t = BP_NOW()
 #define BP_EVENT_END() ARMBlockProfEvent(bp_event, BP_NOW() - bp_event_t)
-#define BP_COUNT(WHAT) do { ++g_bp.WHAT; } while (0)
+#define BP_COUNT(WHAT) \
+	do {               \
+		++g_bp.WHAT;   \
+	} while (0)
 // An ARM instruction whose condition failed: no handler call (BP_BLOCK_END
 // counts instructions, this takes one back; unsigned, so the sum comes out).
-#define BP_SKIPPED() do { --g_bp.cur->handlers; } while (0)
+#define BP_SKIPPED()          \
+	do {                      \
+		--g_bp.cur->handlers; \
+	} while (0)
 
 #else
 
-#define BP_ENTER(CPU) ((void) 0)
-#define BP_BUILD_BEGIN() ((void) 0)
-#define BP_BUILD_OP(OP) ((void) 0)
-#define BP_BUILD_END(TAG, SET) ((void) 0)
-#define BP_BLOCK_BEGIN(TAG, SET) ((void) 0)
-#define BP_BLOCK_END(CPU, HANDLERS) ((void) 0)
-#define BP_EVENTS_BEGIN() ((void) 0)
-#define BP_EVENTS_END() ((void) 0)
-#define BP_EVENT_BEGIN(NAME) ((void) 0)
-#define BP_EVENT_END() ((void) 0)
-#define BP_COUNT(WHAT) ((void) 0)
-#define BP_SKIPPED() ((void) 0)
+#define BP_ENTER(CPU) ((void)0)
+#define BP_BUILD_BEGIN() ((void)0)
+#define BP_BUILD_OP(OP) ((void)0)
+#define BP_BUILD_END(TAG, SET) ((void)0)
+#define BP_BLOCK_BEGIN(TAG, SET) ((void)0)
+#define BP_BLOCK_END(CPU, HANDLERS) ((void)0)
+#define BP_EVENTS_BEGIN() ((void)0)
+#define BP_EVENTS_END() ((void)0)
+#define BP_EVENT_BEGIN(NAME) ((void)0)
+#define BP_EVENT_END() ((void)0)
+#define BP_COUNT(WHAT) ((void)0)
+#define BP_SKIPPED() ((void)0)
 
 #endif
 

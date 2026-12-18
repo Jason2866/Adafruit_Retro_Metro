@@ -15,81 +15,82 @@
 #define MGBA_HOT
 #endif
 
-#define BACKGROUND_BITMAP_ITERATE(W, H) \
-	x += background->dx; \
-	y += background->dy; \
+#define BACKGROUND_BITMAP_ITERATE(W, H)                                      \
+	x += background->dx;                                                     \
+	y += background->dy;                                                     \
 	if ((x < 0 || y < 0 || (x >> 8) >= W || (y >> 8) >= H) && !mosaicWait) { \
-		continue; \
-	} \
-	localX = x; \
+		continue;                                                            \
+	}                                                                        \
+	localX = x;                                                              \
 	localY = y;
 
-#define MODE_2_COORD_OVERFLOW \
+#define MODE_2_COORD_OVERFLOW        \
 	localX = x & (sizeAdjusted - 1); \
-	localY = y & (sizeAdjusted - 1); \
+	localY = y & (sizeAdjusted - 1);
 
-#define MODE_2_COORD_NO_OVERFLOW \
+#define MODE_2_COORD_NO_OVERFLOW         \
 	if ((x | y) & ~(sizeAdjusted - 1)) { \
-		continue; \
-	} \
-	localX = x; \
+		continue;                        \
+	}                                    \
+	localX = x;                          \
 	localY = y;
 
-#define MODE_2_NO_MOSAIC(COORD) \
-	COORD \
+#define MODE_2_NO_MOSAIC(COORD)                                                           \
+	COORD                                                                                 \
 	mapData = screenBase[(localX >> 11) + (((localY >> 7) & 0x7F0) << background->size)]; \
 	pixelData = charBase[(mapData << 6) + ((localY & 0x700) >> 5) + ((localX & 0x700) >> 8)];
 
-#define MODE_2_MOSAIC(COORD) \
-		if (!mosaicWait) { \
-			MODE_2_NO_MOSAIC(COORD) \
-			mosaicWait = mosaicH; \
-		} else { \
-			--mosaicWait; \
-		}
+#define MODE_2_MOSAIC(COORD)    \
+	if (!mosaicWait) {          \
+		MODE_2_NO_MOSAIC(COORD) \
+		mosaicWait = mosaicH;   \
+	} else {                    \
+		--mosaicWait;           \
+	}
 
-#define MODE_2_LOOP(MOSAIC, COORD, BLEND, OBJWIN) \
+#define MODE_2_LOOP(MOSAIC, COORD, BLEND, OBJWIN)                                                       \
 	for (outX = renderer->start, pixel = &renderer->row[outX]; outX < renderer->end; ++outX, ++pixel) { \
-		x += background->dx; \
-		y += background->dy; \
-		\
-		uint32_t current = *pixel; \
-		MOSAIC(COORD) \
-		if (pixelData && IS_WRITABLE(current)) { \
-			COMPOSITE_256_ ## OBJWIN (BLEND, 0); \
-		} \
+		x += background->dx;                                                                            \
+		y += background->dy;                                                                            \
+                                                                                                        \
+		uint32_t current = *pixel;                                                                      \
+		MOSAIC(COORD)                                                                                   \
+		if (pixelData && IS_WRITABLE(current)) {                                                        \
+			COMPOSITE_256_##OBJWIN(BLEND, 0);                                                           \
+		}                                                                                               \
 	}
 
-#define DRAW_BACKGROUND_MODE_2(BLEND, OBJWIN) \
-	if (background->overflow) { \
-		if (mosaicH > 1) { \
-			localX &= sizeAdjusted - 1; \
-			localY &= sizeAdjusted - 1; \
-			MODE_2_NO_MOSAIC(); \
-			MODE_2_LOOP(MODE_2_MOSAIC, MODE_2_COORD_OVERFLOW, BLEND, OBJWIN); \
-		} else { \
-			MODE_2_LOOP(MODE_2_NO_MOSAIC, MODE_2_COORD_OVERFLOW, BLEND, OBJWIN); \
-		} \
-	} else { \
-		if (mosaicH > 1) { \
-			if (!((x | y) & ~(sizeAdjusted - 1))) { \
-				localX &= sizeAdjusted - 1; \
-				localY &= sizeAdjusted - 1; \
-				MODE_2_NO_MOSAIC(); \
-			} \
-			MODE_2_LOOP(MODE_2_MOSAIC, MODE_2_COORD_NO_OVERFLOW, BLEND, OBJWIN); \
-		} else { \
+#define DRAW_BACKGROUND_MODE_2(BLEND, OBJWIN)                                       \
+	if (background->overflow) {                                                     \
+		if (mosaicH > 1) {                                                          \
+			localX &= sizeAdjusted - 1;                                             \
+			localY &= sizeAdjusted - 1;                                             \
+			MODE_2_NO_MOSAIC();                                                     \
+			MODE_2_LOOP(MODE_2_MOSAIC, MODE_2_COORD_OVERFLOW, BLEND, OBJWIN);       \
+		} else {                                                                    \
+			MODE_2_LOOP(MODE_2_NO_MOSAIC, MODE_2_COORD_OVERFLOW, BLEND, OBJWIN);    \
+		}                                                                           \
+	} else {                                                                        \
+		if (mosaicH > 1) {                                                          \
+			if (!((x | y) & ~(sizeAdjusted - 1))) {                                 \
+				localX &= sizeAdjusted - 1;                                         \
+				localY &= sizeAdjusted - 1;                                         \
+				MODE_2_NO_MOSAIC();                                                 \
+			}                                                                       \
+			MODE_2_LOOP(MODE_2_MOSAIC, MODE_2_COORD_NO_OVERFLOW, BLEND, OBJWIN);    \
+		} else {                                                                    \
 			MODE_2_LOOP(MODE_2_NO_MOSAIC, MODE_2_COORD_NO_OVERFLOW, BLEND, OBJWIN); \
-		} \
+		}                                                                           \
 	}
 
-void GBAVideoSoftwareRendererDrawBackgroundMode2(struct GBAVideoSoftwareRenderer* renderer, struct GBAVideoSoftwareBackground* background, int inY) {
+void GBAVideoSoftwareRendererDrawBackgroundMode2(struct GBAVideoSoftwareRenderer* renderer,
+                                                 struct GBAVideoSoftwareBackground* background, int inY) {
 	int sizeAdjusted = 0x8000 << background->size;
 
 	BACKGROUND_BITMAP_INIT;
 
-	uint8_t* screenBase = &((uint8_t*) renderer->d.vram)[background->screenBase];
-	uint8_t* charBase = &((uint8_t*) renderer->d.vram)[background->charBase];
+	uint8_t* screenBase = &((uint8_t*)renderer->d.vram)[background->screenBase];
+	uint8_t* charBase = &((uint8_t*)renderer->d.vram)[background->charBase];
 	uint8_t mapData;
 	uint8_t pixelData = 0;
 
@@ -111,11 +112,13 @@ void GBAVideoSoftwareRendererDrawBackgroundMode2(struct GBAVideoSoftwareRenderer
 	}
 }
 
-MGBA_HOT void GBAVideoSoftwareRendererDrawBackgroundMode3(struct GBAVideoSoftwareRenderer* renderer, struct GBAVideoSoftwareBackground* background, int inY) {
+MGBA_HOT void GBAVideoSoftwareRendererDrawBackgroundMode3(struct GBAVideoSoftwareRenderer* renderer,
+                                                          struct GBAVideoSoftwareBackground* background, int inY) {
 	BACKGROUND_BITMAP_INIT;
 
 	uint32_t color = renderer->normalPalette[0];
-	if (mosaicWait && localX >= 0 && localY >= 0 && (localX >> 8) < GBA_VIDEO_HORIZONTAL_PIXELS && (localY >> 8) < GBA_VIDEO_VERTICAL_PIXELS) {
+	if (mosaicWait && localX >= 0 && localY >= 0 && (localX >> 8) < GBA_VIDEO_HORIZONTAL_PIXELS &&
+	    (localY >> 8) < GBA_VIDEO_VERTICAL_PIXELS) {
 		LOAD_16(color, ((localX >> 8) + (localY >> 8) * GBA_VIDEO_HORIZONTAL_PIXELS) << 1, renderer->d.vram);
 		color = mColorFrom555(color);
 	}
@@ -150,7 +153,8 @@ MGBA_HOT void GBAVideoSoftwareRendererDrawBackgroundMode3(struct GBAVideoSoftwar
 	}
 }
 
-MGBA_HOT void GBAVideoSoftwareRendererDrawBackgroundMode4(struct GBAVideoSoftwareRenderer* renderer, struct GBAVideoSoftwareBackground* background, int inY) {
+MGBA_HOT void GBAVideoSoftwareRendererDrawBackgroundMode4(struct GBAVideoSoftwareRenderer* renderer,
+                                                          struct GBAVideoSoftwareBackground* background, int inY) {
 	BACKGROUND_BITMAP_INIT;
 
 	uint16_t color = 0;
@@ -158,7 +162,8 @@ MGBA_HOT void GBAVideoSoftwareRendererDrawBackgroundMode4(struct GBAVideoSoftwar
 	if (GBARegisterDISPCNTIsFrameSelect(renderer->dispcnt)) {
 		offset = 0xA000;
 	}
-	if (mosaicWait && localX >= 0 && localY >= 0 && (localX >> 8) < GBA_VIDEO_HORIZONTAL_PIXELS && (localY >> 8) < GBA_VIDEO_VERTICAL_PIXELS) {
+	if (mosaicWait && localX >= 0 && localY >= 0 && (localX >> 8) < GBA_VIDEO_HORIZONTAL_PIXELS &&
+	    (localY >> 8) < GBA_VIDEO_VERTICAL_PIXELS) {
 		color = ((uint8_t*)renderer->d.vram)[offset + (localX >> 8) + (localY >> 8) * GBA_VIDEO_HORIZONTAL_PIXELS];
 	}
 
@@ -191,7 +196,8 @@ MGBA_HOT void GBAVideoSoftwareRendererDrawBackgroundMode4(struct GBAVideoSoftwar
 	}
 }
 
-MGBA_HOT void GBAVideoSoftwareRendererDrawBackgroundMode5(struct GBAVideoSoftwareRenderer* renderer, struct GBAVideoSoftwareBackground* background, int inY) {
+MGBA_HOT void GBAVideoSoftwareRendererDrawBackgroundMode5(struct GBAVideoSoftwareRenderer* renderer,
+                                                          struct GBAVideoSoftwareBackground* background, int inY) {
 	BACKGROUND_BITMAP_INIT;
 
 	uint32_t color = renderer->normalPalette[0];

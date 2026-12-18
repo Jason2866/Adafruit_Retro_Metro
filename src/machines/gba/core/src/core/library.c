@@ -35,19 +35,20 @@ struct mLibrary {
 	const struct NoIntroDB* gameDB;
 };
 
-#define CONSTRAINTS_ROMONLY \
-	"CASE WHEN :useSize THEN roms.size = :size ELSE 1 END AND " \
+#define CONSTRAINTS_ROMONLY                                                 \
+	"CASE WHEN :useSize THEN roms.size = :size ELSE 1 END AND "             \
 	"CASE WHEN :usePlatform THEN roms.platform = :platform ELSE 1 END AND " \
-	"CASE WHEN :useModels THEN roms.models & :models ELSE 1 END AND " \
-	"CASE WHEN :useCrc32 THEN roms.crc32 = :crc32 ELSE 1 END AND " \
-	"CASE WHEN :useMd5 THEN roms.md5 = :md5 ELSE 1 END AND " \
-	"CASE WHEN :useSha1 THEN roms.sha1 = :sha1 ELSE 1 END AND " \
+	"CASE WHEN :useModels THEN roms.models & :models ELSE 1 END AND "       \
+	"CASE WHEN :useCrc32 THEN roms.crc32 = :crc32 ELSE 1 END AND "          \
+	"CASE WHEN :useMd5 THEN roms.md5 = :md5 ELSE 1 END AND "                \
+	"CASE WHEN :useSha1 THEN roms.sha1 = :sha1 ELSE 1 END AND "             \
 	"CASE WHEN :useInternalCode THEN roms.internalCode = :internalCode ELSE 1 END"
 
-#define CONSTRAINTS \
-	CONSTRAINTS_ROMONLY " AND " \
-	"CASE WHEN :useFilename THEN paths.path = :path ELSE 1 END AND " \
-	"CASE WHEN :useRoot THEN roots.path = :root ELSE 1 END"
+#define CONSTRAINTS                                                      \
+	CONSTRAINTS_ROMONLY                                                  \
+		" AND "                                                          \
+		"CASE WHEN :useFilename THEN paths.path = :path ELSE 1 END AND " \
+		"CASE WHEN :useRoot THEN roots.path = :root ELSE 1 END"
 
 static void _mLibraryDeleteEntry(struct mLibrary* library, struct mLibraryEntry* entry);
 static void _mLibraryInsertEntry(struct mLibrary* library, struct mLibraryEntry* entry);
@@ -66,14 +67,14 @@ static void _bindConstraints(sqlite3_stmt* statement, const struct mLibraryEntry
 		sqlite3_bind_int(statement, index, constraints->crc32);
 	}
 
-	if (memcmp(constraints->md5, &(uint8_t[16]) {0}, 16) != 0) {
+	if (memcmp(constraints->md5, &(uint8_t[16]){0}, 16) != 0) {
 		useIndex = sqlite3_bind_parameter_index(statement, ":useMd5");
 		index = sqlite3_bind_parameter_index(statement, ":md5");
 		sqlite3_bind_int(statement, useIndex, 1);
 		sqlite3_bind_blob(statement, index, constraints->md5, 16, NULL);
 	}
 
-	if (memcmp(constraints->sha1, &(uint8_t[20]) {0}, 20) != 0) {
+	if (memcmp(constraints->sha1, &(uint8_t[20]){0}, 20) != 0) {
 		useIndex = sqlite3_bind_parameter_index(statement, ":useSha1");
 		index = sqlite3_bind_parameter_index(statement, ":sha1");
 		sqlite3_bind_int(statement, useIndex, 1);
@@ -222,7 +223,9 @@ struct mLibrary* mLibraryLoad(const char* path) {
 		goto error;
 	}
 
-	static const char insertRom[] = "INSERT INTO roms (crc32, md5, sha1, size, internalCode, platform, models) VALUES (:crc32, :md5, :sha1, :size, :internalCode, :platform, :models);";
+	static const char insertRom[] =
+		"INSERT INTO roms (crc32, md5, sha1, size, internalCode, platform, models) VALUES (:crc32, :md5, :sha1, :size, "
+		":internalCode, :platform, :models);";
 	if (sqlite3_prepare_v2(library->db, insertRom, -1, &library->insertRom, NULL)) {
 		goto error;
 	}
@@ -247,17 +250,21 @@ struct mLibrary* mLibraryLoad(const char* path) {
 		goto error;
 	}
 
-	static const char selectRoot[] = "SELECT rootid FROM roots WHERE path = ? AND CASE WHEN :useMtime THEN mtime <= :mtime ELSE 1 END;";
+	static const char selectRoot[] =
+		"SELECT rootid FROM roots WHERE path = ? AND CASE WHEN :useMtime THEN mtime <= :mtime ELSE 1 END;";
 	if (sqlite3_prepare_v2(library->db, selectRoot, -1, &library->selectRoot, NULL)) {
 		goto error;
 	}
 
-	static const char count[] = "SELECT count(pathid) FROM paths JOIN roots USING (rootid) JOIN roms USING (romid) WHERE " CONSTRAINTS ";";
+	static const char count[] =
+		"SELECT count(pathid) FROM paths JOIN roots USING (rootid) JOIN roms USING (romid) WHERE " CONSTRAINTS ";";
 	if (sqlite3_prepare_v2(library->db, count, -1, &library->count, NULL)) {
 		goto error;
 	}
 
-	static const char select[] = "SELECT *, paths.path AS filename, roots.path AS base FROM paths JOIN roots USING (rootid) JOIN roms USING (romid) WHERE " CONSTRAINTS " LIMIT :count OFFSET :offset;";
+	static const char select[] =
+		"SELECT *, paths.path AS filename, roots.path AS base FROM paths JOIN roots USING (rootid) JOIN roms USING "
+		"(romid) WHERE " CONSTRAINTS " LIMIT :count OFFSET :offset;";
 	if (sqlite3_prepare_v2(library->db, select, -1, &library->select, NULL)) {
 		goto error;
 	}
@@ -373,7 +380,7 @@ bool _mLibraryAddEntry(struct mLibrary* library, const char* filename, const cha
 	entry.platformModels = M_LIBRARY_MODEL_UNKNOWN;
 #ifdef M_CORE_GB
 	if (entry.platform == mPLATFORM_GB) {
-		struct GB* gb = (struct GB*) core->board;
+		struct GB* gb = (struct GB*)core->board;
 		if (gb->memory.rom) {
 			entry.platformModels = GBValidModels(gb->memory.rom);
 		}
@@ -443,12 +450,13 @@ static void _mLibraryDeleteEntry(struct mLibrary* library, struct mLibraryEntry*
 
 void mLibraryClear(struct mLibrary* library) {
 	sqlite3_exec(library->db,
-		"   BEGIN TRANSACTION;"
-		"\n DELETE FROM roots;"
-		"\n DELETE FROM roms;"
-		"\n DELETE FROM paths;"
-		"\n COMMIT;"
-		"\n VACUUM;", NULL, NULL, NULL);
+	             "   BEGIN TRANSACTION;"
+	             "\n DELETE FROM roots;"
+	             "\n DELETE FROM roms;"
+	             "\n DELETE FROM paths;"
+	             "\n COMMIT;"
+	             "\n VACUUM;",
+	             NULL, NULL, NULL);
 }
 
 size_t mLibraryCount(struct mLibrary* library, const struct mLibraryEntry* constraints) {
@@ -461,7 +469,8 @@ size_t mLibraryCount(struct mLibrary* library, const struct mLibraryEntry* const
 	return sqlite3_column_int64(library->count, 0);
 }
 
-size_t mLibraryGetEntries(struct mLibrary* library, struct mLibraryListing* out, size_t numEntries, size_t offset, const struct mLibraryEntry* constraints) {
+size_t mLibraryGetEntries(struct mLibrary* library, struct mLibraryListing* out, size_t numEntries, size_t offset,
+                          const struct mLibraryEntry* constraints) {
 	mLibraryListingClear(out); // TODO: Free memory
 	sqlite3_clear_bindings(library->select);
 	sqlite3_reset(library->select);
@@ -472,11 +481,12 @@ size_t mLibraryGetEntries(struct mLibrary* library, struct mLibraryListing* out,
 	}
 	int countIndex = sqlite3_bind_parameter_index(library->select, ":count");
 	int offsetIndex = sqlite3_bind_parameter_index(library->select, ":offset");
-	sqlite3_bind_int64(library->select, countIndex, numEntries ? (ssize_t) numEntries : -1);
+	sqlite3_bind_int64(library->select, countIndex, numEntries ? (ssize_t)numEntries : -1);
 	sqlite3_bind_int64(library->select, offsetIndex, offset);
 
 	size_t entryIndex;
-	for (entryIndex = 0; (!numEntries || entryIndex < numEntries) && sqlite3_step(library->select) == SQLITE_ROW; ++entryIndex) {
+	for (entryIndex = 0; (!numEntries || entryIndex < numEntries) && sqlite3_step(library->select) == SQLITE_ROW;
+	     ++entryIndex) {
 		struct mLibraryEntry* entry = mLibraryListingAppend(out);
 		memset(entry, 0, sizeof(*entry));
 		int nCols = sqlite3_column_count(library->select);
@@ -514,13 +524,16 @@ size_t mLibraryGetEntries(struct mLibrary* library, struct mLibraryListing* out,
 			} else if (strcmp(colName, "size") == 0) {
 				entry->filesize = sqlite3_column_int64(library->select, i);
 			} else if (strcmp(colName, "internalCode") == 0 && sqlite3_column_type(library->select, i) == SQLITE_TEXT) {
-				strncpy(entry->internalCode, (const char*) sqlite3_column_text(library->select, i), sizeof(entry->internalCode) - 1);
-			} else if (strcmp(colName, "internalTitle") == 0 && sqlite3_column_type(library->select, i) == SQLITE_TEXT) {
-				strncpy(entry->internalTitle, (const char*) sqlite3_column_text(library->select, i), sizeof(entry->internalTitle) - 1);
+				strncpy(entry->internalCode, (const char*)sqlite3_column_text(library->select, i),
+				        sizeof(entry->internalCode) - 1);
+			} else if (strcmp(colName, "internalTitle") == 0 &&
+			           sqlite3_column_type(library->select, i) == SQLITE_TEXT) {
+				strncpy(entry->internalTitle, (const char*)sqlite3_column_text(library->select, i),
+				        sizeof(entry->internalTitle) - 1);
 			} else if (strcmp(colName, "filename") == 0) {
-				entry->filename = strdup((const char*) sqlite3_column_text(library->select, i));
+				entry->filename = strdup((const char*)sqlite3_column_text(library->select, i));
 			} else if (strcmp(colName, "base") == 0) {
-				entry->base =  strdup((const char*) sqlite3_column_text(library->select, i));
+				entry->base = strdup((const char*)sqlite3_column_text(library->select, i));
 			}
 		}
 	}
@@ -528,9 +541,9 @@ size_t mLibraryGetEntries(struct mLibrary* library, struct mLibraryListing* out,
 }
 
 void mLibraryEntryFree(struct mLibraryEntry* entry) {
-	free((void*) entry->title);
-	free((void*) entry->filename);
-	free((void*) entry->base);
+	free((void*)entry->title);
+	free((void*)entry->filename);
+	free((void*)entry->base);
 }
 
 struct VFile* mLibraryOpenVFile(struct mLibrary* library, const struct mLibraryEntry* entry) {

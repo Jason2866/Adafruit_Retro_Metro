@@ -24,29 +24,23 @@
 #include "../nes/nes.h"
 
 
-static void map_write(uint32 address, uint8 value)
-{
-    /* ($8000-$FFFF) D7-D4 = switch $8000-$BFFF D0: mirror */
-    mmc_bankrom(16, 0x8000, value >> 4);
+static void map_write(uint32 address, uint8 value) {
+	/* ($8000-$FFFF) D7-D4 = switch $8000-$BFFF D0: mirror */
+	mmc_bankrom(16, 0x8000, value >> 4);
 
-    if (value & 1)
-        ppu_setmirroring(PPU_MIRROR_VERT);
-    else
-        ppu_setmirroring(PPU_MIRROR_HORI);
+	if (value & 1) ppu_setmirroring(PPU_MIRROR_VERT);
+	else ppu_setmirroring(PPU_MIRROR_HORI);
 }
 
 
-mapintf_t map93_intf =
-{
-    .number     = 93,
-    .name       = "Mapper 93",
-    .init       = NULL,
-    .vblank     = NULL,
-    .hblank     = NULL,
-    .get_state  = NULL,
-    .set_state  = NULL,
-    .mem_read   = {},
-    .mem_write  = {
-        { 0x8000, 0xFFFF, map_write }
-    },
+mapintf_t map93_intf = {
+	.number = 93,
+	.name = "Mapper 93",
+	.init = NULL,
+	.vblank = NULL,
+	.hblank = NULL,
+	.get_state = NULL,
+	.set_state = NULL,
+	.mem_read = {},
+	.mem_write = {{0x8000, 0xFFFF, map_write}},
 };

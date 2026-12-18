@@ -32,7 +32,8 @@ static struct TextCodecNode* _createNode(void) {
 	return node;
 }
 
-static void _insertLeaf(struct TextCodecNode* node, uint8_t* word, size_t wordLength, uint8_t* output, size_t outputLength) {
+static void _insertLeaf(struct TextCodecNode* node, uint8_t* word, size_t wordLength, uint8_t* output,
+                        size_t outputLength) {
 	if (!wordLength) {
 		node->leafLength = outputLength;
 		node->leaf = malloc(outputLength);
@@ -73,7 +74,7 @@ bool TextCodecLoadTBL(struct TextCodec* codec, struct VFile* vf, bool createReve
 			continue;
 		}
 		size_t i;
-		for (i = 0; i < sizeof(wordBuffer) - 1 && i < (size_t) length; ++i) {
+		for (i = 0; i < sizeof(wordBuffer) - 1 && i < (size_t)length; ++i) {
 			if (!hex8(&lineBuffer[i * 2], &wordBuffer[i])) {
 				break;
 			}
@@ -82,17 +83,10 @@ bool TextCodecLoadTBL(struct TextCodec* codec, struct VFile* vf, bool createReve
 			uint8_t value;
 			if (!hex8(lineBuffer, &value)) {
 				switch (lineBuffer[0]) {
-				case '*':
-					lineBuffer[0] = '\n';
-					break;
-				case '\\':
-					lineBuffer[0] = '\x1E';
-					break;
-				case '/':
-					lineBuffer[0] = '\x1F';
-					break;
-				default:
-					return false;
+					case '*': lineBuffer[0] = '\n'; break;
+					case '\\': lineBuffer[0] = '\x1E'; break;
+					case '/': lineBuffer[0] = '\x1F'; break;
+					default: return false;
 				}
 				size_t start = 1;
 				if (lineBuffer[1] == '=') {
@@ -106,9 +100,9 @@ bool TextCodecLoadTBL(struct TextCodec* codec, struct VFile* vf, bool createReve
 				if (i == 0) {
 					return false;
 				}
-				_insertLeaf(codec->forwardRoot, wordBuffer, i, (uint8_t*) lineBuffer, 1);
+				_insertLeaf(codec->forwardRoot, wordBuffer, i, (uint8_t*)lineBuffer, 1);
 				if (codec->reverseRoot) {
-					_insertLeaf(codec->reverseRoot, (uint8_t*) lineBuffer, 1, wordBuffer, i);
+					_insertLeaf(codec->reverseRoot, (uint8_t*)lineBuffer, 1, wordBuffer, i);
 				}
 			}
 		} else {
@@ -116,9 +110,9 @@ bool TextCodecLoadTBL(struct TextCodec* codec, struct VFile* vf, bool createReve
 				return false;
 			}
 			size_t offset = i * 2 + 1;
-			_insertLeaf(codec->forwardRoot, wordBuffer, i, (uint8_t*) &lineBuffer[offset], length - offset);
+			_insertLeaf(codec->forwardRoot, wordBuffer, i, (uint8_t*)&lineBuffer[offset], length - offset);
 			if (codec->reverseRoot) {
-				_insertLeaf(codec->reverseRoot, (uint8_t*) &lineBuffer[offset], length - offset, wordBuffer, i);
+				_insertLeaf(codec->reverseRoot, (uint8_t*)&lineBuffer[offset], length - offset, wordBuffer, i);
 			}
 		}
 	}

@@ -177,11 +177,7 @@ enum GBHuC3Command {
 	GBHUC3_CMD_TONE = 0xE,
 };
 
-enum GBSachenLockMode {
-	GB_SACHEN_LOCKED_DMG = 0,
-	GB_SACHEN_LOCKED_CGB,
-	GB_SACHEN_UNLOCKED
-};
+enum GBSachenLockMode { GB_SACHEN_LOCKED_DMG = 0, GB_SACHEN_LOCKED_CGB, GB_SACHEN_UNLOCKED };
 
 struct GBMBC1State {
 	int mode;

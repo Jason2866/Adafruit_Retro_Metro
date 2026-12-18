@@ -28,20 +28,20 @@ extern "C" {
 #define NES_LCD_H 240
 
 // Controller bits, the NES's own order.
-#define NES_BTN_A      0x01
-#define NES_BTN_B      0x02
+#define NES_BTN_A 0x01
+#define NES_BTN_B 0x02
 #define NES_BTN_SELECT 0x04
-#define NES_BTN_START  0x08
-#define NES_BTN_UP     0x10
-#define NES_BTN_DOWN   0x20
-#define NES_BTN_LEFT   0x40
-#define NES_BTN_RIGHT  0x80
+#define NES_BTN_START 0x08
+#define NES_BTN_UP 0x10
+#define NES_BTN_DOWN 0x20
+#define NES_BTN_LEFT 0x40
+#define NES_BTN_RIGHT 0x80
 
 typedef enum {
-    NES_CORE_OK = 0,
-    NES_CORE_BAD_ROM,        // not an iNES image nofrendo accepts
-    NES_CORE_UNSUPPORTED,    // a mapper nofrendo doesn't have
-    NES_CORE_NO_MEMORY,
+	NES_CORE_OK = 0,
+	NES_CORE_BAD_ROM,        // not an iNES image nofrendo accepts
+	NES_CORE_UNSUPPORTED,    // a mapper nofrendo doesn't have
+	NES_CORE_NO_MEMORY,
 } nes_core_status_t;
 
 // Allocates the two frame buffers (hal_mem_fast_alloc) if not yet done;
@@ -51,14 +51,14 @@ bool nes_core_reserve_buffers(void);
 
 // Binds the core to a ROM already in memory (kept, not copied; it may be in
 // PSRAM) and resets it. Call once. `sample_rate` is the audio rate.
-nes_core_status_t nes_core_init(uint8_t *rom, uint32_t size, uint32_t sample_rate);
+nes_core_status_t nes_core_init(uint8_t* rom, uint32_t size, uint32_t sample_rate);
 
 // Retro_Metro: frees the running game's emulator state (init does this
 // itself before starting another). The ROM buffer is the caller's.
 void nes_core_shutdown(void);
 
 int nes_core_mapper_number(void);
-const char *nes_core_mapper_name(void);
+const char* nes_core_mapper_name(void);
 
 void nes_core_set_pad(uint8_t bits);
 
@@ -77,10 +77,10 @@ bool nes_core_step_line(void);
 // The front buffer: 240 rows of NES_ROW_PITCH bytes, the 256 visible
 // palette indices of row y starting at base + y * NES_ROW_PITCH +
 // NES_ROW_OFFSET (nofrendo draws 8 bytes of slack either side).
-#define NES_ROW_PITCH  (8 + 256 + 8)
+#define NES_ROW_PITCH (8 + 256 + 8)
 #define NES_ROW_OFFSET 8
-const uint8_t *nes_core_front_base(void);
-const uint8_t *nes_core_front_row(uint32_t y);
+const uint8_t* nes_core_front_base(void);
+const uint8_t* nes_core_front_row(uint32_t y);
 void nes_core_swap(void);
 
 // A frame's audio, after the frame's last line: samples_per_frame() mono
@@ -91,29 +91,29 @@ void nes_core_swap(void);
 // Retro_Metro: 1024 (was 512), so 32 kHz audio (533 a frame) is never cut short.
 #define NES_APU_MAX_SAMPLES 1024
 uint32_t nes_core_audio_samples_per_frame(void);
-void nes_core_audio_render(int16_t *out, uint32_t n);
+void nes_core_audio_render(int16_t* out, uint32_t n);
 
 // RGB565 for each of the 256 index values nofrendo draws with (it repeats
 // the 64 NES colours for sprite priority), for palette `n` of
 // nes_core_palette_count(), or NULL.
 uint32_t nes_core_palette_count(void);
-const char *nes_core_palette_name(uint32_t n);
+const char* nes_core_palette_name(uint32_t n);
 // The palettes as one-word names for the settings file (settings/settings.h),
 // nes_core_palette_count() of them: "nofrendo", "composite", "nes-classic",
 // "ntsc", "pvm", "smooth".
-const char *const *nes_core_palette_keys(void);
-const uint16_t *nes_core_palette565(uint32_t n);
+const char* const* nes_core_palette_keys(void);
+const uint16_t* nes_core_palette565(uint32_t n);
 
 // Retro_Metro: the console's RESET button (soft: battery RAM survives).
 void nes_core_reset(void);
 
 // Retro_Metro: save states (nofrendo's SNSS format, through stdio). 0 = ok.
-int nes_core_state_save(const char *path);
-int nes_core_state_load(const char *path);
+int nes_core_state_save(const char* path);
+int nes_core_state_load(const char* path);
 
 // Cartridge RAM, for battery saves (none if the cart has no battery).
 bool nes_core_has_battery(void);
-uint8_t *nes_core_save_ram(void);
+uint8_t* nes_core_save_ram(void);
 uint32_t nes_core_save_size(void);
 
 #ifdef __cplusplus

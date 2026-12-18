@@ -8,17 +8,21 @@
 #include "cpu.h"
 #include "tables.h"
 
-typedef struct
-{
+typedef struct {
 	short v, x, pat, pal, pri;
 } gb_vs_t;
 
-#define priused(attr) ({uint32_t *a = (uint32_t *)(attr); (int)((a[0]|a[1]|a[2]|a[3]|a[4]|a[5]|a[6]|a[7])&0x80808080);})
+#define priused(attr)                                                                \
+	({                                                                               \
+		uint32_t* a = (uint32_t*)(attr);                                             \
+		(int)((a[0] | a[1] | a[2] | a[3] | a[4] | a[5] | a[6] | a[7]) & 0x80808080); \
+	})
 
-#define blendcpy(dest, src, b, cnt) {					\
-	byte *s = (src), *d = (dest), _b = (b), c = (cnt); 	\
-	while(c--) *(d + c) = *(s + c) | _b; 				\
-}
+#define blendcpy(dest, src, b, cnt)                        \
+	{                                                      \
+		byte *s = (src), *d = (dest), _b = (b), c = (cnt); \
+		while (c--) *(d + c) = *(s + c) | _b;              \
+	}
 
 #define VBANKS GB.vbanks
 #define CYCLES GB.cycles
@@ -36,85 +40,67 @@ static bool pal_dirty;
  * Drawing routines
  */
 
-__attribute__((optimize("unroll-loops")))
-static inline byte *get_patpix(int tile, int x)
-{
-	const byte *vram = VBANKS[0];
+__attribute__((optimize("unroll-loops"))) static inline byte* get_patpix(int tile, int x) {
+	const byte* vram = VBANKS[0];
 	static byte pix[8];
 
 	if (tile & (1 << 11)) // Vertical Flip
 		vram += ((tile & 0x3FF) << 4) | ((7 - x) << 1);
-	else
-		vram += ((tile & 0x3FF) << 4) | (x << 1);
+	else vram += ((tile & 0x3FF) << 4) | (x << 1);
 
 	if (tile & (1 << 10)) // Horizontal Flip
-		for (int k = 0; k < 8; ++k)
-		{
+		for (int k = 0; k < 8; ++k) {
 			pix[k] = ((vram[0] >> k) & 1) | (((vram[1] >> k) & 1) << 1);
 		}
 	else
-		for (int k = 0; k < 8; ++k)
-		{
+		for (int k = 0; k < 8; ++k) {
 			pix[7 - k] = ((vram[0] >> k) & 1) | (((vram[1] >> k) & 1) << 1);
 		}
 
 	return pix;
 }
 
-static inline void tilebuf(int S, int T, int WT, int *WND, int *BG)
-{
+static inline void tilebuf(int S, int T, int WT, int* WND, int* BG) {
 	int cnt, base;
 	byte *tilemap, *attrmap;
-	int *tilebuf;
+	int* tilebuf;
 
 	/* Background tiles */
 
-	const int8_t wraptable[64] = {
-		0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,
-		0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,-32
-	};
-	const int8_t *wrap = wraptable + S;
+	const int8_t wraptable[64] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	                              0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -32};
+	const int8_t* wrap = wraptable + S;
 
-	base = ((R_LCDC&0x08)?0x1C00:0x1800) + (T<<5) + S;
+	base = ((R_LCDC & 0x08) ? 0x1C00 : 0x1800) + (T << 5) + S;
 	tilemap = VBANKS[0] + base;
 	attrmap = VBANKS[1] + base;
 	tilebuf = BG;
 	cnt = ((WX + 7) >> 3) + 1;
 
-	if (IS_CGB)
-	{
+	if (IS_CGB) {
 		if (R_LCDC & 0x10)
-			for (int i = cnt; i > 0; i--)
-			{
-				*(tilebuf++) = *tilemap
-					| (((int)*attrmap & 0x08) << 6)
-					| (((int)*attrmap & 0x60) << 5);
+			for (int i = cnt; i > 0; i--) {
+				*(tilebuf++) = *tilemap | (((int)*attrmap & 0x08) << 6) | (((int)*attrmap & 0x60) << 5);
 				*(tilebuf++) = (((int)*attrmap & 0x07) << 2);
 				attrmap += *wrap + 1;
 				tilemap += *(wrap++) + 1;
 			}
 		else
-			for (int i = cnt; i > 0; i--)
-			{
-				*(tilebuf++) = (0x100 + ((int8_t)*tilemap))
-					| (((int)*attrmap & 0x08) << 6)
-					| (((int)*attrmap & 0x60) << 5);
+			for (int i = cnt; i > 0; i--) {
+				*(tilebuf++) =
+					(0x100 + ((int8_t)*tilemap)) | (((int)*attrmap & 0x08) << 6) | (((int)*attrmap & 0x60) << 5);
 				*(tilebuf++) = (((int)*attrmap & 0x07) << 2);
 				attrmap += *wrap + 1;
 				tilemap += *(wrap++) + 1;
 			}
-	}
-	else
-	{
+	} else {
 		if (R_LCDC & 0x10)
-			for (int i = cnt; i > 0; i--)
-			{
+			for (int i = cnt; i > 0; i--) {
 				*(tilebuf++) = *(tilemap++);
 				tilemap += *(wrap++);
 			}
 		else
-			for (int i = cnt; i > 0; i--)
-			{
+			for (int i = cnt; i > 0; i--) {
 				*(tilebuf++) = (0x100 + ((int8_t)*(tilemap++)));
 				tilemap += *(wrap++);
 			}
@@ -124,47 +110,36 @@ static inline void tilebuf(int S, int T, int WT, int *WND, int *BG)
 
 	/* Window tiles */
 
-	base = ((R_LCDC&0x40)?0x1C00:0x1800) + (WT<<5);
+	base = ((R_LCDC & 0x40) ? 0x1C00 : 0x1800) + (WT << 5);
 	tilemap = VBANKS[0] + base;
 	attrmap = VBANKS[1] + base;
 	tilebuf = WND;
 	cnt = ((160 - WX) >> 3) + 1;
 
-	if (IS_CGB)
-	{
+	if (IS_CGB) {
 		if (R_LCDC & 0x10)
-			for (int i = cnt; i > 0; i--)
-			{
-				*(tilebuf++) = *(tilemap++)
-					| (((int)*attrmap & 0x08) << 6)
-					| (((int)*attrmap & 0x60) << 5);
-				*(tilebuf++) = (((int)*(attrmap++)&0x7) << 2);
+			for (int i = cnt; i > 0; i--) {
+				*(tilebuf++) = *(tilemap++) | (((int)*attrmap & 0x08) << 6) | (((int)*attrmap & 0x60) << 5);
+				*(tilebuf++) = (((int)*(attrmap++) & 0x7) << 2);
 			}
 		else
-			for (int i = cnt; i > 0; i--)
-			{
-				*(tilebuf++) = (0x100 + ((int8_t)*(tilemap++)))
-					| (((int)*attrmap & 0x08) << 6)
-					| (((int)*attrmap & 0x60) << 5);
-				*(tilebuf++) = (((int)*(attrmap++)&0x7) << 2);
+			for (int i = cnt; i > 0; i--) {
+				*(tilebuf++) =
+					(0x100 + ((int8_t)*(tilemap++))) | (((int)*attrmap & 0x08) << 6) | (((int)*attrmap & 0x60) << 5);
+				*(tilebuf++) = (((int)*(attrmap++) & 0x7) << 2);
 			}
-	}
-	else
-	{
+	} else {
 		if (R_LCDC & 0x10)
-			for (int i = cnt; i > 0; i--)
-				*(tilebuf++) = *(tilemap++);
+			for (int i = cnt; i > 0; i--) *(tilebuf++) = *(tilemap++);
 		else
-			for (int i = cnt; i > 0; i--)
-				*(tilebuf++) = (0x100 + ((int8_t)*(tilemap++)));
+			for (int i = cnt; i > 0; i--) *(tilebuf++) = (0x100 + ((int8_t)*(tilemap++)));
 	}
 }
 
-static inline void bg_scan(int U, int V, int *BG)
-{
+static inline void bg_scan(int U, int V, int* BG) {
 	int cnt;
 	byte *src, *dest;
-	int *tile;
+	int* tile;
 
 	if (WX <= 0) return;
 
@@ -173,12 +148,11 @@ static inline void bg_scan(int U, int V, int *BG)
 	dest = BUF;
 
 	src = get_patpix(*(tile++), V) + U;
-	memcpy(dest, src, 8-U);
-	dest += 8-U;
-	cnt -= 8-U;
+	memcpy(dest, src, 8 - U);
+	dest += 8 - U;
+	cnt -= 8 - U;
 
-	while (cnt >= 0)
-	{
+	while (cnt >= 0) {
 		src = get_patpix(*(tile++), V);
 		memcpy(dest, src, 8);
 		dest += 8;
@@ -186,18 +160,16 @@ static inline void bg_scan(int U, int V, int *BG)
 	}
 }
 
-static inline void wnd_scan(int WV, int *WND)
-{
+static inline void wnd_scan(int WV, int* WND) {
 	int cnt;
 	byte *src, *dest;
-	int *tile;
+	int* tile;
 
 	cnt = 160 - WX;
 	tile = WND;
 	dest = BUF + WX;
 
-	while (cnt >= 0)
-	{
+	while (cnt >= 0) {
 		src = get_patpix(*(tile++), WV);
 		memcpy(dest, src, 8);
 		dest += 8;
@@ -205,8 +177,7 @@ static inline void wnd_scan(int WV, int *WND)
 	}
 }
 
-static inline void bg_scan_pri(int S, int T, int U, byte *PRI)
-{
+static inline void bg_scan_pri(int S, int T, int U, byte* PRI) {
 	int cnt, i;
 	byte *src, *dest;
 
@@ -215,31 +186,28 @@ static inline void bg_scan_pri(int S, int T, int U, byte *PRI)
 	i = S;
 	cnt = WX;
 	dest = PRI;
-	src = VBANKS[1] + ((R_LCDC&0x08)?0x1C00:0x1800) + (T<<5);
+	src = VBANKS[1] + ((R_LCDC & 0x08) ? 0x1C00 : 0x1800) + (T << 5);
 
-	if (!priused(src))
-	{
+	if (!priused(src)) {
 		memset(dest, 0, cnt);
 		return;
 	}
 
-	memset(dest, src[i++&31]&128, 8-U);
-	dest += 8-U;
-	cnt -= 8-U;
+	memset(dest, src[i++ & 31] & 128, 8 - U);
+	dest += 8 - U;
+	cnt -= 8 - U;
 
 	if (cnt <= 0) return;
 
-	while (cnt >= 8)
-	{
-		memset(dest, src[i++&31]&128, 8);
+	while (cnt >= 8) {
+		memset(dest, src[i++ & 31] & 128, 8);
 		dest += 8;
 		cnt -= 8;
 	}
-	memset(dest, src[i&31]&128, cnt);
+	memset(dest, src[i & 31] & 128, cnt);
 }
 
-static inline void wnd_scan_pri(int WT, byte *PRI)
-{
+static inline void wnd_scan_pri(int WT, byte* PRI) {
 	int cnt, i;
 	byte *src, *dest;
 
@@ -248,29 +216,26 @@ static inline void wnd_scan_pri(int WT, byte *PRI)
 	i = 0;
 	cnt = 160 - WX;
 	dest = PRI + WX;
-	src = VBANKS[1] + ((R_LCDC&0x40)?0x1C00:0x1800) + (WT<<5);
+	src = VBANKS[1] + ((R_LCDC & 0x40) ? 0x1C00 : 0x1800) + (WT << 5);
 
-	if (!priused(src))
-	{
+	if (!priused(src)) {
 		memset(dest, 0, cnt);
 		return;
 	}
 
-	while (cnt >= 8)
-	{
-		memset(dest, src[i++]&128, 8);
+	while (cnt >= 8) {
+		memset(dest, src[i++] & 128, 8);
 		dest += 8;
 		cnt -= 8;
 	}
 
-	memset(dest, src[i]&128, cnt);
+	memset(dest, src[i] & 128, cnt);
 }
 
-static inline void bg_scan_color(int U, int V, int *BG)
-{
+static inline void bg_scan_color(int U, int V, int* BG) {
 	int cnt;
 	byte *src, *dest;
-	int *tile;
+	int* tile;
 
 	if (WX <= 0) return;
 
@@ -279,12 +244,11 @@ static inline void bg_scan_color(int U, int V, int *BG)
 	dest = BUF;
 
 	src = get_patpix(*(tile++), V) + U;
-	blendcpy(dest, src, *(tile++), 8-U);
-	dest += 8-U;
-	cnt -= 8-U;
+	blendcpy(dest, src, *(tile++), 8 - U);
+	dest += 8 - U;
+	cnt -= 8 - U;
 
-	while (cnt >= 0)
-	{
+	while (cnt >= 0) {
 		src = get_patpix(*(tile++), V);
 		blendcpy(dest, src, *(tile++), 8);
 		dest += 8;
@@ -292,11 +256,10 @@ static inline void bg_scan_color(int U, int V, int *BG)
 	}
 }
 
-static inline void wnd_scan_color(int WV, int *WND)
-{
+static inline void wnd_scan_color(int WV, int* WND) {
 	int cnt;
 	byte *src, *dest;
-	int *tile;
+	int* tile;
 
 	if (WX >= 160) return;
 
@@ -304,8 +267,7 @@ static inline void wnd_scan_color(int WV, int *WND)
 	tile = WND;
 	dest = BUF + WX;
 
-	while (cnt >= 0)
-	{
+	while (cnt >= 0) {
 		src = get_patpix(*(tile++), WV);
 		blendcpy(dest, src, *(tile++), 8);
 		dest += 8;
@@ -313,43 +275,35 @@ static inline void wnd_scan_color(int WV, int *WND)
 	}
 }
 
-static inline int spr_enum(gb_vs_t *VS)
-{
-	if (!(R_LCDC & 0x02))
-		return 0;
+static inline int spr_enum(gb_vs_t* VS) {
+	if (!(R_LCDC & 0x02)) return 0;
 
 	int line = R_LY;
 	int NS = 0;
 
-	for (int i = 0; i < 40; ++i)
-	{
-		const struct {byte y, x, pat, flags;} *obj = (void *)&GB.oam[i * 4];
+	for (int i = 0; i < 40; ++i) {
+		const struct {
+			byte y, x, pat, flags;
+		}* obj = (void*)&GB.oam[i * 4];
 
-		if (line >= obj->y || line + 16 < obj->y)
-			continue;
-		if (line + 8 >= obj->y && !(R_LCDC & 0x04))
-			continue;
+		if (line >= obj->y || line + 16 < obj->y) continue;
+		if (line + 8 >= obj->y && !(R_LCDC & 0x04)) continue;
 
 		int x = (int)obj->x - 8;
 		int v = line - (int)obj->y + 16;
 		int pat, pal;
 
-		if (IS_CGB)
-		{
+		if (IS_CGB) {
 			pat = obj->pat | (((int)obj->flags & 0x60) << 5) | (((int)obj->flags & 0x08) << 6);
 			pal = 32 + ((obj->flags & 0x07) << 2);
-		}
-		else
-		{
+		} else {
 			pat = obj->pat | (((int)obj->flags & 0x60) << 5);
 			pal = 32 + ((obj->flags & 0x10) >> 2);
 		}
 
-		if ((R_LCDC & 0x04))
-		{
+		if ((R_LCDC & 0x04)) {
 			pat &= ~1;
-			if (v >= 8)
-			{
+			if (v >= 8) {
 				v -= 8;
 				pat++;
 			}
@@ -362,23 +316,18 @@ static inline int spr_enum(gb_vs_t *VS)
 		VS[NS].pal = pal;
 		VS[NS].pri = (obj->flags & 0x80) >> 7;
 
-		if (++NS == 10)
-			break;
+		if (++NS == 10) break;
 	}
 
 	// Sort sprites
-	if (!IS_CGB)
-	{
+	if (!IS_CGB) {
 		/* not quite optimal but it finally works! */
 		gb_vs_t sorted[10];
-		for (int i = 0; i < NS; ++i)
-		{
+		for (int i = 0; i < NS; ++i) {
 			int l = 0;
 			int x = VS[0].x;
-			for (int j = 1; j < NS; ++j)
-			{
-				if (VS[j].x < x)
-				{
+			for (int j = 1; j < NS; ++j) {
+				if (VS[j].x < x) {
 					l = j;
 					x = VS[j].x;
 				}
@@ -392,83 +341,66 @@ static inline int spr_enum(gb_vs_t *VS)
 	return NS;
 }
 
-static inline void spr_scan(gb_vs_t *VS, int ns, byte *PRI)
-{
+static inline void spr_scan(gb_vs_t* VS, int ns, byte* PRI) {
 	byte *src, *dest, *bg, *pri;
 	int i, b, x, pal;
 	byte bgdup[256];
 
 	memcpy(bgdup, BUF, 256);
 
-	gb_vs_t *vs = &VS[ns-1];
+	gb_vs_t* vs = &VS[ns - 1];
 
-	for (; ns; ns--, vs--)
-	{
+	for (; ns; ns--, vs--) {
 		pal = vs->pal;
 		x = vs->x;
 
-		if (x >= 160 || x <= -8)
-			continue;
+		if (x >= 160 || x <= -8) continue;
 
 		src = get_patpix(vs->pat, vs->v);
 		dest = BUF;
 
-		if (x < 0)
-		{
+		if (x < 0) {
 			src -= x;
 			i = 8 + x;
-		}
-		else
-		{
+		} else {
 			dest += x;
 			if (x > 152) i = 160 - x;
 			else i = 8;
 		}
 
-		if (vs->pri)
-		{
+		if (vs->pri) {
 			bg = bgdup + (dest - BUF);
-			while (i--)
-			{
+			while (i--) {
 				b = src[i];
-				if (b && !(bg[i]&3)) dest[i] = pal|b;
+				if (b && !(bg[i] & 3)) dest[i] = pal | b;
 			}
-		}
-		else if (IS_CGB)
-		{
+		} else if (IS_CGB) {
 			bg = bgdup + (dest - BUF);
 			pri = PRI + (dest - BUF);
-			while (i--)
-			{
+			while (i--) {
 				b = src[i];
-				if (b && (!pri[i] || !(bg[i]&3)))
-					dest[i] = pal|b;
+				if (b && (!pri[i] || !(bg[i] & 3))) dest[i] = pal | b;
 			}
-		}
-		else
-		{
-			while (i--) if (src[i]) dest[i] = pal|src[i];
+		} else {
+			while (i--)
+				if (src[i]) dest[i] = pal | src[i];
 		}
 	}
 }
 
 
-void gb_lcd_init(void)
-{
+void gb_lcd_init(void) {
 	return;
 }
 
 
-void gb_lcd_pal_dirty(void)
-{
+void gb_lcd_pal_dirty(void) {
 	pal_dirty = true;
 }
 
 
-void gb_lcd_reset(bool hard)
-{
-	if (hard)
-	{
+void gb_lcd_reset(bool hard) {
+	if (hard) {
 		memset(VBANKS, 0, 2 * 8192);
 		memset(&GB.oam, 0, 256);
 		memset(&GB.pal, 0, 128);
@@ -502,11 +434,9 @@ void gb_lcd_reset(bool hard)
  * update the STAT interrupt line.
  * FIXME: function now will only lower vblank interrupt, description does not match anymore
  */
-static void inline stat_change(int stat)
-{
+static void inline stat_change(int stat) {
 	R_STAT = (R_STAT & 0x7C) | (stat & 3);
-	if (stat != 1)
-		gb_hw_interrupt(IF_VBLANK, 0);
+	if (stat != 1) gb_hw_interrupt(IF_VBLANK, 0);
 	gb_lcd_stat_trigger();
 }
 
@@ -520,22 +450,18 @@ static void inline stat_change(int stat)
  * 3) The program writes to the upper bits of R_STAT.
  * gb_lcd_stat_trigger also updates bit 2 of R_STAT to reflect whether LY=LYC.
  */
-void gb_lcd_stat_trigger()
-{
-	int condbits[4] = { 0x08, 0x10, 0x20, 0x00 };
+void gb_lcd_stat_trigger() {
+	int condbits[4] = {0x08, 0x10, 0x20, 0x00};
 	int mask = condbits[R_STAT & 3];
 
-	if (R_LY == R_LYC)
-		R_STAT |= 0x04;
-	else
-		R_STAT &= ~0x04;
+	if (R_LY == R_LYC) R_STAT |= 0x04;
+	else R_STAT &= ~0x04;
 
 	gb_hw_interrupt(IF_STAT, (R_LCDC & 0x80) && ((R_STAT & 0x44) == 0x44 || (R_STAT & mask)));
 }
 
 
-void gb_lcd_lcdc_change(byte b)
-{
+void gb_lcd_lcdc_change(byte b) {
 	byte old = R_LCDC;
 	R_LCDC = b;
 	if ((R_LCDC ^ old) & 0x80) /* lcd on/off change */
@@ -548,20 +474,17 @@ void gb_lcd_lcdc_change(byte b)
 }
 
 
-static inline void sync_palette(void)
-{
+static inline void sync_palette(void) {
 	MESSAGE_DEBUG("Syncing palette...\n");
 
-	uint16_t *colors = (uint16_t *)GB.pal;
+	uint16_t* colors = (uint16_t*)GB.pal;
 
-	if (!IS_CGB)
-	{
+	if (!IS_CGB) {
 		int pal_num = host.video.colorize % GB_PALETTE_COUNT;
 		int flags = 0b110;
 		const uint16_t *bgp, *obp0, *obp1;
 
-		if (pal_num == GB_PALETTE_CGB && GB.cart && GB.cart->colorize)
-		{
+		if (pal_num == GB_PALETTE_CGB && GB.cart && GB.cart->colorize) {
 			pal_num = GB.cart->colorize & 0x1F;
 			flags = (GB.cart->colorize & 0xE0) >> 5;
 		}
@@ -575,17 +498,15 @@ static inline void sync_palette(void)
 			obp1 = colorization_palettes[pal_num][2];
 		}
 
-		for (int j = 0; j < 8; j += 2)
-		{
-			colors[(0+j) >> 1] = bgp[(R_BGP >> j) & 3];
-			colors[(8+j) >> 1] = bgp[(R_BGP >> j) & 3];
-			colors[(64+j) >> 1] = obp0[(R_OBP0 >> j) & 3];
-			colors[(72+j) >> 1] = obp1[(R_OBP1 >> j) & 3];
+		for (int j = 0; j < 8; j += 2) {
+			colors[(0 + j) >> 1] = bgp[(R_BGP >> j) & 3];
+			colors[(8 + j) >> 1] = bgp[(R_BGP >> j) & 3];
+			colors[(64 + j) >> 1] = obp0[(R_OBP0 >> j) & 3];
+			colors[(72 + j) >> 1] = obp1[(R_OBP1 >> j) & 3];
 		}
 	}
 
-	for (int i = 0; i < 64; ++i)
-	{
+	for (int i = 0; i < 64; ++i) {
 		int c = colors[i];        // Int is fine, we won't run in sign issues
 		int r = c & 0x1f;         // bit 0-4 red
 		int g = (c >> 5) & 0x1f;  // bit 5-9 green
@@ -593,10 +514,8 @@ static inline void sync_palette(void)
 
 		int out = (r << 11) | (g << 6) | (b);
 
-		if (host.video.format == GB_PIXEL_565_BE)
-			host.video.palette[i] = (out << 8) | (out >> 8);
-		else
-			host.video.palette[i] = out;
+		if (host.video.format == GB_PIXEL_565_BE) host.video.palette[i] = (out << 8) | (out >> 8);
+		else host.video.palette[i] = out;
 	}
 
 	pal_dirty = false;
@@ -634,13 +553,11 @@ static inline void sync_palette(void)
 	sprites on the line and probably other factors. States 1, 2 and 3
 	do not require precise sub-line CPU-LCDC sync, but state 0 might do.
 */
-static inline void lcd_renderline()
-{
-	if (!host.video.enabled || !host.video.buffer)
-		return;
+static inline void lcd_renderline() {
+	if (!host.video.enabled || !host.video.buffer) return;
 
 	byte PRI_STORE[8 + 0x100] = {0};  // Retro_Metro: headroom, as BUF
-	byte *PRI = PRI_STORE + 8;
+	byte* PRI = PRI_STORE + 8;
 	int WND[64];
 	int BG[64];
 	gb_vs_t VS[10];
@@ -654,36 +571,30 @@ static inline void lcd_renderline()
 	int V = SY & 7;
 
 	WX = R_WX - 7;
-	if (WY>SL || WY<0 || WY>143 || WX<-7 || WX>160 || !(R_LCDC&0x20))
-		WX = 160;
+	if (WY > SL || WY < 0 || WY > 143 || WX < -7 || WX > 160 || !(R_LCDC & 0x20)) WX = 160;
 	int WV = (SL - WY) & 7;
 	int WT = (SL - WY) >> 3;
 
 	// Fix for Fushigi no Dungeon - Fuurai no Shiren GB2 and Donkey Kong
 	// This is a hack, the real problem is elsewhere
-	if (GB.compat.window_offset && (R_LCDC & 0x20))
-	{
+	if (GB.compat.window_offset && (R_LCDC & 0x20)) {
 		WT %= GB.compat.window_offset;
 	}
 
 	int NS = spr_enum(VS);
 	tilebuf(S, T, WT, WND, BG);
 
-	if (IS_CGB)
-	{
+	if (IS_CGB) {
 		bg_scan_color(U, V, BG);
 		wnd_scan_color(WV, WND);
-		if (NS)
-		{
+		if (NS) {
 			bg_scan_pri(S, T, U, PRI);
 			wnd_scan_pri(WT, PRI);
 		}
-	}
-	else
-	{
+	} else {
 		bg_scan(U, V, BG);
 		wnd_scan(WV, WND);
-		blendcpy(BUF+WX, BUF+WX, 0x04, 160-WX);
+		blendcpy(BUF + WX, BUF + WX, 0x04, 160 - WX);
 	}
 
 	spr_scan(VS, NS, PRI);
@@ -695,136 +606,110 @@ static inline void lcd_renderline()
 		sync_palette();
 	}
 
-	if (host.video.format == GB_PIXEL_PALETTED)
-	{
-		memcpy(host.video.buffer8 + SL * 160 , BUF, 160);
-	}
-	else
-	{
-		uint16_t *dst = host.video.buffer16 + SL * 160;
-		uint16_t *pal = host.video.palette;
+	if (host.video.format == GB_PIXEL_PALETTED) {
+		memcpy(host.video.buffer8 + SL * 160, BUF, 160);
+	} else {
+		uint16_t* dst = host.video.buffer16 + SL * 160;
+		uint16_t* pal = host.video.palette;
 
-		for (int i = 0; i < 160; ++i)
-			dst[i] = pal[BUF[i]];
+		for (int i = 0; i < 160; ++i) dst[i] = pal[BUF[i]];
 	}
 }
 
-void gb_lcd_emulate(int cycles)
-{
+void gb_lcd_emulate(int cycles) {
 	CYCLES -= cycles;
 
-	if (CYCLES > 0)
-		return;
+	if (CYCLES > 0) return;
 
 	/* LCD disabled */
-	if (!(R_LCDC & 0x80))
-	{
+	if (!(R_LCDC & 0x80)) {
 		/* LCDC operation disabled (short route) */
-		while (CYCLES <= 0)
-		{
-			switch (R_STAT & 3)
-			{
-			case 0: /* hblank */
-			case 1: /* vblank */
+		while (CYCLES <= 0) {
+			switch (R_STAT & 3) {
+				case 0: /* hblank */
+				case 1: /* vblank */
 				// lcd_renderline();
-				stat_change(2);
-				CYCLES += 40;
-				break;
-			case 2: /* search */
-				stat_change(3);
-				CYCLES += 86;
-				break;
-			case 3: /* transfer */
-				stat_change(0);
-				/* FIXME: check docs; HDMA might require operating LCDC */
-				if (GB.hdma & 0x80)
-					gb_hw_hdma_cont();
-				else
-					CYCLES += 102;
-				break;
+					stat_change(2);
+					CYCLES += 40;
+					break;
+				case 2: /* search */
+					stat_change(3);
+					CYCLES += 86;
+					break;
+				case 3: /* transfer */
+					stat_change(0);
+					/* FIXME: check docs; HDMA might require operating LCDC */
+					if (GB.hdma & 0x80) gb_hw_hdma_cont();
+					else CYCLES += 102;
+					break;
 			}
 			return;
 		}
 	}
 
-	while (CYCLES <= 0)
-	{
-		switch (R_STAT & 3)
-		{
-		case 0:
-			/* hblank -> */
-			if (++R_LY >= 144)
-			{
-				/* FIXME: pick _one_ place to trigger vblank interrupt
+	while (CYCLES <= 0) {
+		switch (R_STAT & 3) {
+			case 0:
+				/* hblank -> */
+				if (++R_LY >= 144) {
+					/* FIXME: pick _one_ place to trigger vblank interrupt
 				this better be done here or within stat_change(),
 				otherwise CPU will have a chance to run	for some time
 				before interrupt is triggered */
-				if (GB.cpu->halted)
-				{
-					gb_hw_interrupt(IF_VBLANK, 1);
-					CYCLES += 228;
+					if (GB.cpu->halted) {
+						gb_hw_interrupt(IF_VBLANK, 1);
+						CYCLES += 228;
+					} else {
+						CYCLES += 10;
+					}
+					stat_change(1); /* -> vblank */
+					break;
 				}
-				else
-				{
-					CYCLES += 10;
-				}
-				stat_change(1); /* -> vblank */
-				break;
-			}
 
-			// Hack for Worms Armageddon
-			if (R_STAT == 0x48)
-				gb_hw_interrupt(IF_STAT, 0);
+				// Hack for Worms Armageddon
+				if (R_STAT == 0x48) gb_hw_interrupt(IF_STAT, 0);
 
-			stat_change(2); /* -> search */
-			CYCLES += 40;
-			break;
-		case 1:
-			/* vblank -> */
-			if (!(GB.ilines & IF_VBLANK))
-			{
-				gb_hw_interrupt(IF_VBLANK, 1);
-				CYCLES += 218;
-				break;
-			}
-			if (R_LY == 0)
-			{
-				WY = R_WY;
 				stat_change(2); /* -> search */
 				CYCLES += 40;
 				break;
-			}
-			else if (R_LY < 152)
-			{
-				CYCLES += 228;
-			}
-			else if (R_LY == 152)
-			{
-				CYCLES += 28;
-			}
-			else // R_LY == 153
-			{
-				R_LY = -1;
-				CYCLES += 200;
-			}
-			R_LY++;
-			gb_lcd_stat_trigger();
-			break;
-		case 2:
-			/* search -> */
-			lcd_renderline();
-			stat_change(3); /* -> transfer */
-			CYCLES += 86;
-			break;
-		case 3:
-			/* transfer -> */
-			stat_change(0); /* -> hblank */
-			if (GB.hdma & 0x80)
-				gb_hw_hdma_cont();
-			/* FIXME -- how much of the hblank does hdma use?? */
-			/* else */
-			CYCLES += 102;
-			break;
+			case 1:
+				/* vblank -> */
+				if (!(GB.ilines & IF_VBLANK)) {
+					gb_hw_interrupt(IF_VBLANK, 1);
+					CYCLES += 218;
+					break;
+				}
+				if (R_LY == 0) {
+					WY = R_WY;
+					stat_change(2); /* -> search */
+					CYCLES += 40;
+					break;
+				} else if (R_LY < 152) {
+					CYCLES += 228;
+				} else if (R_LY == 152) {
+					CYCLES += 28;
+				} else // R_LY == 153
+				{
+					R_LY = -1;
+					CYCLES += 200;
+				}
+				R_LY++;
+				gb_lcd_stat_trigger();
+				break;
+			case 2:
+				/* search -> */
+				lcd_renderline();
+				stat_change(3); /* -> transfer */
+				CYCLES += 86;
+				break;
+			case 3:
+				/* transfer -> */
+				stat_change(0); /* -> hblank */
+				if (GB.hdma & 0x80) gb_hw_hdma_cont();
+				/* FIXME -- how much of the hblank does hdma use?? */
+				/* else */
+				CYCLES += 102;
+				break;
 		}
 	}
 }

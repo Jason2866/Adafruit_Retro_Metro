@@ -23,5 +23,5 @@
 
 #pragma once
 
-int state_load(const char *fn);
-int state_save(const char *fn);
+int state_load(const char* fn);
+int state_save(const char* fn);

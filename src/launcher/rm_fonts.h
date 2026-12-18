@@ -21,6 +21,6 @@
 
 // Sizes the launcher uses: 14, 16, 20, 24, 28, 40, 48 (each has a built-in
 // font to fall back to). Created on first use, kept for the program's life.
-const lv_font_t *rm_font(int size);
+const lv_font_t* rm_font(int size);
 
 #endif  // RM_LAUNCHER_RM_FONTS_H

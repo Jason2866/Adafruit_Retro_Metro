@@ -39,7 +39,7 @@ extern "C" {
  * @param h    height in pixels of the texture
  * @return     the new display or NULL on failure
  */
-lv_display_t * lv_opengles_texture_create(int32_t w, int32_t h);
+lv_display_t* lv_opengles_texture_create(int32_t w, int32_t h);
 
 /**
  * Create a display that flushes to the provided OpenGL texture
@@ -50,21 +50,21 @@ lv_display_t * lv_opengles_texture_create(int32_t w, int32_t h);
  * @param texture_id    the texture LVGL will render to
  * @return     the new display or NULL on failure
  */
-lv_display_t * lv_opengles_texture_create_from_texture_id(int32_t w, int32_t h, unsigned int texture_id);
+lv_display_t* lv_opengles_texture_create_from_texture_id(int32_t w, int32_t h, unsigned int texture_id);
 
 /**
  * Get the OpenGL texture ID of the display
  * @param disp    display
  * @return        texture ID
  */
-unsigned int lv_opengles_texture_get_texture_id(lv_display_t * disp);
+unsigned int lv_opengles_texture_get_texture_id(lv_display_t* disp);
 
 /**
  * Get the display of an OpenGL texture if it is associated with one
  * @param texture_id   OpenGL texture ID
  * @return             display or `NULL` if there no display with that texture ID
  */
-lv_display_t * lv_opengles_texture_get_from_texture_id(unsigned int texture_id);
+lv_display_t* lv_opengles_texture_get_from_texture_id(unsigned int texture_id);
 
 /**********************
  *      MACROS

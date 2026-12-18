@@ -19,9 +19,9 @@ extern "C" {
 #endif
 
 typedef enum {
-    GALAGA_ROM_LOAD_OK,
-    GALAGA_ROM_LOAD_NO_STORAGE,   // SD card missing or won't mount
-    GALAGA_ROM_LOAD_NO_ROM_FILES  // mounted, but program ROM (any of the 3 CPUs') missing
+	GALAGA_ROM_LOAD_OK,
+	GALAGA_ROM_LOAD_NO_STORAGE,   // SD card missing or won't mount
+	GALAGA_ROM_LOAD_NO_ROM_FILES  // mounted, but program ROM (any of the 3 CPUs') missing
 } galaga_rom_load_status_t;
 
 // Loads program ROM (all 3 CPUs, fatal if any chip is missing -- each
@@ -31,7 +31,7 @@ typedef enum {
 // precedent pacman_assets.cpp/lrescue_assets.cpp set for their own gfx
 // assets). Leaves storage mounted -- galaga_load_assets() unmounts once
 // galaga_video_build_caches() has consumed the staging buffers.
-galaga_rom_load_status_t galaga_load_rom(galaga_system *system);
+galaga_rom_load_status_t galaga_load_rom(galaga_system* system);
 
 #ifdef __cplusplus
 }

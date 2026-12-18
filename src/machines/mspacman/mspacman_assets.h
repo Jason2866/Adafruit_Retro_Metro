@@ -30,9 +30,9 @@ extern "C" {
 #endif
 
 typedef enum {
-    MSPACMAN_ROM_LOAD_OK = 0,
-    MSPACMAN_ROM_LOAD_NO_STORAGE,   // storage missing or won't mount
-    MSPACMAN_ROM_LOAD_NO_ROM_FILES, // mounted, but /rom/ was missing required files
+	MSPACMAN_ROM_LOAD_OK = 0,
+	MSPACMAN_ROM_LOAD_NO_STORAGE,   // storage missing or won't mount
+	MSPACMAN_ROM_LOAD_NO_ROM_FILES, // mounted, but /rom/ was missing required files
 } mspacman_rom_load_status_t;
 
 // Mounts storage and loads every file in the manifest (see mspacman_assets.cpp)
@@ -43,12 +43,12 @@ typedef enum {
 // staging buffers. Never halts on failure; returns a status the caller
 // uses to pick a boot-error color (see mspacman_machine.h's
 // MSPACMAN_COLOR_ERROR_* constants).
-mspacman_rom_load_status_t mspacman_load_rom(mspacman_system *system);
+mspacman_rom_load_status_t mspacman_load_rom(mspacman_system* system);
 
 // Comma-separated list of manifest files that could not be loaded during the
 // last mspacman_load_rom() call ("" if none), each tagged "(short)" if it
 // opened but read fewer bytes than expected.
-const char *mspacman_debug_missing_files(void);
+const char* mspacman_debug_missing_files(void);
 
 #ifdef __cplusplus
 }

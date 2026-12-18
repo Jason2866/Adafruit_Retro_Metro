@@ -122,7 +122,7 @@ static inline int ThreadCreate(Thread* thread, ThreadEntry entry, void* context)
 		return id;
 	}
 	*thread = id;
-	struct SceThreadEntryArgs args = { context, entry };
+	struct SceThreadEntryArgs args = {context, entry};
 	sceKernelStartThread(id, sizeof(args), &args);
 	return 0;
 }

@@ -28,11 +28,11 @@ extern "C" {
 // pixel/palette caches this file actually renders from. Not needed again
 // after that (unlike system->rom, which the CPU keeps reading all game
 // long).
-#define PACMAN_GFX_ROM_SIZE      0x2000 // pacman.5e (tiles) + pacman.5f (sprites)
+#define PACMAN_GFX_ROM_SIZE 0x2000 // pacman.5e (tiles) + pacman.5f (sprites)
 #define PACMAN_PALETTE_PROM_SIZE 0x0020 // 82s123.7f
-#define PACMAN_LOOKUP_PROM_SIZE  0x0100 // 82s126.4a
+#define PACMAN_LOOKUP_PROM_SIZE 0x0100 // 82s126.4a
 
-extern uint8_t *pacman_gfx_rom;  // Retro_Metro: in PSRAM, see src/arch/rm_psram.h
+extern uint8_t* pacman_gfx_rom;  // Retro_Metro: in PSRAM, see src/arch/rm_psram.h
 extern uint8_t pacman_palette_prom[PACMAN_PALETTE_PROM_SIZE];
 extern uint8_t pacman_lookup_prom[PACMAN_LOOKUP_PROM_SIZE];
 
@@ -55,7 +55,7 @@ void pacman_video_build_caches(void);
 // because a yoko scanline is a native COLUMN and this file could only
 // render rows. render_native_column() removed that, and took the 129KB
 // frame_cache and the separate whole-frame entry point with it.
-void pacman_video_render_scanline(const pacman_system *system, uint32_t dvi_y, uint16_t *buf);
+void pacman_video_render_scanline(const pacman_system* system, uint32_t dvi_y, uint16_t* buf);
 
 // Boot-time asset-load error screen: floods every scanline with a solid
 // color, bypassing game VRAM entirely. Caller loops this forever.

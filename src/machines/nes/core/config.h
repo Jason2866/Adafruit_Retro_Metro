@@ -1,4 +1,4 @@
-#define APP_STRING  "Nofrendo"
+#define APP_STRING "Nofrendo"
 #define APP_VERSION "3.0"
 
 /* Uncomment to enable debugging messages */

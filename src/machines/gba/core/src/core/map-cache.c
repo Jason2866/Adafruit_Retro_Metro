@@ -16,7 +16,8 @@ void mMapCacheInit(struct mMapCache* cache) {
 }
 
 static void _freeCache(struct mMapCache* cache) {
-	size_t tiles = (1 << mMapCacheSystemInfoGetTilesWide(cache->sysConfig)) * (1 << mMapCacheSystemInfoGetTilesHigh(cache->sysConfig));
+	size_t tiles = (1 << mMapCacheSystemInfoGetTilesWide(cache->sysConfig)) *
+	               (1 << mMapCacheSystemInfoGetTilesHigh(cache->sysConfig));
 	if (cache->cache) {
 		mappedMemoryFree(cache->cache, 8 * 8 * sizeof(mColor) * tiles);
 		cache->cache = NULL;
@@ -70,7 +71,8 @@ void mMapCacheDeinit(struct mMapCache* cache) {
 
 void mMapCacheWriteVRAM(struct mMapCache* cache, uint32_t address) {
 	if (address >= cache->mapStart && address < cache->mapStart + cache->mapSize) {
-		uint32_t align = 1 << (mMapCacheSystemInfoGetWriteAlign(cache->sysConfig) - mMapCacheSystemInfoGetMapAlign(cache->sysConfig));
+		uint32_t align = 1 << (mMapCacheSystemInfoGetWriteAlign(cache->sysConfig) -
+		                       mMapCacheSystemInfoGetMapAlign(cache->sysConfig));
 		address -= cache->mapStart;
 		address >>= mMapCacheSystemInfoGetMapAlign(cache->sysConfig);
 
@@ -87,44 +89,45 @@ void mMapCacheWriteVRAM(struct mMapCache* cache, uint32_t address) {
 	}
 }
 
-static inline void _cleanTile(struct mMapCache* cache, const mColor* tile, mColor* mapOut, const struct mMapCacheEntry* status) {
+static inline void _cleanTile(struct mMapCache* cache, const mColor* tile, mColor* mapOut,
+                              const struct mMapCacheEntry* status) {
 	size_t stride = 8 << mMapCacheSystemInfoGetTilesWide(cache->sysConfig);
 	int x, y;
 	switch (mMapCacheEntryFlagsGetMirror(status->flags)) {
-	case 0:
-		memcpy(mapOut, tile, sizeof(mColor) * 8);
-		memcpy(&mapOut[stride], &tile[0x08], sizeof(mColor) * 8);
-		memcpy(&mapOut[stride * 2], &tile[0x10], sizeof(mColor) * 8);
-		memcpy(&mapOut[stride * 3], &tile[0x18], sizeof(mColor) * 8);
-		memcpy(&mapOut[stride * 4], &tile[0x20], sizeof(mColor) * 8);
-		memcpy(&mapOut[stride * 5], &tile[0x28], sizeof(mColor) * 8);
-		memcpy(&mapOut[stride * 6], &tile[0x30], sizeof(mColor) * 8);
-		memcpy(&mapOut[stride * 7], &tile[0x38], sizeof(mColor) * 8);
-		break;
-	case 1:
-		for (y = 0; y < 8; ++y) {
-			for (x = 0; x < 8; ++x) {
-				mapOut[y * stride + (7 - x)] = tile[y * 8 + x];
+		case 0:
+			memcpy(mapOut, tile, sizeof(mColor) * 8);
+			memcpy(&mapOut[stride], &tile[0x08], sizeof(mColor) * 8);
+			memcpy(&mapOut[stride * 2], &tile[0x10], sizeof(mColor) * 8);
+			memcpy(&mapOut[stride * 3], &tile[0x18], sizeof(mColor) * 8);
+			memcpy(&mapOut[stride * 4], &tile[0x20], sizeof(mColor) * 8);
+			memcpy(&mapOut[stride * 5], &tile[0x28], sizeof(mColor) * 8);
+			memcpy(&mapOut[stride * 6], &tile[0x30], sizeof(mColor) * 8);
+			memcpy(&mapOut[stride * 7], &tile[0x38], sizeof(mColor) * 8);
+			break;
+		case 1:
+			for (y = 0; y < 8; ++y) {
+				for (x = 0; x < 8; ++x) {
+					mapOut[y * stride + (7 - x)] = tile[y * 8 + x];
+				}
 			}
-		}
-		break;
-	case 2:
-		memcpy(&mapOut[stride * 7], tile, sizeof(mColor) * 8);
-		memcpy(&mapOut[stride * 6], &tile[0x08], sizeof(mColor) * 8);
-		memcpy(&mapOut[stride * 5], &tile[0x10], sizeof(mColor) * 8);
-		memcpy(&mapOut[stride * 4], &tile[0x18], sizeof(mColor) * 8);
-		memcpy(&mapOut[stride * 3], &tile[0x20], sizeof(mColor) * 8);
-		memcpy(&mapOut[stride * 2], &tile[0x28], sizeof(mColor) * 8);
-		memcpy(&mapOut[stride], &tile[0x30], sizeof(mColor) * 8);
-		memcpy(mapOut, &tile[0x38], sizeof(mColor) * 8);
-		break;
-	case 3:
-		for (y = 0; y < 8; ++y) {
-			for (x = 0; x < 8; ++x) {
-				mapOut[(7 - y) * stride + (7 - x)] = tile[y * 8 + x];
+			break;
+		case 2:
+			memcpy(&mapOut[stride * 7], tile, sizeof(mColor) * 8);
+			memcpy(&mapOut[stride * 6], &tile[0x08], sizeof(mColor) * 8);
+			memcpy(&mapOut[stride * 5], &tile[0x10], sizeof(mColor) * 8);
+			memcpy(&mapOut[stride * 4], &tile[0x18], sizeof(mColor) * 8);
+			memcpy(&mapOut[stride * 3], &tile[0x20], sizeof(mColor) * 8);
+			memcpy(&mapOut[stride * 2], &tile[0x28], sizeof(mColor) * 8);
+			memcpy(&mapOut[stride], &tile[0x30], sizeof(mColor) * 8);
+			memcpy(mapOut, &tile[0x38], sizeof(mColor) * 8);
+			break;
+		case 3:
+			for (y = 0; y < 8; ++y) {
+				for (x = 0; x < 8; ++x) {
+					mapOut[(7 - y) * stride + (7 - x)] = tile[y * 8 + x];
+				}
 			}
-		}
-		break;
+			break;
 	}
 }
 
@@ -149,13 +152,16 @@ void mMapCacheCleanTile(struct mMapCache* cache, struct mMapCacheEntry* entry, u
 	const mColor* tile = NULL;
 	if (!mMapCacheEntryFlagsIsVramClean(status->flags)) {
 		status->flags = mMapCacheEntryFlagsFillVramClean(status->flags);
-		cache->mapParser(cache, status, &cache->vram[cache->mapStart + (location << mMapCacheSystemInfoGetMapAlign(cache->sysConfig))]);
+		cache->mapParser(
+			cache, status,
+			&cache->vram[cache->mapStart + (location << mMapCacheSystemInfoGetMapAlign(cache->sysConfig))]);
 	}
 	unsigned tileId = status->tileId + cache->tileStart;
 	if (tileId >= mTileCacheSystemInfoGetMaxTiles(cache->tileCache->sysConfig)) {
 		tileId = 0;
 	}
-	tile = mTileCacheGetTileIfDirty(cache->tileCache, status->tileStatus, tileId, mMapCacheEntryFlagsGetPaletteId(status->flags));
+	tile = mTileCacheGetTileIfDirty(cache->tileCache, status->tileStatus, tileId,
+	                                mMapCacheEntryFlagsGetPaletteId(status->flags));
 	if (!tile) {
 		if (mMapCacheEntryFlagsIsVramClean(status->flags) && memcmp(status, &entry[location], sizeof(*entry)) == 0) {
 			return;
@@ -179,7 +185,8 @@ bool mMapCacheCheckTile(struct mMapCache* cache, const struct mMapCacheEntry* en
 		if (tileId >= mTileCacheSystemInfoGetMaxTiles(cache->tileCache->sysConfig)) {
 			tileId = 0;
 		}
-		tile = mTileCacheGetTileIfDirty(cache->tileCache, &status->tileStatus[paletteId], tileId, mMapCacheEntryFlagsGetPaletteId(status->flags));
+		tile = mTileCacheGetTileIfDirty(cache->tileCache, &status->tileStatus[paletteId], tileId,
+		                                mMapCacheEntryFlagsGetPaletteId(status->flags));
 		return !tile;
 	}
 	return false;
@@ -201,13 +208,16 @@ void mMapCacheCleanRow(struct mMapCache* cache, unsigned y) {
 		struct mMapCacheEntry* status = &cache->status[location];
 		if (!mMapCacheEntryFlagsIsVramClean(status->flags)) {
 			status->flags = mMapCacheEntryFlagsFillVramClean(status->flags);
-			cache->mapParser(cache, status, &cache->vram[cache->mapStart + (location << mMapCacheSystemInfoGetMapAlign(cache->sysConfig))]);
+			cache->mapParser(
+				cache, status,
+				&cache->vram[cache->mapStart + (location << mMapCacheSystemInfoGetMapAlign(cache->sysConfig))]);
 		}
 		unsigned tileId = status->tileId + cache->tileStart;
 		if (tileId >= mTileCacheSystemInfoGetMaxTiles(cache->tileCache->sysConfig)) {
 			tileId = 0;
 		}
-		const mColor* tile = mTileCacheGetTile(cache->tileCache, tileId, mMapCacheEntryFlagsGetPaletteId(status->flags));
+		const mColor* tile =
+			mTileCacheGetTile(cache->tileCache, tileId, mMapCacheEntryFlagsGetPaletteId(status->flags));
 		mColor* mapOut = &cache->cache[(y * stride + x) * 8];
 		_cleanTile(cache, tile, mapOut, status);
 	}

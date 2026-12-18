@@ -11,26 +11,26 @@
 #endif
 
 // struct ARMMixerCtx
-#define CTX_CPU     0
-#define CTX_WINLO   4
-#define CTX_WINLEN  8
-#define CTX_WINADJ  12
-#define CTX_COST8   16
-#define CTX_IWRAM   20
-#define CTX_PAGES   24
-#define CTX_COST    28
-#define CTX_LOAD8   32
-#define CTX_LOAD32  36
+#define CTX_CPU 0
+#define CTX_WINLO 4
+#define CTX_WINLEN 8
+#define CTX_WINADJ 12
+#define CTX_COST8 16
+#define CTX_IWRAM 20
+#define CTX_PAGES 24
+#define CTX_COST 28
+#define CTX_LOAD8 32
+#define CTX_LOAD32 36
 #define CTX_STORE32 40
 
 // struct ARMCore
-#define CPU_CYCLES     72
+#define CPU_CYCLES 72
 #define CPU_NEXT_EVENT 76
 
 // where the guest goes on
-#define MIXER_EXIT_34  0  // start of the loop, an event is due
-#define MIXER_EXIT_38  1  // its second instruction, an event is due
-#define MIXER_EXIT_8C  2  // behind the loop: buffer full
+#define MIXER_EXIT_34 0  // start of the loop, an event is due
+#define MIXER_EXIT_38 1  // its second instruction, an event is due
+#define MIXER_EXIT_8C 2  // behind the loop: buffer full
 #define MIXER_EXIT_EB8 3  // before the loop: the sample has ended
 
 #ifndef __ASSEMBLER__

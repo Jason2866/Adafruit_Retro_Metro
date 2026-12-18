@@ -15,9 +15,9 @@ CXX_GUARD_START
 #include <mgba-util/table.h>
 #include <mgba-util/vfs.h>
 
-#define mSCRIPT_KV_PAIR(KEY, VALUE) { #KEY, (struct mScriptValue*) VALUE }
-#define mSCRIPT_CONSTANT_PAIR(NS, CONST) { #CONST, mScriptValueCreateFromSInt(NS ## _ ## CONST) }
-#define mSCRIPT_KV_SENTINEL { NULL, NULL }
+#define mSCRIPT_KV_PAIR(KEY, VALUE) {#KEY, (struct mScriptValue*)VALUE}
+#define mSCRIPT_CONSTANT_PAIR(NS, CONST) {#CONST, mScriptValueCreateFromSInt(NS##_##CONST)}
+#define mSCRIPT_KV_SENTINEL {NULL, NULL}
 
 mLOG_DECLARE_CATEGORY(SCRIPT);
 
@@ -84,7 +84,8 @@ void mScriptContextRegisterEngines(struct mScriptContext*);
 void mScriptContextSetGlobal(struct mScriptContext*, const char* key, struct mScriptValue* value);
 struct mScriptValue* mScriptContextGetGlobal(struct mScriptContext*, const char* key);
 void mScriptContextRemoveGlobal(struct mScriptContext*, const char* key);
-struct mScriptValue* mScriptContextEnsureGlobal(struct mScriptContext*, const char* key, const struct mScriptType* type);
+struct mScriptValue* mScriptContextEnsureGlobal(struct mScriptContext*, const char* key,
+                                                const struct mScriptType* type);
 
 uint32_t mScriptContextSetWeakref(struct mScriptContext*, struct mScriptValue* value);
 struct mScriptValue* mScriptContextMakeWeakref(struct mScriptContext*, struct mScriptValue* value);

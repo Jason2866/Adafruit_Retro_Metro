@@ -39,4 +39,3 @@ size_t mAudioResamplerProcess(struct mAudioResampler*);
 CXX_GUARD_END
 
 #endif
-

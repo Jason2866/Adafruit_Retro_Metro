@@ -36,18 +36,18 @@ extern "C" {
 #endif
 
 typedef enum {
-    NEMA_TRANS_LINEAR_H,
-    NEMA_TRANS_CUBE_H,
-    NEMA_TRANS_INNERCUBE_H,
-    NEMA_TRANS_STACK_H,
-    NEMA_TRANS_LINEAR_V,
-    NEMA_TRANS_CUBE_V,
-    NEMA_TRANS_INNERCUBE_V,
-    NEMA_TRANS_STACK_V,
-    NEMA_TRANS_FADE,
-    NEMA_TRANS_FADE_ZOOM,
-    NEMA_TRANS_MAX,
-    NEMA_TRANS_NONE,
+	NEMA_TRANS_LINEAR_H,
+	NEMA_TRANS_CUBE_H,
+	NEMA_TRANS_INNERCUBE_H,
+	NEMA_TRANS_STACK_H,
+	NEMA_TRANS_LINEAR_V,
+	NEMA_TRANS_CUBE_V,
+	NEMA_TRANS_INNERCUBE_V,
+	NEMA_TRANS_STACK_V,
+	NEMA_TRANS_FADE,
+	NEMA_TRANS_FADE_ZOOM,
+	NEMA_TRANS_MAX,
+	NEMA_TRANS_NONE,
 } nema_transition_t;
 
 /** \brief Transition from 'initial' texture to 'final' texture. The transition is complete when 'step' is 0 or 1
@@ -61,8 +61,8 @@ typedef enum {
  * \param height Texture height
  *
  */
-void nema_transition(nema_transition_t effect, nema_tex_t initial, nema_tex_t final,
-                    uint32_t blending_mode, float step, int width, int height);
+void nema_transition(nema_transition_t effect, nema_tex_t initial, nema_tex_t final, uint32_t blending_mode, float step,
+                     int width, int height);
 
 
 /** \brief Linear transition horizontally. When 'step' changes from zero to one, textures move from right to left,
@@ -75,8 +75,7 @@ otherwise textures move from left to right. The transition is complete when 'ste
  * \param width Texture width
  *
  */
-void nema_transition_linear_hor(nema_tex_t left, nema_tex_t right,
-                                uint32_t blending_mode, float step, int width);
+void nema_transition_linear_hor(nema_tex_t left, nema_tex_t right, uint32_t blending_mode, float step, int width);
 
 /** \brief Linear transition vertically. When 'step' changes from zero to one, textures move from top to bottom,
 otherwise textures move from bottom to top. The transition is complete when 'step' is 0 or 1.
@@ -88,8 +87,7 @@ otherwise textures move from bottom to top. The transition is complete when 'ste
  * \param height Texture height
  *
  */
-void nema_transition_linear_ver(nema_tex_t up, nema_tex_t down,
-                                uint32_t blending_mode, float step, int height);
+void nema_transition_linear_ver(nema_tex_t up, nema_tex_t down, uint32_t blending_mode, float step, int height);
 
 /** \brief Cubic (textures are mapped on the external faces of a cube) transition horizontally. When 'step' changes from zero to one, textures move from left to right,
 otherwise textures move from right to left. The transition is complete when 'step' is 0 or 1.
@@ -102,8 +100,8 @@ otherwise textures move from right to left. The transition is complete when 'ste
  * \param height Texture height
  *
  */
-void nema_transition_cube_hor(nema_tex_t left, nema_tex_t right,
-                              uint32_t blending_mode, float step, int width, int height);
+void nema_transition_cube_hor(nema_tex_t left, nema_tex_t right, uint32_t blending_mode, float step, int width,
+                              int height);
 
 /** \brief Cube (textures are mapped on the external faces of a cube) transition vertically. When 'step' changes from zero to one, textures move from top to bottom,
 otherwise textures move from bottom to top. The transition is complete when 'step' is 0 or 1.
@@ -116,8 +114,8 @@ otherwise textures move from bottom to top. The transition is complete when 'ste
  * \param height Texture height
  *
  */
-void nema_transition_cube_ver(nema_tex_t up, nema_tex_t down,
-                              uint32_t blending_mode, float step, int width, int height);
+void nema_transition_cube_ver(nema_tex_t up, nema_tex_t down, uint32_t blending_mode, float step, int width,
+                              int height);
 
 /** \brief Inner Cube (textures are mapped on the internal faces of a cube) transition horizontally. When 'step' changes from zero to one, textures move from left to right,
 otherwise textures move from right to left. The transition is complete when 'step' is 0 or 1.
@@ -130,8 +128,8 @@ otherwise textures move from right to left. The transition is complete when 'ste
  * \param height Texture height
  *
  */
-void nema_transition_innercube_hor(nema_tex_t left, nema_tex_t right,
-                                   uint32_t blending_mode, float step, int width, int height);
+void nema_transition_innercube_hor(nema_tex_t left, nema_tex_t right, uint32_t blending_mode, float step, int width,
+                                   int height);
 
 /** \brief Inner Cube (textures are mapped on the internal faces of a cube) transition vertically. When 'step' changes from zero to one, textures move from top to bottom,
 otherwise textures move from bottom to top. The transition The transition is complete when 'step' is 0 or 1.
@@ -144,8 +142,8 @@ otherwise textures move from bottom to top. The transition The transition is com
  * \param height Texture height
  *
  */
-void nema_transition_innercube_ver(nema_tex_t up, nema_tex_t down,
-                                   uint32_t blending_mode, float step, int width, int height);
+void nema_transition_innercube_ver(nema_tex_t up, nema_tex_t down, uint32_t blending_mode, float step, int width,
+                                   int height);
 
 /** \brief Stack transition horizontally. When 'step' changes from zero to one, textures move from left to right,
 otherwise textures move from right to left. The transition is complete when 'step' is 0 or 1.
@@ -158,8 +156,7 @@ otherwise textures move from right to left. The transition is complete when 'ste
  * \param height Texture height
  *
  */
-void nema_transition_stack_hor(nema_tex_t left, nema_tex_t right, float step,
-                                int width, int height);
+void nema_transition_stack_hor(nema_tex_t left, nema_tex_t right, float step, int width, int height);
 
 /** \brief Stack transition vertically. When 'step' moves from zero to one, textures move from top to bottom,
 otherwise textures move from bottom to top. The transition is complete when 'step' is 0 or 1.
@@ -172,8 +169,7 @@ otherwise textures move from bottom to top. The transition is complete when 'ste
  * \param height Texture height
  *
  */
-void nema_transition_stack_ver(nema_tex_t up, nema_tex_t down, float step,
-                                int width, int height);
+void nema_transition_stack_ver(nema_tex_t up, nema_tex_t down, float step, int width, int height);
 
 /** \brief Fade transition. Initial texture is being faded out, while final texture is being faded in.
 The transition is complete when 'step' is 0 or 1.
@@ -186,8 +182,8 @@ The transition is complete when 'step' is 0 or 1.
  * \param height Texture height
  *
  */
-void nema_transition_fade(nema_tex_t initial, nema_tex_t final,
-						  uint32_t blending_mode, float step, int width, int height);
+void nema_transition_fade(nema_tex_t initial, nema_tex_t final, uint32_t blending_mode, float step, int width,
+                          int height);
 
 /** \brief Fade-zoom transition. Initial texture is being zoomed and faded out, while final texture is being zoomed and faded in.
 The transition is complete when 'step' is 0 or 1.
@@ -200,8 +196,8 @@ The transition is complete when 'step' is 0 or 1.
  * \param height Texture height
  *
  */
-void nema_transition_fade_zoom(nema_tex_t initial, nema_tex_t final,
-                                uint32_t blending_mode, float step, int width, int height);
+void nema_transition_fade_zoom(nema_tex_t initial, nema_tex_t final, uint32_t blending_mode, float step, int width,
+                               int height);
 
 #ifdef __cplusplus
 }

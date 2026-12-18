@@ -23,7 +23,7 @@ static MGBA_HOT void _dmaEvent(struct mTiming* timing, void* context, uint32_t c
 
 static MGBA_HOT void GBADMAService(struct GBA* gba, int number, struct GBADMA* info);
 
-static const int DMA_OFFSET[] = { 1, -1, 0, 1 };
+static const int DMA_OFFSET[] = {1, -1, 0, 1};
 
 static const uint32_t DMA_SRC_MASK[] = {
 	0x07FFFFFE,
@@ -134,9 +134,8 @@ MGBA_HOT_HIGH uint16_t GBADMAWriteCNT_HI(struct GBA* gba, int dma, uint16_t cont
 		if (currentDma->nextDest & (width - 1)) {
 			mLOG(GBA_DMA, GAME_ERROR, "Misaligned DMA destination address: 0x%08X", currentDma->nextDest);
 		}
-		mLOG(GBA_DMA, INFO, "Starting DMA %i 0x%08X -> 0x%08X (%04X:%04X)", dma,
-		     currentDma->nextSource, currentDma->nextDest,
-		     currentDma->reg, currentDma->count & 0xFFFF);
+		mLOG(GBA_DMA, INFO, "Starting DMA %i 0x%08X -> 0x%08X (%04X:%04X)", dma, currentDma->nextSource,
+		     currentDma->nextDest, currentDma->reg, currentDma->count & 0xFFFF);
 
 		currentDma->nextSource &= -width;
 		currentDma->nextDest &= -width;
@@ -218,12 +217,14 @@ void _dmaEvent(struct mTiming* timing, void* context, uint32_t cyclesLate) {
 		dma->nextCount = 0;
 		bool noRepeat = !GBADMARegisterIsRepeat(dma->reg);
 		noRepeat |= GBADMARegisterGetTiming(dma->reg) == GBA_DMA_TIMING_NOW;
-		noRepeat |= memory->activeDMA == 3 && GBADMARegisterGetTiming(dma->reg) == GBA_DMA_TIMING_CUSTOM && gba->video.vcount == GBA_VIDEO_VERTICAL_PIXELS + 1;
+		noRepeat |= memory->activeDMA == 3 && GBADMARegisterGetTiming(dma->reg) == GBA_DMA_TIMING_CUSTOM &&
+		            gba->video.vcount == GBA_VIDEO_VERTICAL_PIXELS + 1;
 		if (noRepeat) {
 			dma->reg = GBADMARegisterClearEnable(dma->reg);
 
 			// Clear the enable bit in memory
-			memory->io[(GBA_REG_DMA0CNT_HI + memory->activeDMA * (GBA_REG_DMA1CNT_HI - GBA_REG_DMA0CNT_HI)) >> 1] &= 0x7FE0;
+			memory->io[(GBA_REG_DMA0CNT_HI + memory->activeDMA * (GBA_REG_DMA1CNT_HI - GBA_REG_DMA0CNT_HI)) >> 1] &=
+				0x7FE0;
 		} else {
 			GBADMAReload(gba, memory->activeDMA);
 		}
@@ -296,7 +297,7 @@ static MGBA_HOT void _serviceBatch(struct GBA* gba, struct GBADMA* info) {
 	int32_t count = info->nextCount;
 	int32_t cycles = 2 + info->cycles;
 
-	while (count > 0 && (!other || (int32_t) (when - other->when) < 0)) {
+	while (count > 0 && (!other || (int32_t)(when - other->when) < 0)) {
 		uint32_t nextSource = source + info->sourceOffset;
 		uint32_t nextDest = dest + info->destOffset;
 		if (UNLIKELY(nextSource >> BASE_OFFSET != sourceRegion || nextDest >> BASE_OFFSET != destRegion)) {
@@ -362,7 +363,8 @@ void GBADMAService(struct GBA* gba, int number, struct GBADMA* info) {
 		cpu->memory.store32(cpu, dest, info->latch, 0);
 		gba->bus = info->latch;
 	} else {
-		if (sourceRegion == GBA_REGION_ROM2_EX && (memory->savedata.type == GBA_SAVEDATA_EEPROM || memory->savedata.type == GBA_SAVEDATA_EEPROM512)) {
+		if (sourceRegion == GBA_REGION_ROM2_EX &&
+		    (memory->savedata.type == GBA_SAVEDATA_EEPROM || memory->savedata.type == GBA_SAVEDATA_EEPROM512)) {
 			info->latch = GBASavedataReadEEPROM(&memory->savedata);
 			info->latch |= info->latch << 16;
 		} else if (source >= GBA_BASE_EWRAM) {
@@ -386,7 +388,8 @@ void GBADMAService(struct GBA* gba, int number, struct GBADMA* info) {
 	info->nextSource += info->sourceOffset;
 	info->nextDest += info->destOffset;
 	bool crossed = false;
-	if (UNLIKELY(sourceRegion != info->nextSource >> BASE_OFFSET) || UNLIKELY(destRegion != info->nextDest >> BASE_OFFSET)) {
+	if (UNLIKELY(sourceRegion != info->nextSource >> BASE_OFFSET) ||
+	    UNLIKELY(destRegion != info->nextDest >> BASE_OFFSET)) {
 		// Crossed region boundary
 		crossed = true;
 		if (info->nextSource >= GBA_BASE_ROM0 && info->nextSource < GBA_BASE_SRAM) {
@@ -397,9 +400,11 @@ void GBADMAService(struct GBA* gba, int number, struct GBADMA* info) {
 
 		// Recalculate cached cycles
 		if (width == 4) {
-			info->cycles = memory->waitstatesSeq32[info->nextSource >> BASE_OFFSET] + memory->waitstatesSeq32[info->nextDest >> BASE_OFFSET];
+			info->cycles = memory->waitstatesSeq32[info->nextSource >> BASE_OFFSET] +
+			               memory->waitstatesSeq32[info->nextDest >> BASE_OFFSET];
 		} else {
-			info->cycles = memory->waitstatesSeq16[info->nextSource >> BASE_OFFSET] + memory->waitstatesSeq16[info->nextDest >> BASE_OFFSET];
+			info->cycles = memory->waitstatesSeq16[info->nextSource >> BASE_OFFSET] +
+			               memory->waitstatesSeq16[info->nextDest >> BASE_OFFSET];
 		}
 	}
 	--info->nextCount;
@@ -435,8 +440,7 @@ void GBADMAService(struct GBA* gba, int number, struct GBADMA* info) {
 
 	if (more) {
 		memory->activeDMA = number;
-		mTimingSchedule(&gba->timing, &memory->dmaEvent,
-		                info->when - mTimingCurrentTime(&gba->timing));
+		mTimingSchedule(&gba->timing, &memory->dmaEvent, info->when - mTimingCurrentTime(&gba->timing));
 	} else {
 		for (i = 0; i < 4; ++i) {
 			struct GBADMA* dma = &memory->dma[i];
@@ -508,7 +512,8 @@ void GBADMADeserialize(struct GBA* gba, const struct GBASerializedState* state) 
 		if (version >= GBASavestateMagic + 0xB) {
 			LOAD_16(gba->memory.dma[i].count, 0, &state->dmaCountLatch[i]);
 		} else {
-			gba->memory.dma[i].count = gba->memory.io[(GBA_REG_DMA0CNT_LO + i * (GBA_REG_DMA1CNT_LO - GBA_REG_DMA0CNT_LO)) >> 1];
+			gba->memory.dma[i].count =
+				gba->memory.io[(GBA_REG_DMA0CNT_LO + i * (GBA_REG_DMA1CNT_LO - GBA_REG_DMA0CNT_LO)) >> 1];
 		}
 		if (i == 3) {
 			if (!gba->memory.dma[i].count) {

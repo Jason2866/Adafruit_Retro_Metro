@@ -23,9 +23,9 @@ extern "C" {
  **********************/
 
 typedef enum {
-    LV_EVDEV_TYPE_REL,   /**< mice */
-    LV_EVDEV_TYPE_ABS,   /**< touch screens, mousepads */
-    LV_EVDEV_TYPE_KEY    /**< keyboards, keypads, buttons */
+	LV_EVDEV_TYPE_REL,   /**< mice */
+	LV_EVDEV_TYPE_ABS,   /**< touch screens, mousepads */
+	LV_EVDEV_TYPE_KEY    /**< keyboards, keypads, buttons */
 } lv_evdev_type_t;
 
 /**
@@ -33,7 +33,7 @@ typedef enum {
  * @param type       the type of the evdev
  * @param user_data  a custom parameter @nullable
  */
-typedef void (*lv_evdev_discovery_cb_t)(lv_indev_t * indev, lv_evdev_type_t type, void * user_data);
+typedef void (*lv_evdev_discovery_cb_t)(lv_indev_t* indev, lv_evdev_type_t type, void* user_data);
 
 /**********************
  * GLOBAL PROTOTYPES
@@ -45,7 +45,7 @@ typedef void (*lv_evdev_discovery_cb_t)(lv_indev_t * indev, lv_evdev_type_t type
  * @param dev_path device path, e.g., /dev/input/event0
  * @return pointer to input device or NULL if opening failed
  */
-lv_indev_t * lv_evdev_create(lv_indev_type_t indev_type, const char * dev_path);
+lv_indev_t* lv_evdev_create(lv_indev_type_t indev_type, const char* dev_path);
 
 /**
  * Create evdev input device, taking ownership of the given file descriptor.
@@ -53,7 +53,7 @@ lv_indev_t * lv_evdev_create(lv_indev_type_t indev_type, const char * dev_path);
  * @param fd file descriptor of the evdev device
  * @return pointer to input device or NULL if opening failed
  */
-lv_indev_t * lv_evdev_create_fd(lv_indev_type_t indev_type, int fd);
+lv_indev_t* lv_evdev_create_fd(lv_indev_type_t indev_type, int fd);
 
 /**
  * Begin automatically creating evdev indevs for all new and existing
@@ -63,7 +63,7 @@ lv_indev_t * lv_evdev_create_fd(lv_indev_type_t indev_type, int fd);
  * @return           the success or failure status. It will fail if it's
  *                   already running or resources could not be initialized.
  */
-lv_result_t lv_evdev_discovery_start(lv_evdev_discovery_cb_t cb, void * user_data);
+lv_result_t lv_evdev_discovery_start(lv_evdev_discovery_cb_t cb, void* user_data);
 
 /**
  * Stop automatically creating evdev indevs. Safe to call from the
@@ -78,7 +78,7 @@ lv_result_t lv_evdev_discovery_stop(void);
  * @param indev evdev input device
  * @param swap_axes whether to swap x and y axes
  */
-void lv_evdev_set_swap_axes(lv_indev_t * indev, bool swap_axes);
+void lv_evdev_set_swap_axes(lv_indev_t* indev, bool swap_axes);
 
 /**
  * Configure a coordinate transformation for pointer devices. Applied after
@@ -89,7 +89,7 @@ void lv_evdev_set_swap_axes(lv_indev_t * indev, bool swap_axes);
  * @param max_x pointer coordinate mapped to max x of display
  * @param max_y pointer coordinate mapped to max y of display
  */
-void lv_evdev_set_calibration(lv_indev_t * indev, int min_x, int min_y, int max_x, int max_y);
+void lv_evdev_set_calibration(lv_indev_t* indev, int min_x, int min_y, int max_x, int max_y);
 
 /**
  * Returns the status indicating whether an LV_KEY could not be processed.
@@ -97,20 +97,20 @@ void lv_evdev_set_calibration(lv_indev_t * indev, int min_x, int min_y, int max_
  * @return true     if it is a raw key
  * @return false    if it is not a raw key
  */
-bool lv_evdev_is_raw_key(lv_event_t * e);
+bool lv_evdev_is_raw_key(lv_event_t* e);
 
 /**
  * Returns the raw keycode if LV_KEY could not be processed
  * @param e         pointer to an event
  * @return uint16_t raw keycode
  */
-uint16_t lv_evdev_get_raw_key(lv_event_t * e);
+uint16_t lv_evdev_get_raw_key(lv_event_t* e);
 
 /**
  * Remove evdev input device.
  * @param indev evdev input device to close and free @nullable
  */
-void lv_evdev_delete(lv_indev_t * indev);
+void lv_evdev_delete(lv_indev_t* indev);
 
 #endif /*LV_USE_EVDEV*/
 

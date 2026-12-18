@@ -39,7 +39,7 @@ LV_ATTRIBUTE_EXTERN_DATA extern const lv_obj_class_t lv_3dtexture_class;
  *                  is created as a screen on the default display.
  * @return          pointer to the created 3dtexture
  */
-lv_obj_t * lv_3dtexture_create(lv_obj_t * parent);
+lv_obj_t* lv_3dtexture_create(lv_obj_t* parent);
 
 /**
  * Set the source texture of the widget.
@@ -48,7 +48,7 @@ lv_obj_t * lv_3dtexture_create(lv_obj_t * parent);
  * @param id     the texture handle from the 3D graphics backend.
  *               I.e., an `unsigned int` texture for OpenGL.
  */
-void lv_3dtexture_set_src(lv_obj_t * obj, lv_3dtexture_id_t id);
+void lv_3dtexture_set_src(lv_obj_t* obj, lv_3dtexture_id_t id);
 
 /**
  * Set the flipping behavior of the widget.
@@ -56,7 +56,7 @@ void lv_3dtexture_set_src(lv_obj_t * obj, lv_3dtexture_id_t id);
  * @param h_flip   true to flip horizontally.
  * @param v_flip   true to flip vertically.
  */
-void lv_3dtexture_set_flip(lv_obj_t * obj, bool h_flip, bool v_flip);
+void lv_3dtexture_set_flip(lv_obj_t* obj, bool h_flip, bool v_flip);
 
 /*======================
  * Add/remove functions

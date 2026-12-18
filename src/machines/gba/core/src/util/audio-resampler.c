@@ -26,33 +26,30 @@ void mAudioResamplerInit(struct mAudioResampler* resampler, enum mInterpolatorTy
 	memset(resampler, 0, sizeof(*resampler));
 	resampler->interpType = interpType;
 	switch (interpType) {
-	case mINTERPOLATOR_SINC:
-		mInterpolatorSincInit(&resampler->sinc, 0, 0);
-		resampler->lowWaterMark = resampler->sinc.width;
-		resampler->highWaterMark = resampler->sinc.width;
-		break;
-	case mINTERPOLATOR_COSINE:
-		mInterpolatorCosineInit(&resampler->cosine, 0);
-		resampler->lowWaterMark = 0;
-		resampler->highWaterMark = 1;
-		break;
+		case mINTERPOLATOR_SINC:
+			mInterpolatorSincInit(&resampler->sinc, 0, 0);
+			resampler->lowWaterMark = resampler->sinc.width;
+			resampler->highWaterMark = resampler->sinc.width;
+			break;
+		case mINTERPOLATOR_COSINE:
+			mInterpolatorCosineInit(&resampler->cosine, 0);
+			resampler->lowWaterMark = 0;
+			resampler->highWaterMark = 1;
+			break;
 	}
 }
 
 void mAudioResamplerDeinit(struct mAudioResampler* resampler) {
 	switch (resampler->interpType) {
-	case mINTERPOLATOR_SINC:
-		mInterpolatorSincDeinit(&resampler->sinc);
-		break;
-	case mINTERPOLATOR_COSINE:
-		mInterpolatorCosineDeinit(&resampler->cosine);
-		break;
+		case mINTERPOLATOR_SINC: mInterpolatorSincDeinit(&resampler->sinc); break;
+		case mINTERPOLATOR_COSINE: mInterpolatorCosineDeinit(&resampler->cosine); break;
 	}
 	resampler->source = NULL;
 	resampler->destination = NULL;
 }
 
-void mAudioResamplerSetSource(struct mAudioResampler* resampler, struct mAudioBuffer* source, double rate, bool consume) {
+void mAudioResamplerSetSource(struct mAudioResampler* resampler, struct mAudioBuffer* source, double rate,
+                              bool consume) {
 	resampler->source = source;
 	resampler->sourceRate = rate;
 	resampler->consume = consume;

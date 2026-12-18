@@ -33,10 +33,10 @@ extern "C" {
  *      TYPEDEFS
  **********************/
 typedef enum {
-    LV_LIBINPUT_CAPABILITY_NONE     = 0,
-    LV_LIBINPUT_CAPABILITY_KEYBOARD = 1U << 0,
-    LV_LIBINPUT_CAPABILITY_POINTER  = 1U << 1,
-    LV_LIBINPUT_CAPABILITY_TOUCH    = 1U << 2
+	LV_LIBINPUT_CAPABILITY_NONE = 0,
+	LV_LIBINPUT_CAPABILITY_KEYBOARD = 1U << 0,
+	LV_LIBINPUT_CAPABILITY_POINTER = 1U << 1,
+	LV_LIBINPUT_CAPABILITY_TOUCH = 1U << 2
 } lv_libinput_capability;
 
 struct libinput_device;
@@ -52,7 +52,7 @@ struct libinput_device;
  * @param device the libinput device to query
  * @return the supported input capabilities
  */
-lv_libinput_capability lv_libinput_query_capability(struct libinput_device * device);
+lv_libinput_capability lv_libinput_query_capability(struct libinput_device* device);
 
 /**
  * Find connected input device with specific capabilities
@@ -61,7 +61,7 @@ lv_libinput_capability lv_libinput_query_capability(struct libinput_device * dev
  * @return device node path (e.g. /dev/input/event0) for the first matching device or NULL if no device was found.
  *         The pointer is safe to use until the next forceful device search.
  */
-char * lv_libinput_find_dev(lv_libinput_capability capabilities, bool force_rescan);
+char* lv_libinput_find_dev(lv_libinput_capability capabilities, bool force_rescan);
 
 /**
  * Find connected input devices with specific capabilities
@@ -72,7 +72,7 @@ char * lv_libinput_find_dev(lv_libinput_capability capabilities, bool force_resc
  * @param force_rescan erase the device cache (if any) and rescan the file system for available devices
  * @return number of devices that were found
  */
-size_t lv_libinput_find_devs(lv_libinput_capability capabilities, char ** found, size_t count, bool force_rescan);
+size_t lv_libinput_find_devs(lv_libinput_capability capabilities, char** found, size_t count, bool force_rescan);
 
 /**
  * Clear the device cache.
@@ -89,13 +89,13 @@ void lv_libinput_clear_devs(void);
  * @param dev_path device path, e.g. /dev/input/event0
  * @return pointer to input device or NULL if opening failed
  */
-lv_indev_t * lv_libinput_create(lv_indev_type_t indev_type, const char * dev_path);
+lv_indev_t* lv_libinput_create(lv_indev_type_t indev_type, const char* dev_path);
 
 /**
  * Delete a libinput input device
  * @param indev pointer to input device @nullable
  */
-void lv_libinput_delete(lv_indev_t * indev);
+void lv_libinput_delete(lv_indev_t* indev);
 
 /**********************
  *      MACROS

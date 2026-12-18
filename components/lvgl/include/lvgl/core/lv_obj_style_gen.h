@@ -27,7 +27,7 @@ extern "C" {
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_width(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_width(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Gets a minimal width. Pixel and percentage values can be used. Percentage values
@@ -36,7 +36,7 @@ int32_t lv_obj_get_style_width(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_min_width(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_min_width(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Gets a maximal width. Pixel and percentage values can be used. Percentage values
@@ -45,7 +45,7 @@ int32_t lv_obj_get_style_min_width(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_max_width(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_max_width(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Gets height of Widget. Pixel, percentage and `LV_SIZE_CONTENT` can be used.
@@ -54,7 +54,7 @@ int32_t lv_obj_get_style_max_width(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_height(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_height(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Gets a minimal height. Pixel and percentage values can be used. Percentage values
@@ -63,7 +63,7 @@ int32_t lv_obj_get_style_height(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_min_height(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_min_height(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Gets a maximal height. Pixel and percentage values can be used. Percentage values
@@ -72,7 +72,7 @@ int32_t lv_obj_get_style_min_height(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_max_height(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_max_height(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Its meaning depends on the type of Widget. For example in case of lv_scale it means
@@ -81,7 +81,7 @@ int32_t lv_obj_get_style_max_height(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_length(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_length(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get X coordinate of Widget considering the ``align`` setting. Pixel and percentage
@@ -91,7 +91,7 @@ int32_t lv_obj_get_style_length(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_x(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_x(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get Y coordinate of Widget considering the ``align`` setting. Pixel and percentage
@@ -101,7 +101,7 @@ int32_t lv_obj_get_style_x(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_y(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_y(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get the alignment which tells from which point of the parent the X and Y
@@ -114,7 +114,7 @@ int32_t lv_obj_get_style_y(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_align_t lv_obj_get_style_align(const lv_obj_t * obj, lv_part_t part);
+lv_align_t lv_obj_get_style_align(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Make Widget wider on both sides with this value. Pixel and percentage (with
@@ -123,7 +123,7 @@ lv_align_t lv_obj_get_style_align(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_transform_width(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_transform_width(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Make Widget higher on both sides with this value. Pixel and percentage (with
@@ -132,7 +132,7 @@ int32_t lv_obj_get_style_transform_width(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_transform_height(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_transform_height(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Move Widget with this value in X direction. Applied after layouts, aligns and other
@@ -142,7 +142,7 @@ int32_t lv_obj_get_style_transform_height(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_translate_x(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_translate_x(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Move Widget with this value in Y direction. Applied after layouts, aligns and other
@@ -152,7 +152,7 @@ int32_t lv_obj_get_style_translate_x(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_translate_y(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_translate_y(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Move object around the centre of the parent object (e.g. around the circumference
@@ -161,7 +161,7 @@ int32_t lv_obj_get_style_translate_y(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_translate_radial(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_translate_radial(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Zoom Widget horizontally. The value 256 (or `LV_SCALE_NONE`) means normal size, 128
@@ -170,7 +170,7 @@ int32_t lv_obj_get_style_translate_radial(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_transform_scale_x(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_transform_scale_x(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Zoom Widget vertically. The value 256 (or `LV_SCALE_NONE`) means normal size, 128
@@ -179,7 +179,7 @@ int32_t lv_obj_get_style_transform_scale_x(const lv_obj_t * obj, lv_part_t part)
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_transform_scale_y(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_transform_scale_y(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Rotate Widget. The value is interpreted in 0.1 degree units. E.g. 450 means 45 deg.
@@ -187,7 +187,7 @@ int32_t lv_obj_get_style_transform_scale_y(const lv_obj_t * obj, lv_part_t part)
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_transform_rotation(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_transform_rotation(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get pivot point's X coordinate for transformations. Relative to Widget's top left corner.
@@ -195,7 +195,7 @@ int32_t lv_obj_get_style_transform_rotation(const lv_obj_t * obj, lv_part_t part
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_transform_pivot_x(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_transform_pivot_x(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get pivot point's Y coordinate for transformations. Relative to Widget's top left corner.
@@ -203,7 +203,7 @@ int32_t lv_obj_get_style_transform_pivot_x(const lv_obj_t * obj, lv_part_t part)
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_transform_pivot_y(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_transform_pivot_y(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Skew Widget horizontally. The value is interpreted in 0.1 degree units. E.g. 450
@@ -212,7 +212,7 @@ int32_t lv_obj_get_style_transform_pivot_y(const lv_obj_t * obj, lv_part_t part)
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_transform_skew_x(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_transform_skew_x(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Skew Widget vertically. The value is interpreted in 0.1 degree units. E.g. 450
@@ -221,7 +221,7 @@ int32_t lv_obj_get_style_transform_skew_x(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_transform_skew_y(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_transform_skew_y(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Gets the padding on the top. It makes the content area smaller in this direction.
@@ -229,7 +229,7 @@ int32_t lv_obj_get_style_transform_skew_y(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_pad_top(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_pad_top(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Gets the padding on the bottom. It makes the content area smaller in this direction.
@@ -237,7 +237,7 @@ int32_t lv_obj_get_style_pad_top(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_pad_bottom(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_pad_bottom(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Gets the padding on the left. It makes the content area smaller in this direction.
@@ -245,7 +245,7 @@ int32_t lv_obj_get_style_pad_bottom(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_pad_left(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_pad_left(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Gets the padding on the right. It makes the content area smaller in this direction.
@@ -253,7 +253,7 @@ int32_t lv_obj_get_style_pad_left(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_pad_right(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_pad_right(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Gets the padding between the rows. Used by the layouts.
@@ -261,7 +261,7 @@ int32_t lv_obj_get_style_pad_right(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_pad_row(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_pad_row(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Gets the padding between the columns. Used by the layouts.
@@ -269,7 +269,7 @@ int32_t lv_obj_get_style_pad_row(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_pad_column(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_pad_column(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Pad text labels away from the scale ticks/remainder of the ``LV_PART_``.
@@ -277,7 +277,7 @@ int32_t lv_obj_get_style_pad_column(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_pad_radial(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_pad_radial(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Gets margin on the top. Widget will keep this space from its siblings in layouts.
@@ -285,7 +285,7 @@ int32_t lv_obj_get_style_pad_radial(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_margin_top(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_margin_top(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Gets margin on the bottom. Widget will keep this space from its siblings in layouts.
@@ -293,7 +293,7 @@ int32_t lv_obj_get_style_margin_top(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_margin_bottom(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_margin_bottom(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Gets margin on the left. Widget will keep this space from its siblings in layouts.
@@ -301,7 +301,7 @@ int32_t lv_obj_get_style_margin_bottom(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_margin_left(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_margin_left(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Gets margin on the right. Widget will keep this space from its siblings in layouts.
@@ -309,7 +309,7 @@ int32_t lv_obj_get_style_margin_left(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_margin_right(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_margin_right(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get background color of Widget.
@@ -317,7 +317,7 @@ int32_t lv_obj_get_style_margin_right(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_color_t lv_obj_get_style_bg_color(const lv_obj_t * obj, lv_part_t part);
+lv_color_t lv_obj_get_style_bg_color(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get background color of Widget.
@@ -325,7 +325,7 @@ lv_color_t lv_obj_get_style_bg_color(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_color_t lv_obj_get_style_bg_color_filtered(const lv_obj_t * obj, lv_part_t part);
+lv_color_t lv_obj_get_style_bg_color_filtered(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get opacity of the background. Value 0, `LV_OPA_0` or `LV_OPA_TRANSP` means fully
@@ -335,7 +335,7 @@ lv_color_t lv_obj_get_style_bg_color_filtered(const lv_obj_t * obj, lv_part_t pa
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_opa_t lv_obj_get_style_bg_opa(const lv_obj_t * obj, lv_part_t part);
+lv_opa_t lv_obj_get_style_bg_opa(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get gradient color of the background. Used only if `grad_dir` is not `LV_GRAD_DIR_NONE`.
@@ -343,7 +343,7 @@ lv_opa_t lv_obj_get_style_bg_opa(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_color_t lv_obj_get_style_bg_grad_color(const lv_obj_t * obj, lv_part_t part);
+lv_color_t lv_obj_get_style_bg_grad_color(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get gradient color of the background. Used only if `grad_dir` is not `LV_GRAD_DIR_NONE`.
@@ -351,7 +351,7 @@ lv_color_t lv_obj_get_style_bg_grad_color(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_color_t lv_obj_get_style_bg_grad_color_filtered(const lv_obj_t * obj, lv_part_t part);
+lv_color_t lv_obj_get_style_bg_grad_color_filtered(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get direction of the gradient of the background. Possible values are
@@ -360,7 +360,7 @@ lv_color_t lv_obj_get_style_bg_grad_color_filtered(const lv_obj_t * obj, lv_part
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_grad_dir_t lv_obj_get_style_bg_grad_dir(const lv_obj_t * obj, lv_part_t part);
+lv_grad_dir_t lv_obj_get_style_bg_grad_dir(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get point from which background color should start for gradients. 0 means to
@@ -369,7 +369,7 @@ lv_grad_dir_t lv_obj_get_style_bg_grad_dir(const lv_obj_t * obj, lv_part_t part)
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_bg_main_stop(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_bg_main_stop(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get point from which background's gradient color should start. 0 means to top/left
@@ -378,7 +378,7 @@ int32_t lv_obj_get_style_bg_main_stop(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_bg_grad_stop(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_bg_grad_stop(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get opacity of the first gradient color.
@@ -386,7 +386,7 @@ int32_t lv_obj_get_style_bg_grad_stop(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_opa_t lv_obj_get_style_bg_main_opa(const lv_obj_t * obj, lv_part_t part);
+lv_opa_t lv_obj_get_style_bg_main_opa(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get opacity of the second gradient color.
@@ -394,7 +394,7 @@ lv_opa_t lv_obj_get_style_bg_main_opa(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_opa_t lv_obj_get_style_bg_grad_opa(const lv_obj_t * obj, lv_part_t part);
+lv_opa_t lv_obj_get_style_bg_grad_opa(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get gradient definition. The pointed instance must exist while Widget is alive.
@@ -405,7 +405,7 @@ lv_opa_t lv_obj_get_style_bg_grad_opa(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-const lv_grad_dsc_t * lv_obj_get_style_bg_grad(const lv_obj_t * obj, lv_part_t part);
+const lv_grad_dsc_t* lv_obj_get_style_bg_grad(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get a background image. Can be a pointer to `lv_image_dsc_t`, a path to a file or
@@ -414,7 +414,7 @@ const lv_grad_dsc_t * lv_obj_get_style_bg_grad(const lv_obj_t * obj, lv_part_t p
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-const void * lv_obj_get_style_bg_image_src(const lv_obj_t * obj, lv_part_t part);
+const void* lv_obj_get_style_bg_image_src(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get opacity of the background image. Value 0, `LV_OPA_0` or `LV_OPA_TRANSP` means
@@ -424,7 +424,7 @@ const void * lv_obj_get_style_bg_image_src(const lv_obj_t * obj, lv_part_t part)
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_opa_t lv_obj_get_style_bg_image_opa(const lv_obj_t * obj, lv_part_t part);
+lv_opa_t lv_obj_get_style_bg_image_opa(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get a color to mix to the background image.
@@ -432,7 +432,7 @@ lv_opa_t lv_obj_get_style_bg_image_opa(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_color_t lv_obj_get_style_bg_image_recolor(const lv_obj_t * obj, lv_part_t part);
+lv_color_t lv_obj_get_style_bg_image_recolor(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get a color to mix to the background image.
@@ -440,7 +440,7 @@ lv_color_t lv_obj_get_style_bg_image_recolor(const lv_obj_t * obj, lv_part_t par
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_color_t lv_obj_get_style_bg_image_recolor_filtered(const lv_obj_t * obj, lv_part_t part);
+lv_color_t lv_obj_get_style_bg_image_recolor_filtered(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get intensity of background image recoloring. Value 0, `LV_OPA_0` or
@@ -451,7 +451,7 @@ lv_color_t lv_obj_get_style_bg_image_recolor_filtered(const lv_obj_t * obj, lv_p
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_opa_t lv_obj_get_style_bg_image_recolor_opa(const lv_obj_t * obj, lv_part_t part);
+lv_opa_t lv_obj_get_style_bg_image_recolor_opa(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * If enabled the background image will be tiled. Possible values are `true` or `false`.
@@ -459,7 +459,7 @@ lv_opa_t lv_obj_get_style_bg_image_recolor_opa(const lv_obj_t * obj, lv_part_t p
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-bool lv_obj_get_style_bg_image_tiled(const lv_obj_t * obj, lv_part_t part);
+bool lv_obj_get_style_bg_image_tiled(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get color of the border.
@@ -467,7 +467,7 @@ bool lv_obj_get_style_bg_image_tiled(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_color_t lv_obj_get_style_border_color(const lv_obj_t * obj, lv_part_t part);
+lv_color_t lv_obj_get_style_border_color(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get color of the border.
@@ -475,7 +475,7 @@ lv_color_t lv_obj_get_style_border_color(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_color_t lv_obj_get_style_border_color_filtered(const lv_obj_t * obj, lv_part_t part);
+lv_color_t lv_obj_get_style_border_color_filtered(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get opacity of the border. Value 0, `LV_OPA_0` or `LV_OPA_TRANSP` means fully
@@ -485,7 +485,7 @@ lv_color_t lv_obj_get_style_border_color_filtered(const lv_obj_t * obj, lv_part_
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_opa_t lv_obj_get_style_border_opa(const lv_obj_t * obj, lv_part_t part);
+lv_opa_t lv_obj_get_style_border_opa(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get width of the border. Only pixel values can be used.
@@ -493,7 +493,7 @@ lv_opa_t lv_obj_get_style_border_opa(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_border_width(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_border_width(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get only which side(s) the border should be drawn. Possible values are
@@ -503,7 +503,7 @@ int32_t lv_obj_get_style_border_width(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_border_side_t lv_obj_get_style_border_side(const lv_obj_t * obj, lv_part_t part);
+lv_border_side_t lv_obj_get_style_border_side(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Gets whether the border should be drawn before or after the children are drawn.
@@ -512,7 +512,7 @@ lv_border_side_t lv_obj_get_style_border_side(const lv_obj_t * obj, lv_part_t pa
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-bool lv_obj_get_style_border_post(const lv_obj_t * obj, lv_part_t part);
+bool lv_obj_get_style_border_post(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get width of outline in pixels.
@@ -520,7 +520,7 @@ bool lv_obj_get_style_border_post(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_outline_width(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_outline_width(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get color of outline.
@@ -528,7 +528,7 @@ int32_t lv_obj_get_style_outline_width(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_color_t lv_obj_get_style_outline_color(const lv_obj_t * obj, lv_part_t part);
+lv_color_t lv_obj_get_style_outline_color(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get color of outline.
@@ -536,7 +536,7 @@ lv_color_t lv_obj_get_style_outline_color(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_color_t lv_obj_get_style_outline_color_filtered(const lv_obj_t * obj, lv_part_t part);
+lv_color_t lv_obj_get_style_outline_color_filtered(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get opacity of outline. Value 0, `LV_OPA_0` or `LV_OPA_TRANSP` means fully
@@ -546,7 +546,7 @@ lv_color_t lv_obj_get_style_outline_color_filtered(const lv_obj_t * obj, lv_part
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_opa_t lv_obj_get_style_outline_opa(const lv_obj_t * obj, lv_part_t part);
+lv_opa_t lv_obj_get_style_outline_opa(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get padding of outline, i.e. the gap between Widget and the outline.
@@ -554,7 +554,7 @@ lv_opa_t lv_obj_get_style_outline_opa(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_outline_pad(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_outline_pad(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get width of the shadow in pixels. The value should be >= 0.
@@ -562,7 +562,7 @@ int32_t lv_obj_get_style_outline_pad(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_shadow_width(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_shadow_width(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get an offset on the shadow in pixels in X direction.
@@ -570,7 +570,7 @@ int32_t lv_obj_get_style_shadow_width(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_shadow_offset_x(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_shadow_offset_x(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get an offset on the shadow in pixels in Y direction.
@@ -578,7 +578,7 @@ int32_t lv_obj_get_style_shadow_offset_x(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_shadow_offset_y(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_shadow_offset_y(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Make shadow calculation to use a larger or smaller rectangle as base. The value can
@@ -587,7 +587,7 @@ int32_t lv_obj_get_style_shadow_offset_y(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_shadow_spread(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_shadow_spread(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get color of shadow.
@@ -595,7 +595,7 @@ int32_t lv_obj_get_style_shadow_spread(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_color_t lv_obj_get_style_shadow_color(const lv_obj_t * obj, lv_part_t part);
+lv_color_t lv_obj_get_style_shadow_color(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get color of shadow.
@@ -603,7 +603,7 @@ lv_color_t lv_obj_get_style_shadow_color(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_color_t lv_obj_get_style_shadow_color_filtered(const lv_obj_t * obj, lv_part_t part);
+lv_color_t lv_obj_get_style_shadow_color_filtered(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get opacity of shadow. Value 0, `LV_OPA_0` or `LV_OPA_TRANSP` means fully
@@ -613,7 +613,7 @@ lv_color_t lv_obj_get_style_shadow_color_filtered(const lv_obj_t * obj, lv_part_
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_opa_t lv_obj_get_style_shadow_opa(const lv_obj_t * obj, lv_part_t part);
+lv_opa_t lv_obj_get_style_shadow_opa(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get opacity of an image. Value 0, `LV_OPA_0` or `LV_OPA_TRANSP` means fully
@@ -623,7 +623,7 @@ lv_opa_t lv_obj_get_style_shadow_opa(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_opa_t lv_obj_get_style_image_opa(const lv_obj_t * obj, lv_part_t part);
+lv_opa_t lv_obj_get_style_image_opa(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get color to mix with the image.
@@ -631,7 +631,7 @@ lv_opa_t lv_obj_get_style_image_opa(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_color_t lv_obj_get_style_image_recolor(const lv_obj_t * obj, lv_part_t part);
+lv_color_t lv_obj_get_style_image_recolor(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get color to mix with the image.
@@ -639,7 +639,7 @@ lv_color_t lv_obj_get_style_image_recolor(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_color_t lv_obj_get_style_image_recolor_filtered(const lv_obj_t * obj, lv_part_t part);
+lv_color_t lv_obj_get_style_image_recolor_filtered(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get intensity of color mixing. Value 0, `LV_OPA_0` or `LV_OPA_TRANSP` means fully
@@ -649,7 +649,7 @@ lv_color_t lv_obj_get_style_image_recolor_filtered(const lv_obj_t * obj, lv_part
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_opa_t lv_obj_get_style_image_recolor_opa(const lv_obj_t * obj, lv_part_t part);
+lv_opa_t lv_obj_get_style_image_recolor_opa(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get image colorkey definition. The lv_image_colorkey_t contains two color values:
@@ -659,7 +659,7 @@ lv_opa_t lv_obj_get_style_image_recolor_opa(const lv_obj_t * obj, lv_part_t part
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-const lv_image_colorkey_t * lv_obj_get_style_image_colorkey(const lv_obj_t * obj, lv_part_t part);
+const lv_image_colorkey_t* lv_obj_get_style_image_colorkey(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get width of lines in pixels.
@@ -667,7 +667,7 @@ const lv_image_colorkey_t * lv_obj_get_style_image_colorkey(const lv_obj_t * obj
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_line_width(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_line_width(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get width of dashes in pixels. Note that dash works only on horizontal and vertical lines.
@@ -675,7 +675,7 @@ int32_t lv_obj_get_style_line_width(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_line_dash_width(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_line_dash_width(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get gap between dashes in pixels. Note that dash works only on horizontal and
@@ -684,7 +684,7 @@ int32_t lv_obj_get_style_line_dash_width(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_line_dash_gap(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_line_dash_gap(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Make end points of the lines rounded. `true`: rounded, `false`: perpendicular line ending.
@@ -692,7 +692,7 @@ int32_t lv_obj_get_style_line_dash_gap(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-bool lv_obj_get_style_line_rounded(const lv_obj_t * obj, lv_part_t part);
+bool lv_obj_get_style_line_rounded(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get color of lines.
@@ -700,7 +700,7 @@ bool lv_obj_get_style_line_rounded(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_color_t lv_obj_get_style_line_color(const lv_obj_t * obj, lv_part_t part);
+lv_color_t lv_obj_get_style_line_color(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get color of lines.
@@ -708,7 +708,7 @@ lv_color_t lv_obj_get_style_line_color(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_color_t lv_obj_get_style_line_color_filtered(const lv_obj_t * obj, lv_part_t part);
+lv_color_t lv_obj_get_style_line_color_filtered(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get opacity of lines.
@@ -716,7 +716,7 @@ lv_color_t lv_obj_get_style_line_color_filtered(const lv_obj_t * obj, lv_part_t 
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_opa_t lv_obj_get_style_line_opa(const lv_obj_t * obj, lv_part_t part);
+lv_opa_t lv_obj_get_style_line_opa(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get width (thickness) of arcs in pixels.
@@ -724,7 +724,7 @@ lv_opa_t lv_obj_get_style_line_opa(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_arc_width(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_arc_width(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Make end points of arcs rounded. `true`: rounded, `false`: perpendicular line ending.
@@ -732,7 +732,7 @@ int32_t lv_obj_get_style_arc_width(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-bool lv_obj_get_style_arc_rounded(const lv_obj_t * obj, lv_part_t part);
+bool lv_obj_get_style_arc_rounded(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get color of arc.
@@ -740,7 +740,7 @@ bool lv_obj_get_style_arc_rounded(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_color_t lv_obj_get_style_arc_color(const lv_obj_t * obj, lv_part_t part);
+lv_color_t lv_obj_get_style_arc_color(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get color of arc.
@@ -748,7 +748,7 @@ lv_color_t lv_obj_get_style_arc_color(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_color_t lv_obj_get_style_arc_color_filtered(const lv_obj_t * obj, lv_part_t part);
+lv_color_t lv_obj_get_style_arc_color_filtered(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get opacity of arcs.
@@ -756,7 +756,7 @@ lv_color_t lv_obj_get_style_arc_color_filtered(const lv_obj_t * obj, lv_part_t p
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_opa_t lv_obj_get_style_arc_opa(const lv_obj_t * obj, lv_part_t part);
+lv_opa_t lv_obj_get_style_arc_opa(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get an image from which arc will be masked out. It's useful to display complex
@@ -765,7 +765,7 @@ lv_opa_t lv_obj_get_style_arc_opa(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-const void * lv_obj_get_style_arc_image_src(const lv_obj_t * obj, lv_part_t part);
+const void* lv_obj_get_style_arc_image_src(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Gets color of text.
@@ -773,7 +773,7 @@ const void * lv_obj_get_style_arc_image_src(const lv_obj_t * obj, lv_part_t part
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_color_t lv_obj_get_style_text_color(const lv_obj_t * obj, lv_part_t part);
+lv_color_t lv_obj_get_style_text_color(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Gets color of text.
@@ -781,7 +781,7 @@ lv_color_t lv_obj_get_style_text_color(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_color_t lv_obj_get_style_text_color_filtered(const lv_obj_t * obj, lv_part_t part);
+lv_color_t lv_obj_get_style_text_color_filtered(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get opacity of text. Value 0, `LV_OPA_0` or `LV_OPA_TRANSP` means fully
@@ -791,7 +791,7 @@ lv_color_t lv_obj_get_style_text_color_filtered(const lv_obj_t * obj, lv_part_t 
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_opa_t lv_obj_get_style_text_opa(const lv_obj_t * obj, lv_part_t part);
+lv_opa_t lv_obj_get_style_text_opa(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get font of text (a pointer `lv_font_t *`).
@@ -799,7 +799,7 @@ lv_opa_t lv_obj_get_style_text_opa(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-const lv_font_t * lv_obj_get_style_text_font(const lv_obj_t * obj, lv_part_t part);
+const lv_font_t* lv_obj_get_style_text_font(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get letter space in pixels.
@@ -807,7 +807,7 @@ const lv_font_t * lv_obj_get_style_text_font(const lv_obj_t * obj, lv_part_t par
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_text_letter_space(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_text_letter_space(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get line space in pixels.
@@ -815,7 +815,7 @@ int32_t lv_obj_get_style_text_letter_space(const lv_obj_t * obj, lv_part_t part)
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_text_line_space(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_text_line_space(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get decoration for the text. Possible values are
@@ -824,7 +824,7 @@ int32_t lv_obj_get_style_text_line_space(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_text_decor_t lv_obj_get_style_text_decor(const lv_obj_t * obj, lv_part_t part);
+lv_text_decor_t lv_obj_get_style_text_decor(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get how to align the lines of the text. Note that it doesn't align the Widget
@@ -835,7 +835,7 @@ lv_text_decor_t lv_obj_get_style_text_decor(const lv_obj_t * obj, lv_part_t part
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_text_align_t lv_obj_get_style_text_align(const lv_obj_t * obj, lv_part_t part);
+lv_text_align_t lv_obj_get_style_text_align(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Gets the color of letter outline stroke.
@@ -843,7 +843,7 @@ lv_text_align_t lv_obj_get_style_text_align(const lv_obj_t * obj, lv_part_t part
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_color_t lv_obj_get_style_text_outline_stroke_color(const lv_obj_t * obj, lv_part_t part);
+lv_color_t lv_obj_get_style_text_outline_stroke_color(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Gets the color of letter outline stroke.
@@ -851,7 +851,7 @@ lv_color_t lv_obj_get_style_text_outline_stroke_color(const lv_obj_t * obj, lv_p
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_color_t lv_obj_get_style_text_outline_stroke_color_filtered(const lv_obj_t * obj, lv_part_t part);
+lv_color_t lv_obj_get_style_text_outline_stroke_color_filtered(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get the letter outline stroke width in pixels.
@@ -859,7 +859,7 @@ lv_color_t lv_obj_get_style_text_outline_stroke_color_filtered(const lv_obj_t * 
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_text_outline_stroke_width(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_text_outline_stroke_width(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get the opacity of the letter outline stroke. Value 0, `LV_OPA_0` or
@@ -869,7 +869,7 @@ int32_t lv_obj_get_style_text_outline_stroke_width(const lv_obj_t * obj, lv_part
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_opa_t lv_obj_get_style_text_outline_stroke_opa(const lv_obj_t * obj, lv_part_t part);
+lv_opa_t lv_obj_get_style_text_outline_stroke_opa(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get the text leading trim mode. Removes empty space above and/or below text based
@@ -879,7 +879,7 @@ lv_opa_t lv_obj_get_style_text_outline_stroke_opa(const lv_obj_t * obj, lv_part_
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_text_leading_trim_t lv_obj_get_style_text_leading_trim(const lv_obj_t * obj, lv_part_t part);
+lv_text_leading_trim_t lv_obj_get_style_text_leading_trim(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Gets the intensity of blurring. Applied on each lv_part separately before the
@@ -888,7 +888,7 @@ lv_text_leading_trim_t lv_obj_get_style_text_leading_trim(const lv_obj_t * obj, 
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_blur_radius(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_blur_radius(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * If `true` the background of the widget will be blurred. The part should have less
@@ -898,7 +898,7 @@ int32_t lv_obj_get_style_blur_radius(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-bool lv_obj_get_style_blur_backdrop(const lv_obj_t * obj, lv_part_t part);
+bool lv_obj_get_style_blur_backdrop(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Setting to `LV_BLUR_QUALITY_SPEED` the blurring algorithm will prefer speed over
@@ -908,7 +908,7 @@ bool lv_obj_get_style_blur_backdrop(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_blur_quality_t lv_obj_get_style_blur_quality(const lv_obj_t * obj, lv_part_t part);
+lv_blur_quality_t lv_obj_get_style_blur_quality(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Gets the intensity of blurring. Applied on each lv_part separately before the
@@ -917,7 +917,7 @@ lv_blur_quality_t lv_obj_get_style_blur_quality(const lv_obj_t * obj, lv_part_t 
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_drop_shadow_radius(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_drop_shadow_radius(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get an offset on the shadow in pixels in X direction.
@@ -925,7 +925,7 @@ int32_t lv_obj_get_style_drop_shadow_radius(const lv_obj_t * obj, lv_part_t part
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_drop_shadow_offset_x(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_drop_shadow_offset_x(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get an offset on the shadow in pixels in Y direction.
@@ -933,7 +933,7 @@ int32_t lv_obj_get_style_drop_shadow_offset_x(const lv_obj_t * obj, lv_part_t pa
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_drop_shadow_offset_y(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_drop_shadow_offset_y(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get the color of the shadow.
@@ -941,7 +941,7 @@ int32_t lv_obj_get_style_drop_shadow_offset_y(const lv_obj_t * obj, lv_part_t pa
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_color_t lv_obj_get_style_drop_shadow_color(const lv_obj_t * obj, lv_part_t part);
+lv_color_t lv_obj_get_style_drop_shadow_color(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get the color of the shadow.
@@ -949,7 +949,7 @@ lv_color_t lv_obj_get_style_drop_shadow_color(const lv_obj_t * obj, lv_part_t pa
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_color_t lv_obj_get_style_drop_shadow_color_filtered(const lv_obj_t * obj, lv_part_t part);
+lv_color_t lv_obj_get_style_drop_shadow_color_filtered(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get the opacity of the shadow.
@@ -957,7 +957,7 @@ lv_color_t lv_obj_get_style_drop_shadow_color_filtered(const lv_obj_t * obj, lv_
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_opa_t lv_obj_get_style_drop_shadow_opa(const lv_obj_t * obj, lv_part_t part);
+lv_opa_t lv_obj_get_style_drop_shadow_opa(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Setting to `LV_BLUR_QUALITY_SPEED` the blurring algorithm will prefer speed over
@@ -967,7 +967,7 @@ lv_opa_t lv_obj_get_style_drop_shadow_opa(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_blur_quality_t lv_obj_get_style_drop_shadow_quality(const lv_obj_t * obj, lv_part_t part);
+lv_blur_quality_t lv_obj_get_style_drop_shadow_quality(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get radius on every corner. The value is interpreted in pixels (>= 0) or
@@ -976,7 +976,7 @@ lv_blur_quality_t lv_obj_get_style_drop_shadow_quality(const lv_obj_t * obj, lv_
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_radius(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_radius(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Move start point of object (e.g. scale tick) radially.
@@ -984,7 +984,7 @@ int32_t lv_obj_get_style_radius(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_radial_offset(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_radial_offset(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Enable clipping of content that overflows rounded corners of parent Widget. Can be
@@ -993,7 +993,7 @@ int32_t lv_obj_get_style_radial_offset(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-bool lv_obj_get_style_clip_corner(const lv_obj_t * obj, lv_part_t part);
+bool lv_obj_get_style_clip_corner(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Scale down all opacity values of the Widget by this factor. Value 0, `LV_OPA_0` or
@@ -1003,7 +1003,7 @@ bool lv_obj_get_style_clip_corner(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_opa_t lv_obj_get_style_opa(const lv_obj_t * obj, lv_part_t part);
+lv_opa_t lv_obj_get_style_opa(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * First draw Widget on the layer, then scale down layer opacity factor. Value 0,
@@ -1014,7 +1014,7 @@ lv_opa_t lv_obj_get_style_opa(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_opa_t lv_obj_get_style_opa_layered(const lv_obj_t * obj, lv_part_t part);
+lv_opa_t lv_obj_get_style_opa_layered(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Mix a color with all colors of the Widget.
@@ -1022,7 +1022,7 @@ lv_opa_t lv_obj_get_style_opa_layered(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-const lv_color_filter_dsc_t * lv_obj_get_style_color_filter_dsc(const lv_obj_t * obj, lv_part_t part);
+const lv_color_filter_dsc_t* lv_obj_get_style_color_filter_dsc(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * The intensity of mixing of color filter.
@@ -1030,7 +1030,7 @@ const lv_color_filter_dsc_t * lv_obj_get_style_color_filter_dsc(const lv_obj_t *
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_opa_t lv_obj_get_style_color_filter_opa(const lv_obj_t * obj, lv_part_t part);
+lv_opa_t lv_obj_get_style_color_filter_opa(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get a color to mix to the obj.
@@ -1038,7 +1038,7 @@ lv_opa_t lv_obj_get_style_color_filter_opa(const lv_obj_t * obj, lv_part_t part)
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_color_t lv_obj_get_style_recolor(const lv_obj_t * obj, lv_part_t part);
+lv_color_t lv_obj_get_style_recolor(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Gets the intensity of color mixing. Value 0, `LV_OPA_0` or `LV_OPA_TRANSP` means
@@ -1049,7 +1049,7 @@ lv_color_t lv_obj_get_style_recolor(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_opa_t lv_obj_get_style_recolor_opa(const lv_obj_t * obj, lv_part_t part);
+lv_opa_t lv_obj_get_style_recolor_opa(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Animation template for Widget's animation. Should be a pointer to `lv_anim_t`. The
@@ -1060,7 +1060,7 @@ lv_opa_t lv_obj_get_style_recolor_opa(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-const lv_anim_t * lv_obj_get_style_anim(const lv_obj_t * obj, lv_part_t part);
+const lv_anim_t* lv_obj_get_style_anim(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Animation duration in milliseconds. Its meaning is widget specific. E.g. blink time
@@ -1070,7 +1070,7 @@ const lv_anim_t * lv_obj_get_style_anim(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-uint32_t lv_obj_get_style_anim_duration(const lv_obj_t * obj, lv_part_t part);
+uint32_t lv_obj_get_style_anim_duration(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * An initialized ``lv_style_transition_dsc_t`` to describe a transition.
@@ -1078,7 +1078,7 @@ uint32_t lv_obj_get_style_anim_duration(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-const lv_style_transition_dsc_t * lv_obj_get_style_transition(const lv_obj_t * obj, lv_part_t part);
+const lv_style_transition_dsc_t* lv_obj_get_style_transition(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Describes how to blend the colors to the background. Possible values are
@@ -1087,7 +1087,7 @@ const lv_style_transition_dsc_t * lv_obj_get_style_transition(const lv_obj_t * o
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_blend_mode_t lv_obj_get_style_blend_mode(const lv_obj_t * obj, lv_part_t part);
+lv_blend_mode_t lv_obj_get_style_blend_mode(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get layout of Widget. Children will be repositioned and resized according to
@@ -1096,7 +1096,7 @@ lv_blend_mode_t lv_obj_get_style_blend_mode(const lv_obj_t * obj, lv_part_t part
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-uint16_t lv_obj_get_style_layout(const lv_obj_t * obj, lv_part_t part);
+uint16_t lv_obj_get_style_layout(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get base direction of Widget. Possible values are `LV_BIDI_DIR_LTR/RTL/AUTO`.
@@ -1104,7 +1104,7 @@ uint16_t lv_obj_get_style_layout(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_base_dir_t lv_obj_get_style_base_dir(const lv_obj_t * obj, lv_part_t part);
+lv_base_dir_t lv_obj_get_style_base_dir(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * If set, a layer will be created for the widget and the layer will be masked with
@@ -1113,7 +1113,7 @@ lv_base_dir_t lv_obj_get_style_base_dir(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-const void * lv_obj_get_style_bitmap_mask_src(const lv_obj_t * obj, lv_part_t part);
+const void* lv_obj_get_style_bitmap_mask_src(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Adjust sensitivity for rotary encoders in 1/256 unit. It means, 128: slow down the
@@ -1122,7 +1122,7 @@ const void * lv_obj_get_style_bitmap_mask_src(const lv_obj_t * obj, lv_part_t pa
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-uint32_t lv_obj_get_style_rotary_sensitivity(const lv_obj_t * obj, lv_part_t part);
+uint32_t lv_obj_get_style_rotary_sensitivity(const lv_obj_t* obj, lv_part_t part);
 
 #if LV_USE_FLEX
 /**
@@ -1131,7 +1131,7 @@ uint32_t lv_obj_get_style_rotary_sensitivity(const lv_obj_t * obj, lv_part_t par
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_flex_flow_t lv_obj_get_style_flex_flow(const lv_obj_t * obj, lv_part_t part);
+lv_flex_flow_t lv_obj_get_style_flex_flow(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Defines how to align the children in the direction of flex flow.
@@ -1139,7 +1139,7 @@ lv_flex_flow_t lv_obj_get_style_flex_flow(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_flex_align_t lv_obj_get_style_flex_main_place(const lv_obj_t * obj, lv_part_t part);
+lv_flex_align_t lv_obj_get_style_flex_main_place(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Defines how to align the children perpendicular to the direction of flex flow.
@@ -1147,7 +1147,7 @@ lv_flex_align_t lv_obj_get_style_flex_main_place(const lv_obj_t * obj, lv_part_t
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_flex_align_t lv_obj_get_style_flex_cross_place(const lv_obj_t * obj, lv_part_t part);
+lv_flex_align_t lv_obj_get_style_flex_cross_place(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Defines how to align the tracks of the flow.
@@ -1155,7 +1155,7 @@ lv_flex_align_t lv_obj_get_style_flex_cross_place(const lv_obj_t * obj, lv_part_
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_flex_align_t lv_obj_get_style_flex_track_place(const lv_obj_t * obj, lv_part_t part);
+lv_flex_align_t lv_obj_get_style_flex_track_place(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Defines how much space to take proportionally from the free space of the Widget's track.
@@ -1163,7 +1163,7 @@ lv_flex_align_t lv_obj_get_style_flex_track_place(const lv_obj_t * obj, lv_part_
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-uint8_t lv_obj_get_style_flex_grow(const lv_obj_t * obj, lv_part_t part);
+uint8_t lv_obj_get_style_flex_grow(const lv_obj_t* obj, lv_part_t part);
 
 #endif /* LV_USE_FLEX */
 
@@ -1174,7 +1174,7 @@ uint8_t lv_obj_get_style_flex_grow(const lv_obj_t * obj, lv_part_t part);
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-const int32_t * lv_obj_get_style_grid_column_dsc_array(const lv_obj_t * obj, lv_part_t part);
+const int32_t* lv_obj_get_style_grid_column_dsc_array(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Defines how to distribute the columns.
@@ -1182,7 +1182,7 @@ const int32_t * lv_obj_get_style_grid_column_dsc_array(const lv_obj_t * obj, lv_
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_grid_align_t lv_obj_get_style_grid_column_align(const lv_obj_t * obj, lv_part_t part);
+lv_grid_align_t lv_obj_get_style_grid_column_align(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * An array to describe the rows of the grid. Should be LV_GRID_TEMPLATE_LAST terminated.
@@ -1190,7 +1190,7 @@ lv_grid_align_t lv_obj_get_style_grid_column_align(const lv_obj_t * obj, lv_part
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-const int32_t * lv_obj_get_style_grid_row_dsc_array(const lv_obj_t * obj, lv_part_t part);
+const int32_t* lv_obj_get_style_grid_row_dsc_array(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Defines how to distribute the rows.
@@ -1198,7 +1198,7 @@ const int32_t * lv_obj_get_style_grid_row_dsc_array(const lv_obj_t * obj, lv_par
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_grid_align_t lv_obj_get_style_grid_row_align(const lv_obj_t * obj, lv_part_t part);
+lv_grid_align_t lv_obj_get_style_grid_row_align(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get column in which Widget should be placed.
@@ -1206,7 +1206,7 @@ lv_grid_align_t lv_obj_get_style_grid_row_align(const lv_obj_t * obj, lv_part_t 
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_grid_cell_column_pos(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_grid_cell_column_pos(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get how to align Widget horizontally.
@@ -1214,7 +1214,7 @@ int32_t lv_obj_get_style_grid_cell_column_pos(const lv_obj_t * obj, lv_part_t pa
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_grid_align_t lv_obj_get_style_grid_cell_x_align(const lv_obj_t * obj, lv_part_t part);
+lv_grid_align_t lv_obj_get_style_grid_cell_x_align(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get how many columns Widget should span. Needs to be >= 1.
@@ -1222,7 +1222,7 @@ lv_grid_align_t lv_obj_get_style_grid_cell_x_align(const lv_obj_t * obj, lv_part
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_grid_cell_column_span(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_grid_cell_column_span(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get row in which Widget should be placed.
@@ -1230,7 +1230,7 @@ int32_t lv_obj_get_style_grid_cell_column_span(const lv_obj_t * obj, lv_part_t p
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_grid_cell_row_pos(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_grid_cell_row_pos(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get how to align Widget vertically.
@@ -1238,7 +1238,7 @@ int32_t lv_obj_get_style_grid_cell_row_pos(const lv_obj_t * obj, lv_part_t part)
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-lv_grid_align_t lv_obj_get_style_grid_cell_y_align(const lv_obj_t * obj, lv_part_t part);
+lv_grid_align_t lv_obj_get_style_grid_cell_y_align(const lv_obj_t* obj, lv_part_t part);
 
 /**
  * Get how many rows Widget should span. Needs to be >= 1.
@@ -1246,7 +1246,7 @@ lv_grid_align_t lv_obj_get_style_grid_cell_y_align(const lv_obj_t * obj, lv_part
  * @param  obj    Pointer to Widget
  * @param  part   One of the `LV_PART_...` enum values
  */
-int32_t lv_obj_get_style_grid_cell_row_span(const lv_obj_t * obj, lv_part_t part);
+int32_t lv_obj_get_style_grid_cell_row_span(const lv_obj_t* obj, lv_part_t part);
 
 #endif /* LV_USE_GRID */
 
@@ -1262,7 +1262,7 @@ int32_t lv_obj_get_style_grid_cell_row_span(const lv_obj_t * obj, lv_part_t part
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_width(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_width(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Sets a minimal width. Pixel and percentage values can be used. Percentage values
@@ -1276,7 +1276,7 @@ void lv_obj_set_style_width(lv_obj_t * obj, int32_t value, lv_style_selector_t s
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_min_width(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_min_width(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Sets a maximal width. Pixel and percentage values can be used. Percentage values
@@ -1290,7 +1290,7 @@ void lv_obj_set_style_min_width(lv_obj_t * obj, int32_t value, lv_style_selector
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_max_width(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_max_width(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Sets height of Widget. Pixel, percentage and `LV_SIZE_CONTENT` can be used.
@@ -1304,7 +1304,7 @@ void lv_obj_set_style_max_width(lv_obj_t * obj, int32_t value, lv_style_selector
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_height(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_height(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Sets a minimal height. Pixel and percentage values can be used. Percentage values
@@ -1318,7 +1318,7 @@ void lv_obj_set_style_height(lv_obj_t * obj, int32_t value, lv_style_selector_t 
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_min_height(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_min_height(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Sets a maximal height. Pixel and percentage values can be used. Percentage values
@@ -1332,7 +1332,7 @@ void lv_obj_set_style_min_height(lv_obj_t * obj, int32_t value, lv_style_selecto
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_max_height(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_max_height(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Its meaning depends on the type of Widget. For example in case of lv_scale it means
@@ -1346,7 +1346,7 @@ void lv_obj_set_style_max_height(lv_obj_t * obj, int32_t value, lv_style_selecto
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_length(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_length(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Set X coordinate of Widget considering the ``align`` setting. Pixel and percentage
@@ -1361,7 +1361,7 @@ void lv_obj_set_style_length(lv_obj_t * obj, int32_t value, lv_style_selector_t 
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_x(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_x(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Set Y coordinate of Widget considering the ``align`` setting. Pixel and percentage
@@ -1376,7 +1376,7 @@ void lv_obj_set_style_x(lv_obj_t * obj, int32_t value, lv_style_selector_t selec
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_y(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_y(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Set the alignment which tells from which point of the parent the X and Y
@@ -1394,7 +1394,7 @@ void lv_obj_set_style_y(lv_obj_t * obj, int32_t value, lv_style_selector_t selec
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_align(lv_obj_t * obj, lv_align_t value, lv_style_selector_t selector);
+void lv_obj_set_style_align(lv_obj_t* obj, lv_align_t value, lv_style_selector_t selector);
 
 /**
  * Make Widget wider on both sides with this value. Pixel and percentage (with
@@ -1408,7 +1408,7 @@ void lv_obj_set_style_align(lv_obj_t * obj, lv_align_t value, lv_style_selector_
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_transform_width(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_transform_width(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Make Widget higher on both sides with this value. Pixel and percentage (with
@@ -1422,7 +1422,7 @@ void lv_obj_set_style_transform_width(lv_obj_t * obj, int32_t value, lv_style_se
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_transform_height(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_transform_height(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Move Widget with this value in X direction. Applied after layouts, aligns and other
@@ -1437,7 +1437,7 @@ void lv_obj_set_style_transform_height(lv_obj_t * obj, int32_t value, lv_style_s
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_translate_x(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_translate_x(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Move Widget with this value in Y direction. Applied after layouts, aligns and other
@@ -1452,7 +1452,7 @@ void lv_obj_set_style_translate_x(lv_obj_t * obj, int32_t value, lv_style_select
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_translate_y(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_translate_y(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Move object around the centre of the parent object (e.g. around the circumference
@@ -1466,7 +1466,7 @@ void lv_obj_set_style_translate_y(lv_obj_t * obj, int32_t value, lv_style_select
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_translate_radial(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_translate_radial(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Zoom Widget horizontally. The value 256 (or `LV_SCALE_NONE`) means normal size, 128
@@ -1480,7 +1480,7 @@ void lv_obj_set_style_translate_radial(lv_obj_t * obj, int32_t value, lv_style_s
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_transform_scale_x(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_transform_scale_x(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Zoom Widget vertically. The value 256 (or `LV_SCALE_NONE`) means normal size, 128
@@ -1494,7 +1494,7 @@ void lv_obj_set_style_transform_scale_x(lv_obj_t * obj, int32_t value, lv_style_
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_transform_scale_y(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_transform_scale_y(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Rotate Widget. The value is interpreted in 0.1 degree units. E.g. 450 means 45 deg.
@@ -1507,7 +1507,7 @@ void lv_obj_set_style_transform_scale_y(lv_obj_t * obj, int32_t value, lv_style_
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_transform_rotation(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_transform_rotation(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Set pivot point's X coordinate for transformations. Relative to Widget's top left corner.
@@ -1520,7 +1520,7 @@ void lv_obj_set_style_transform_rotation(lv_obj_t * obj, int32_t value, lv_style
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_transform_pivot_x(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_transform_pivot_x(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Set pivot point's Y coordinate for transformations. Relative to Widget's top left corner.
@@ -1533,7 +1533,7 @@ void lv_obj_set_style_transform_pivot_x(lv_obj_t * obj, int32_t value, lv_style_
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_transform_pivot_y(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_transform_pivot_y(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Skew Widget horizontally. The value is interpreted in 0.1 degree units. E.g. 450
@@ -1547,7 +1547,7 @@ void lv_obj_set_style_transform_pivot_y(lv_obj_t * obj, int32_t value, lv_style_
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_transform_skew_x(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_transform_skew_x(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Skew Widget vertically. The value is interpreted in 0.1 degree units. E.g. 450
@@ -1561,7 +1561,7 @@ void lv_obj_set_style_transform_skew_x(lv_obj_t * obj, int32_t value, lv_style_s
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_transform_skew_y(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_transform_skew_y(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Sets the padding on the top. It makes the content area smaller in this direction.
@@ -1574,7 +1574,7 @@ void lv_obj_set_style_transform_skew_y(lv_obj_t * obj, int32_t value, lv_style_s
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_pad_top(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_pad_top(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Sets the padding on the bottom. It makes the content area smaller in this direction.
@@ -1587,7 +1587,7 @@ void lv_obj_set_style_pad_top(lv_obj_t * obj, int32_t value, lv_style_selector_t
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_pad_bottom(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_pad_bottom(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Sets the padding on the left. It makes the content area smaller in this direction.
@@ -1600,7 +1600,7 @@ void lv_obj_set_style_pad_bottom(lv_obj_t * obj, int32_t value, lv_style_selecto
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_pad_left(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_pad_left(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Sets the padding on the right. It makes the content area smaller in this direction.
@@ -1613,7 +1613,7 @@ void lv_obj_set_style_pad_left(lv_obj_t * obj, int32_t value, lv_style_selector_
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_pad_right(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_pad_right(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Sets the padding between the rows. Used by the layouts.
@@ -1626,7 +1626,7 @@ void lv_obj_set_style_pad_right(lv_obj_t * obj, int32_t value, lv_style_selector
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_pad_row(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_pad_row(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Sets the padding between the columns. Used by the layouts.
@@ -1639,7 +1639,7 @@ void lv_obj_set_style_pad_row(lv_obj_t * obj, int32_t value, lv_style_selector_t
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_pad_column(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_pad_column(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Pad text labels away from the scale ticks/remainder of the ``LV_PART_``.
@@ -1652,7 +1652,7 @@ void lv_obj_set_style_pad_column(lv_obj_t * obj, int32_t value, lv_style_selecto
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_pad_radial(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_pad_radial(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Sets margin on the top. Widget will keep this space from its siblings in layouts.
@@ -1665,7 +1665,7 @@ void lv_obj_set_style_pad_radial(lv_obj_t * obj, int32_t value, lv_style_selecto
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_margin_top(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_margin_top(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Sets margin on the bottom. Widget will keep this space from its siblings in layouts.
@@ -1678,7 +1678,7 @@ void lv_obj_set_style_margin_top(lv_obj_t * obj, int32_t value, lv_style_selecto
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_margin_bottom(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_margin_bottom(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Sets margin on the left. Widget will keep this space from its siblings in layouts.
@@ -1691,7 +1691,7 @@ void lv_obj_set_style_margin_bottom(lv_obj_t * obj, int32_t value, lv_style_sele
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_margin_left(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_margin_left(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Sets margin on the right. Widget will keep this space from its siblings in layouts.
@@ -1704,7 +1704,7 @@ void lv_obj_set_style_margin_left(lv_obj_t * obj, int32_t value, lv_style_select
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_margin_right(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_margin_right(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Set background color of Widget.
@@ -1717,7 +1717,7 @@ void lv_obj_set_style_margin_right(lv_obj_t * obj, int32_t value, lv_style_selec
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_bg_color(lv_obj_t * obj, lv_color_t value, lv_style_selector_t selector);
+void lv_obj_set_style_bg_color(lv_obj_t* obj, lv_color_t value, lv_style_selector_t selector);
 
 /**
  * Set opacity of the background. Value 0, `LV_OPA_0` or `LV_OPA_TRANSP` means fully
@@ -1732,7 +1732,7 @@ void lv_obj_set_style_bg_color(lv_obj_t * obj, lv_color_t value, lv_style_select
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_bg_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selector_t selector);
+void lv_obj_set_style_bg_opa(lv_obj_t* obj, lv_opa_t value, lv_style_selector_t selector);
 
 /**
  * Set gradient color of the background. Used only if `grad_dir` is not `LV_GRAD_DIR_NONE`.
@@ -1745,7 +1745,7 @@ void lv_obj_set_style_bg_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selector_t
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_bg_grad_color(lv_obj_t * obj, lv_color_t value, lv_style_selector_t selector);
+void lv_obj_set_style_bg_grad_color(lv_obj_t* obj, lv_color_t value, lv_style_selector_t selector);
 
 /**
  * Set direction of the gradient of the background. Possible values are
@@ -1759,7 +1759,7 @@ void lv_obj_set_style_bg_grad_color(lv_obj_t * obj, lv_color_t value, lv_style_s
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_bg_grad_dir(lv_obj_t * obj, lv_grad_dir_t value, lv_style_selector_t selector);
+void lv_obj_set_style_bg_grad_dir(lv_obj_t* obj, lv_grad_dir_t value, lv_style_selector_t selector);
 
 /**
  * Set point from which background color should start for gradients. 0 means to
@@ -1773,7 +1773,7 @@ void lv_obj_set_style_bg_grad_dir(lv_obj_t * obj, lv_grad_dir_t value, lv_style_
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_bg_main_stop(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_bg_main_stop(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Set point from which background's gradient color should start. 0 means to top/left
@@ -1787,7 +1787,7 @@ void lv_obj_set_style_bg_main_stop(lv_obj_t * obj, int32_t value, lv_style_selec
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_bg_grad_stop(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_bg_grad_stop(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Set opacity of the first gradient color.
@@ -1800,7 +1800,7 @@ void lv_obj_set_style_bg_grad_stop(lv_obj_t * obj, int32_t value, lv_style_selec
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_bg_main_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selector_t selector);
+void lv_obj_set_style_bg_main_opa(lv_obj_t* obj, lv_opa_t value, lv_style_selector_t selector);
 
 /**
  * Set opacity of the second gradient color.
@@ -1813,7 +1813,7 @@ void lv_obj_set_style_bg_main_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selec
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_bg_grad_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selector_t selector);
+void lv_obj_set_style_bg_grad_opa(lv_obj_t* obj, lv_opa_t value, lv_style_selector_t selector);
 
 /**
  * Set gradient definition. The pointed instance must exist while Widget is alive.
@@ -1829,7 +1829,7 @@ void lv_obj_set_style_bg_grad_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selec
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_bg_grad(lv_obj_t * obj, const lv_grad_dsc_t * value, lv_style_selector_t selector);
+void lv_obj_set_style_bg_grad(lv_obj_t* obj, const lv_grad_dsc_t* value, lv_style_selector_t selector);
 
 /**
  * Set a background image. Can be a pointer to `lv_image_dsc_t`, a path to a file or
@@ -1843,7 +1843,7 @@ void lv_obj_set_style_bg_grad(lv_obj_t * obj, const lv_grad_dsc_t * value, lv_st
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_bg_image_src(lv_obj_t * obj, const void * value, lv_style_selector_t selector);
+void lv_obj_set_style_bg_image_src(lv_obj_t* obj, const void* value, lv_style_selector_t selector);
 
 /**
  * Set opacity of the background image. Value 0, `LV_OPA_0` or `LV_OPA_TRANSP` means
@@ -1858,7 +1858,7 @@ void lv_obj_set_style_bg_image_src(lv_obj_t * obj, const void * value, lv_style_
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_bg_image_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selector_t selector);
+void lv_obj_set_style_bg_image_opa(lv_obj_t* obj, lv_opa_t value, lv_style_selector_t selector);
 
 /**
  * Set a color to mix to the background image.
@@ -1871,7 +1871,7 @@ void lv_obj_set_style_bg_image_opa(lv_obj_t * obj, lv_opa_t value, lv_style_sele
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_bg_image_recolor(lv_obj_t * obj, lv_color_t value, lv_style_selector_t selector);
+void lv_obj_set_style_bg_image_recolor(lv_obj_t* obj, lv_color_t value, lv_style_selector_t selector);
 
 /**
  * Set intensity of background image recoloring. Value 0, `LV_OPA_0` or
@@ -1887,7 +1887,7 @@ void lv_obj_set_style_bg_image_recolor(lv_obj_t * obj, lv_color_t value, lv_styl
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_bg_image_recolor_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selector_t selector);
+void lv_obj_set_style_bg_image_recolor_opa(lv_obj_t* obj, lv_opa_t value, lv_style_selector_t selector);
 
 /**
  * If enabled the background image will be tiled. Possible values are `true` or `false`.
@@ -1900,7 +1900,7 @@ void lv_obj_set_style_bg_image_recolor_opa(lv_obj_t * obj, lv_opa_t value, lv_st
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_bg_image_tiled(lv_obj_t * obj, bool value, lv_style_selector_t selector);
+void lv_obj_set_style_bg_image_tiled(lv_obj_t* obj, bool value, lv_style_selector_t selector);
 
 /**
  * Set color of the border.
@@ -1913,7 +1913,7 @@ void lv_obj_set_style_bg_image_tiled(lv_obj_t * obj, bool value, lv_style_select
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_border_color(lv_obj_t * obj, lv_color_t value, lv_style_selector_t selector);
+void lv_obj_set_style_border_color(lv_obj_t* obj, lv_color_t value, lv_style_selector_t selector);
 
 /**
  * Set opacity of the border. Value 0, `LV_OPA_0` or `LV_OPA_TRANSP` means fully
@@ -1928,7 +1928,7 @@ void lv_obj_set_style_border_color(lv_obj_t * obj, lv_color_t value, lv_style_se
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_border_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selector_t selector);
+void lv_obj_set_style_border_opa(lv_obj_t* obj, lv_opa_t value, lv_style_selector_t selector);
 
 /**
  * Set width of the border. Only pixel values can be used.
@@ -1941,7 +1941,7 @@ void lv_obj_set_style_border_opa(lv_obj_t * obj, lv_opa_t value, lv_style_select
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_border_width(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_border_width(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Set only which side(s) the border should be drawn. Possible values are
@@ -1956,7 +1956,7 @@ void lv_obj_set_style_border_width(lv_obj_t * obj, int32_t value, lv_style_selec
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_border_side(lv_obj_t * obj, lv_border_side_t value, lv_style_selector_t selector);
+void lv_obj_set_style_border_side(lv_obj_t* obj, lv_border_side_t value, lv_style_selector_t selector);
 
 /**
  * Sets whether the border should be drawn before or after the children are drawn.
@@ -1970,7 +1970,7 @@ void lv_obj_set_style_border_side(lv_obj_t * obj, lv_border_side_t value, lv_sty
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_border_post(lv_obj_t * obj, bool value, lv_style_selector_t selector);
+void lv_obj_set_style_border_post(lv_obj_t* obj, bool value, lv_style_selector_t selector);
 
 /**
  * Set width of outline in pixels.
@@ -1983,7 +1983,7 @@ void lv_obj_set_style_border_post(lv_obj_t * obj, bool value, lv_style_selector_
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_outline_width(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_outline_width(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Set color of outline.
@@ -1996,7 +1996,7 @@ void lv_obj_set_style_outline_width(lv_obj_t * obj, int32_t value, lv_style_sele
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_outline_color(lv_obj_t * obj, lv_color_t value, lv_style_selector_t selector);
+void lv_obj_set_style_outline_color(lv_obj_t* obj, lv_color_t value, lv_style_selector_t selector);
 
 /**
  * Set opacity of outline. Value 0, `LV_OPA_0` or `LV_OPA_TRANSP` means fully
@@ -2011,7 +2011,7 @@ void lv_obj_set_style_outline_color(lv_obj_t * obj, lv_color_t value, lv_style_s
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_outline_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selector_t selector);
+void lv_obj_set_style_outline_opa(lv_obj_t* obj, lv_opa_t value, lv_style_selector_t selector);
 
 /**
  * Set padding of outline, i.e. the gap between Widget and the outline.
@@ -2024,7 +2024,7 @@ void lv_obj_set_style_outline_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selec
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_outline_pad(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_outline_pad(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Set width of the shadow in pixels. The value should be >= 0.
@@ -2037,7 +2037,7 @@ void lv_obj_set_style_outline_pad(lv_obj_t * obj, int32_t value, lv_style_select
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_shadow_width(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_shadow_width(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Set an offset on the shadow in pixels in X direction.
@@ -2050,7 +2050,7 @@ void lv_obj_set_style_shadow_width(lv_obj_t * obj, int32_t value, lv_style_selec
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_shadow_offset_x(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_shadow_offset_x(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Set an offset on the shadow in pixels in Y direction.
@@ -2063,7 +2063,7 @@ void lv_obj_set_style_shadow_offset_x(lv_obj_t * obj, int32_t value, lv_style_se
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_shadow_offset_y(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_shadow_offset_y(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Make shadow calculation to use a larger or smaller rectangle as base. The value can
@@ -2077,7 +2077,7 @@ void lv_obj_set_style_shadow_offset_y(lv_obj_t * obj, int32_t value, lv_style_se
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_shadow_spread(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_shadow_spread(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Set color of shadow.
@@ -2090,7 +2090,7 @@ void lv_obj_set_style_shadow_spread(lv_obj_t * obj, int32_t value, lv_style_sele
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_shadow_color(lv_obj_t * obj, lv_color_t value, lv_style_selector_t selector);
+void lv_obj_set_style_shadow_color(lv_obj_t* obj, lv_color_t value, lv_style_selector_t selector);
 
 /**
  * Set opacity of shadow. Value 0, `LV_OPA_0` or `LV_OPA_TRANSP` means fully
@@ -2105,7 +2105,7 @@ void lv_obj_set_style_shadow_color(lv_obj_t * obj, lv_color_t value, lv_style_se
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_shadow_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selector_t selector);
+void lv_obj_set_style_shadow_opa(lv_obj_t* obj, lv_opa_t value, lv_style_selector_t selector);
 
 /**
  * Set opacity of an image. Value 0, `LV_OPA_0` or `LV_OPA_TRANSP` means fully
@@ -2120,7 +2120,7 @@ void lv_obj_set_style_shadow_opa(lv_obj_t * obj, lv_opa_t value, lv_style_select
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_image_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selector_t selector);
+void lv_obj_set_style_image_opa(lv_obj_t* obj, lv_opa_t value, lv_style_selector_t selector);
 
 /**
  * Set color to mix with the image.
@@ -2133,7 +2133,7 @@ void lv_obj_set_style_image_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selecto
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_image_recolor(lv_obj_t * obj, lv_color_t value, lv_style_selector_t selector);
+void lv_obj_set_style_image_recolor(lv_obj_t* obj, lv_color_t value, lv_style_selector_t selector);
 
 /**
  * Set intensity of color mixing. Value 0, `LV_OPA_0` or `LV_OPA_TRANSP` means fully
@@ -2148,7 +2148,7 @@ void lv_obj_set_style_image_recolor(lv_obj_t * obj, lv_color_t value, lv_style_s
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_image_recolor_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selector_t selector);
+void lv_obj_set_style_image_recolor_opa(lv_obj_t* obj, lv_opa_t value, lv_style_selector_t selector);
 
 /**
  * Set image colorkey definition. The lv_image_colorkey_t contains two color values:
@@ -2163,7 +2163,7 @@ void lv_obj_set_style_image_recolor_opa(lv_obj_t * obj, lv_opa_t value, lv_style
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_image_colorkey(lv_obj_t * obj, const lv_image_colorkey_t * value, lv_style_selector_t selector);
+void lv_obj_set_style_image_colorkey(lv_obj_t* obj, const lv_image_colorkey_t* value, lv_style_selector_t selector);
 
 /**
  * Set width of lines in pixels.
@@ -2176,7 +2176,7 @@ void lv_obj_set_style_image_colorkey(lv_obj_t * obj, const lv_image_colorkey_t *
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_line_width(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_line_width(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Set width of dashes in pixels. Note that dash works only on horizontal and vertical lines.
@@ -2189,7 +2189,7 @@ void lv_obj_set_style_line_width(lv_obj_t * obj, int32_t value, lv_style_selecto
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_line_dash_width(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_line_dash_width(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Set gap between dashes in pixels. Note that dash works only on horizontal and
@@ -2203,7 +2203,7 @@ void lv_obj_set_style_line_dash_width(lv_obj_t * obj, int32_t value, lv_style_se
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_line_dash_gap(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_line_dash_gap(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Make end points of the lines rounded. `true`: rounded, `false`: perpendicular line ending.
@@ -2216,7 +2216,7 @@ void lv_obj_set_style_line_dash_gap(lv_obj_t * obj, int32_t value, lv_style_sele
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_line_rounded(lv_obj_t * obj, bool value, lv_style_selector_t selector);
+void lv_obj_set_style_line_rounded(lv_obj_t* obj, bool value, lv_style_selector_t selector);
 
 /**
  * Set color of lines.
@@ -2229,7 +2229,7 @@ void lv_obj_set_style_line_rounded(lv_obj_t * obj, bool value, lv_style_selector
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_line_color(lv_obj_t * obj, lv_color_t value, lv_style_selector_t selector);
+void lv_obj_set_style_line_color(lv_obj_t* obj, lv_color_t value, lv_style_selector_t selector);
 
 /**
  * Set opacity of lines.
@@ -2242,7 +2242,7 @@ void lv_obj_set_style_line_color(lv_obj_t * obj, lv_color_t value, lv_style_sele
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_line_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selector_t selector);
+void lv_obj_set_style_line_opa(lv_obj_t* obj, lv_opa_t value, lv_style_selector_t selector);
 
 /**
  * Set width (thickness) of arcs in pixels.
@@ -2255,7 +2255,7 @@ void lv_obj_set_style_line_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selector
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_arc_width(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_arc_width(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Make end points of arcs rounded. `true`: rounded, `false`: perpendicular line ending.
@@ -2268,7 +2268,7 @@ void lv_obj_set_style_arc_width(lv_obj_t * obj, int32_t value, lv_style_selector
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_arc_rounded(lv_obj_t * obj, bool value, lv_style_selector_t selector);
+void lv_obj_set_style_arc_rounded(lv_obj_t* obj, bool value, lv_style_selector_t selector);
 
 /**
  * Set color of arc.
@@ -2281,7 +2281,7 @@ void lv_obj_set_style_arc_rounded(lv_obj_t * obj, bool value, lv_style_selector_
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_arc_color(lv_obj_t * obj, lv_color_t value, lv_style_selector_t selector);
+void lv_obj_set_style_arc_color(lv_obj_t* obj, lv_color_t value, lv_style_selector_t selector);
 
 /**
  * Set opacity of arcs.
@@ -2294,7 +2294,7 @@ void lv_obj_set_style_arc_color(lv_obj_t * obj, lv_color_t value, lv_style_selec
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_arc_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selector_t selector);
+void lv_obj_set_style_arc_opa(lv_obj_t* obj, lv_opa_t value, lv_style_selector_t selector);
 
 /**
  * Set an image from which arc will be masked out. It's useful to display complex
@@ -2308,7 +2308,7 @@ void lv_obj_set_style_arc_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selector_
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_arc_image_src(lv_obj_t * obj, const void * value, lv_style_selector_t selector);
+void lv_obj_set_style_arc_image_src(lv_obj_t* obj, const void* value, lv_style_selector_t selector);
 
 /**
  * Sets color of text.
@@ -2321,7 +2321,7 @@ void lv_obj_set_style_arc_image_src(lv_obj_t * obj, const void * value, lv_style
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_text_color(lv_obj_t * obj, lv_color_t value, lv_style_selector_t selector);
+void lv_obj_set_style_text_color(lv_obj_t* obj, lv_color_t value, lv_style_selector_t selector);
 
 /**
  * Set opacity of text. Value 0, `LV_OPA_0` or `LV_OPA_TRANSP` means fully
@@ -2336,7 +2336,7 @@ void lv_obj_set_style_text_color(lv_obj_t * obj, lv_color_t value, lv_style_sele
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_text_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selector_t selector);
+void lv_obj_set_style_text_opa(lv_obj_t* obj, lv_opa_t value, lv_style_selector_t selector);
 
 /**
  * Set font of text (a pointer `lv_font_t *`).
@@ -2349,7 +2349,7 @@ void lv_obj_set_style_text_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selector
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_text_font(lv_obj_t * obj, const lv_font_t * value, lv_style_selector_t selector);
+void lv_obj_set_style_text_font(lv_obj_t* obj, const lv_font_t* value, lv_style_selector_t selector);
 
 /**
  * Set letter space in pixels.
@@ -2362,7 +2362,7 @@ void lv_obj_set_style_text_font(lv_obj_t * obj, const lv_font_t * value, lv_styl
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_text_letter_space(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_text_letter_space(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Set line space in pixels.
@@ -2375,7 +2375,7 @@ void lv_obj_set_style_text_letter_space(lv_obj_t * obj, int32_t value, lv_style_
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_text_line_space(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_text_line_space(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Set decoration for the text. Possible values are
@@ -2389,7 +2389,7 @@ void lv_obj_set_style_text_line_space(lv_obj_t * obj, int32_t value, lv_style_se
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_text_decor(lv_obj_t * obj, lv_text_decor_t value, lv_style_selector_t selector);
+void lv_obj_set_style_text_decor(lv_obj_t* obj, lv_text_decor_t value, lv_style_selector_t selector);
 
 /**
  * Set how to align the lines of the text. Note that it doesn't align the Widget
@@ -2405,7 +2405,7 @@ void lv_obj_set_style_text_decor(lv_obj_t * obj, lv_text_decor_t value, lv_style
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_text_align(lv_obj_t * obj, lv_text_align_t value, lv_style_selector_t selector);
+void lv_obj_set_style_text_align(lv_obj_t* obj, lv_text_align_t value, lv_style_selector_t selector);
 
 /**
  * Sets the color of letter outline stroke.
@@ -2418,7 +2418,7 @@ void lv_obj_set_style_text_align(lv_obj_t * obj, lv_text_align_t value, lv_style
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_text_outline_stroke_color(lv_obj_t * obj, lv_color_t value, lv_style_selector_t selector);
+void lv_obj_set_style_text_outline_stroke_color(lv_obj_t* obj, lv_color_t value, lv_style_selector_t selector);
 
 /**
  * Set the letter outline stroke width in pixels.
@@ -2431,7 +2431,7 @@ void lv_obj_set_style_text_outline_stroke_color(lv_obj_t * obj, lv_color_t value
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_text_outline_stroke_width(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_text_outline_stroke_width(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Set the opacity of the letter outline stroke. Value 0, `LV_OPA_0` or
@@ -2446,7 +2446,7 @@ void lv_obj_set_style_text_outline_stroke_width(lv_obj_t * obj, int32_t value, l
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_text_outline_stroke_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selector_t selector);
+void lv_obj_set_style_text_outline_stroke_opa(lv_obj_t* obj, lv_opa_t value, lv_style_selector_t selector);
 
 /**
  * Set the text leading trim mode. Removes empty space above and/or below text based
@@ -2461,7 +2461,7 @@ void lv_obj_set_style_text_outline_stroke_opa(lv_obj_t * obj, lv_opa_t value, lv
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_text_leading_trim(lv_obj_t * obj, lv_text_leading_trim_t value, lv_style_selector_t selector);
+void lv_obj_set_style_text_leading_trim(lv_obj_t* obj, lv_text_leading_trim_t value, lv_style_selector_t selector);
 
 /**
  * Sets the intensity of blurring. Applied on each lv_part separately before the
@@ -2475,7 +2475,7 @@ void lv_obj_set_style_text_leading_trim(lv_obj_t * obj, lv_text_leading_trim_t v
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_blur_radius(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_blur_radius(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * If `true` the background of the widget will be blurred. The part should have less
@@ -2490,7 +2490,7 @@ void lv_obj_set_style_blur_radius(lv_obj_t * obj, int32_t value, lv_style_select
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_blur_backdrop(lv_obj_t * obj, bool value, lv_style_selector_t selector);
+void lv_obj_set_style_blur_backdrop(lv_obj_t* obj, bool value, lv_style_selector_t selector);
 
 /**
  * Setting to `LV_BLUR_QUALITY_SPEED` the blurring algorithm will prefer speed over
@@ -2505,7 +2505,7 @@ void lv_obj_set_style_blur_backdrop(lv_obj_t * obj, bool value, lv_style_selecto
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_blur_quality(lv_obj_t * obj, lv_blur_quality_t value, lv_style_selector_t selector);
+void lv_obj_set_style_blur_quality(lv_obj_t* obj, lv_blur_quality_t value, lv_style_selector_t selector);
 
 /**
  * Sets the intensity of blurring. Applied on each lv_part separately before the
@@ -2519,7 +2519,7 @@ void lv_obj_set_style_blur_quality(lv_obj_t * obj, lv_blur_quality_t value, lv_s
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_drop_shadow_radius(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_drop_shadow_radius(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Set an offset on the shadow in pixels in X direction.
@@ -2532,7 +2532,7 @@ void lv_obj_set_style_drop_shadow_radius(lv_obj_t * obj, int32_t value, lv_style
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_drop_shadow_offset_x(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_drop_shadow_offset_x(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Set an offset on the shadow in pixels in Y direction.
@@ -2545,7 +2545,7 @@ void lv_obj_set_style_drop_shadow_offset_x(lv_obj_t * obj, int32_t value, lv_sty
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_drop_shadow_offset_y(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_drop_shadow_offset_y(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Set the color of the shadow.
@@ -2558,7 +2558,7 @@ void lv_obj_set_style_drop_shadow_offset_y(lv_obj_t * obj, int32_t value, lv_sty
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_drop_shadow_color(lv_obj_t * obj, lv_color_t value, lv_style_selector_t selector);
+void lv_obj_set_style_drop_shadow_color(lv_obj_t* obj, lv_color_t value, lv_style_selector_t selector);
 
 /**
  * Set the opacity of the shadow.
@@ -2571,7 +2571,7 @@ void lv_obj_set_style_drop_shadow_color(lv_obj_t * obj, lv_color_t value, lv_sty
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_drop_shadow_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selector_t selector);
+void lv_obj_set_style_drop_shadow_opa(lv_obj_t* obj, lv_opa_t value, lv_style_selector_t selector);
 
 /**
  * Setting to `LV_BLUR_QUALITY_SPEED` the blurring algorithm will prefer speed over
@@ -2586,7 +2586,7 @@ void lv_obj_set_style_drop_shadow_opa(lv_obj_t * obj, lv_opa_t value, lv_style_s
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_drop_shadow_quality(lv_obj_t * obj, lv_blur_quality_t value, lv_style_selector_t selector);
+void lv_obj_set_style_drop_shadow_quality(lv_obj_t* obj, lv_blur_quality_t value, lv_style_selector_t selector);
 
 /**
  * Set radius on every corner. The value is interpreted in pixels (>= 0) or
@@ -2600,7 +2600,7 @@ void lv_obj_set_style_drop_shadow_quality(lv_obj_t * obj, lv_blur_quality_t valu
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_radius(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_radius(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Move start point of object (e.g. scale tick) radially.
@@ -2613,7 +2613,7 @@ void lv_obj_set_style_radius(lv_obj_t * obj, int32_t value, lv_style_selector_t 
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_radial_offset(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_radial_offset(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Enable clipping of content that overflows rounded corners of parent Widget. Can be
@@ -2627,7 +2627,7 @@ void lv_obj_set_style_radial_offset(lv_obj_t * obj, int32_t value, lv_style_sele
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_clip_corner(lv_obj_t * obj, bool value, lv_style_selector_t selector);
+void lv_obj_set_style_clip_corner(lv_obj_t* obj, bool value, lv_style_selector_t selector);
 
 /**
  * Scale down all opacity values of the Widget by this factor. Value 0, `LV_OPA_0` or
@@ -2642,7 +2642,7 @@ void lv_obj_set_style_clip_corner(lv_obj_t * obj, bool value, lv_style_selector_
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selector_t selector);
+void lv_obj_set_style_opa(lv_obj_t* obj, lv_opa_t value, lv_style_selector_t selector);
 
 /**
  * First draw Widget on the layer, then scale down layer opacity factor. Value 0,
@@ -2658,7 +2658,7 @@ void lv_obj_set_style_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selector_t se
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_opa_layered(lv_obj_t * obj, lv_opa_t value, lv_style_selector_t selector);
+void lv_obj_set_style_opa_layered(lv_obj_t* obj, lv_opa_t value, lv_style_selector_t selector);
 
 /**
  * Mix a color with all colors of the Widget.
@@ -2671,7 +2671,7 @@ void lv_obj_set_style_opa_layered(lv_obj_t * obj, lv_opa_t value, lv_style_selec
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_color_filter_dsc(lv_obj_t * obj, const lv_color_filter_dsc_t * value, lv_style_selector_t selector);
+void lv_obj_set_style_color_filter_dsc(lv_obj_t* obj, const lv_color_filter_dsc_t* value, lv_style_selector_t selector);
 
 /**
  * The intensity of mixing of color filter.
@@ -2684,7 +2684,7 @@ void lv_obj_set_style_color_filter_dsc(lv_obj_t * obj, const lv_color_filter_dsc
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_color_filter_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selector_t selector);
+void lv_obj_set_style_color_filter_opa(lv_obj_t* obj, lv_opa_t value, lv_style_selector_t selector);
 
 /**
  * Set a color to mix to the obj.
@@ -2697,7 +2697,7 @@ void lv_obj_set_style_color_filter_opa(lv_obj_t * obj, lv_opa_t value, lv_style_
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_recolor(lv_obj_t * obj, lv_color_t value, lv_style_selector_t selector);
+void lv_obj_set_style_recolor(lv_obj_t* obj, lv_color_t value, lv_style_selector_t selector);
 
 /**
  * Sets the intensity of color mixing. Value 0, `LV_OPA_0` or `LV_OPA_TRANSP` means
@@ -2713,7 +2713,7 @@ void lv_obj_set_style_recolor(lv_obj_t * obj, lv_color_t value, lv_style_selecto
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_recolor_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selector_t selector);
+void lv_obj_set_style_recolor_opa(lv_obj_t* obj, lv_opa_t value, lv_style_selector_t selector);
 
 /**
  * Animation template for Widget's animation. Should be a pointer to `lv_anim_t`. The
@@ -2729,7 +2729,7 @@ void lv_obj_set_style_recolor_opa(lv_obj_t * obj, lv_opa_t value, lv_style_selec
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_anim(lv_obj_t * obj, const lv_anim_t * value, lv_style_selector_t selector);
+void lv_obj_set_style_anim(lv_obj_t* obj, const lv_anim_t* value, lv_style_selector_t selector);
 
 /**
  * Animation duration in milliseconds. Its meaning is widget specific. E.g. blink time
@@ -2744,7 +2744,7 @@ void lv_obj_set_style_anim(lv_obj_t * obj, const lv_anim_t * value, lv_style_sel
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_anim_duration(lv_obj_t * obj, uint32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_anim_duration(lv_obj_t* obj, uint32_t value, lv_style_selector_t selector);
 
 /**
  * An initialized ``lv_style_transition_dsc_t`` to describe a transition.
@@ -2757,7 +2757,7 @@ void lv_obj_set_style_anim_duration(lv_obj_t * obj, uint32_t value, lv_style_sel
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_transition(lv_obj_t * obj, const lv_style_transition_dsc_t * value, lv_style_selector_t selector);
+void lv_obj_set_style_transition(lv_obj_t* obj, const lv_style_transition_dsc_t* value, lv_style_selector_t selector);
 
 /**
  * Describes how to blend the colors to the background. Possible values are
@@ -2771,7 +2771,7 @@ void lv_obj_set_style_transition(lv_obj_t * obj, const lv_style_transition_dsc_t
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_blend_mode(lv_obj_t * obj, lv_blend_mode_t value, lv_style_selector_t selector);
+void lv_obj_set_style_blend_mode(lv_obj_t* obj, lv_blend_mode_t value, lv_style_selector_t selector);
 
 /**
  * Set layout of Widget. Children will be repositioned and resized according to
@@ -2785,7 +2785,7 @@ void lv_obj_set_style_blend_mode(lv_obj_t * obj, lv_blend_mode_t value, lv_style
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_layout(lv_obj_t * obj, uint16_t value, lv_style_selector_t selector);
+void lv_obj_set_style_layout(lv_obj_t* obj, uint16_t value, lv_style_selector_t selector);
 
 /**
  * Set base direction of Widget. Possible values are `LV_BIDI_DIR_LTR/RTL/AUTO`.
@@ -2798,7 +2798,7 @@ void lv_obj_set_style_layout(lv_obj_t * obj, uint16_t value, lv_style_selector_t
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_base_dir(lv_obj_t * obj, lv_base_dir_t value, lv_style_selector_t selector);
+void lv_obj_set_style_base_dir(lv_obj_t* obj, lv_base_dir_t value, lv_style_selector_t selector);
 
 /**
  * If set, a layer will be created for the widget and the layer will be masked with
@@ -2812,7 +2812,7 @@ void lv_obj_set_style_base_dir(lv_obj_t * obj, lv_base_dir_t value, lv_style_sel
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_bitmap_mask_src(lv_obj_t * obj, const void * value, lv_style_selector_t selector);
+void lv_obj_set_style_bitmap_mask_src(lv_obj_t* obj, const void* value, lv_style_selector_t selector);
 
 /**
  * Adjust sensitivity for rotary encoders in 1/256 unit. It means, 128: slow down the
@@ -2826,7 +2826,7 @@ void lv_obj_set_style_bitmap_mask_src(lv_obj_t * obj, const void * value, lv_sty
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_rotary_sensitivity(lv_obj_t * obj, uint32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_rotary_sensitivity(lv_obj_t* obj, uint32_t value, lv_style_selector_t selector);
 
 #if LV_USE_FLEX
 /**
@@ -2840,7 +2840,7 @@ void lv_obj_set_style_rotary_sensitivity(lv_obj_t * obj, uint32_t value, lv_styl
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_flex_flow(lv_obj_t * obj, lv_flex_flow_t value, lv_style_selector_t selector);
+void lv_obj_set_style_flex_flow(lv_obj_t* obj, lv_flex_flow_t value, lv_style_selector_t selector);
 
 /**
  * Defines how to align the children in the direction of flex flow.
@@ -2853,7 +2853,7 @@ void lv_obj_set_style_flex_flow(lv_obj_t * obj, lv_flex_flow_t value, lv_style_s
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_flex_main_place(lv_obj_t * obj, lv_flex_align_t value, lv_style_selector_t selector);
+void lv_obj_set_style_flex_main_place(lv_obj_t* obj, lv_flex_align_t value, lv_style_selector_t selector);
 
 /**
  * Defines how to align the children perpendicular to the direction of flex flow.
@@ -2866,7 +2866,7 @@ void lv_obj_set_style_flex_main_place(lv_obj_t * obj, lv_flex_align_t value, lv_
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_flex_cross_place(lv_obj_t * obj, lv_flex_align_t value, lv_style_selector_t selector);
+void lv_obj_set_style_flex_cross_place(lv_obj_t* obj, lv_flex_align_t value, lv_style_selector_t selector);
 
 /**
  * Defines how to align the tracks of the flow.
@@ -2879,7 +2879,7 @@ void lv_obj_set_style_flex_cross_place(lv_obj_t * obj, lv_flex_align_t value, lv
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_flex_track_place(lv_obj_t * obj, lv_flex_align_t value, lv_style_selector_t selector);
+void lv_obj_set_style_flex_track_place(lv_obj_t* obj, lv_flex_align_t value, lv_style_selector_t selector);
 
 /**
  * Defines how much space to take proportionally from the free space of the Widget's track.
@@ -2892,7 +2892,7 @@ void lv_obj_set_style_flex_track_place(lv_obj_t * obj, lv_flex_align_t value, lv
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_flex_grow(lv_obj_t * obj, uint8_t value, lv_style_selector_t selector);
+void lv_obj_set_style_flex_grow(lv_obj_t* obj, uint8_t value, lv_style_selector_t selector);
 
 #endif /* LV_USE_FLEX */
 
@@ -2908,7 +2908,7 @@ void lv_obj_set_style_flex_grow(lv_obj_t * obj, uint8_t value, lv_style_selector
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_grid_column_dsc_array(lv_obj_t * obj, const int32_t * value, lv_style_selector_t selector);
+void lv_obj_set_style_grid_column_dsc_array(lv_obj_t* obj, const int32_t* value, lv_style_selector_t selector);
 
 /**
  * Defines how to distribute the columns.
@@ -2921,7 +2921,7 @@ void lv_obj_set_style_grid_column_dsc_array(lv_obj_t * obj, const int32_t * valu
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_grid_column_align(lv_obj_t * obj, lv_grid_align_t value, lv_style_selector_t selector);
+void lv_obj_set_style_grid_column_align(lv_obj_t* obj, lv_grid_align_t value, lv_style_selector_t selector);
 
 /**
  * An array to describe the rows of the grid. Should be LV_GRID_TEMPLATE_LAST terminated.
@@ -2934,7 +2934,7 @@ void lv_obj_set_style_grid_column_align(lv_obj_t * obj, lv_grid_align_t value, l
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_grid_row_dsc_array(lv_obj_t * obj, const int32_t * value, lv_style_selector_t selector);
+void lv_obj_set_style_grid_row_dsc_array(lv_obj_t* obj, const int32_t* value, lv_style_selector_t selector);
 
 /**
  * Defines how to distribute the rows.
@@ -2947,7 +2947,7 @@ void lv_obj_set_style_grid_row_dsc_array(lv_obj_t * obj, const int32_t * value, 
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_grid_row_align(lv_obj_t * obj, lv_grid_align_t value, lv_style_selector_t selector);
+void lv_obj_set_style_grid_row_align(lv_obj_t* obj, lv_grid_align_t value, lv_style_selector_t selector);
 
 /**
  * Set column in which Widget should be placed.
@@ -2960,7 +2960,7 @@ void lv_obj_set_style_grid_row_align(lv_obj_t * obj, lv_grid_align_t value, lv_s
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_grid_cell_column_pos(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_grid_cell_column_pos(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Set how to align Widget horizontally.
@@ -2973,7 +2973,7 @@ void lv_obj_set_style_grid_cell_column_pos(lv_obj_t * obj, int32_t value, lv_sty
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_grid_cell_x_align(lv_obj_t * obj, lv_grid_align_t value, lv_style_selector_t selector);
+void lv_obj_set_style_grid_cell_x_align(lv_obj_t* obj, lv_grid_align_t value, lv_style_selector_t selector);
 
 /**
  * Set how many columns Widget should span. Needs to be >= 1.
@@ -2986,7 +2986,7 @@ void lv_obj_set_style_grid_cell_x_align(lv_obj_t * obj, lv_grid_align_t value, l
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_grid_cell_column_span(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_grid_cell_column_span(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Set row in which Widget should be placed.
@@ -2999,7 +2999,7 @@ void lv_obj_set_style_grid_cell_column_span(lv_obj_t * obj, int32_t value, lv_st
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_grid_cell_row_pos(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_grid_cell_row_pos(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 /**
  * Set how to align Widget vertically.
@@ -3012,7 +3012,7 @@ void lv_obj_set_style_grid_cell_row_pos(lv_obj_t * obj, int32_t value, lv_style_
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_grid_cell_y_align(lv_obj_t * obj, lv_grid_align_t value, lv_style_selector_t selector);
+void lv_obj_set_style_grid_cell_y_align(lv_obj_t* obj, lv_grid_align_t value, lv_style_selector_t selector);
 
 /**
  * Set how many rows Widget should span. Needs to be >= 1.
@@ -3025,7 +3025,7 @@ void lv_obj_set_style_grid_cell_y_align(lv_obj_t * obj, lv_grid_align_t value, l
  *                        - `LV_PART_KNOB`
  *                        - `LV_PART_KNOB | LV_STATE_PRESSED | LV_STATE_CHECKED`
  */
-void lv_obj_set_style_grid_cell_row_span(lv_obj_t * obj, int32_t value, lv_style_selector_t selector);
+void lv_obj_set_style_grid_cell_row_span(lv_obj_t* obj, int32_t value, lv_style_selector_t selector);
 
 #endif /* LV_USE_GRID */
 

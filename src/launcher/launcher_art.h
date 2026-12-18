@@ -37,27 +37,27 @@
 enum class ArtVariant { NONE, COVER, THUMB, MARQUEE, BEZEL, BACKGROUND };
 
 // Where the cache lives: "<card>/retro_metro/cache/art". "" turns it off.
-void art_cache_set_root(const std::string &dir);
+void art_cache_set_root(const std::string& dir);
 
 // The file to show for `src` as `v`: the cached .bin if it's there and
 // fresh, else `src` itself (still shown, just slower).
-std::string art_cache_path(const std::string &src, ArtVariant v);
+std::string art_cache_path(const std::string& src, ArtVariant v);
 
 // For checking many pictures at once (the start's box-art pass): reads the
 // pictures' folders, `dirs` (no trailing "/"), and the cache's cover, thumb
 // and marquee folders, once each, so art_cache_path() and art_cache_build_fit() answer
 // from memory, not with a search of the card per picture. Until
 // art_cache_index_end(); a picture changed in the meantime isn't seen.
-void art_cache_index_begin(const std::vector<std::string> &dirs);
+void art_cache_index_begin(const std::vector<std::string>& dirs);
 void art_cache_index_end(void);
 
 // Converts `src` for `v` now, through LVGL's image decoders (`lv_prefix` is
 // the LVGL drive letter for the card, "A:"). Nothing to do if it's fresh.
 // False if it couldn't be decoded or written.
-bool art_cache_build(const std::string &src, ArtVariant v, const char *lv_prefix);
+bool art_cache_build(const std::string& src, ArtVariant v, const char* lv_prefix);
 // The same for several fitted variants (COVER, THUMB, MARQUEE) of one
 // picture, from a single decode. Returns how many of them are ready.
-int art_cache_build_fit(const std::string &src, const ArtVariant *vs, int n, const char *lv_prefix);
+int art_cache_build_fit(const std::string& src, const ArtVariant* vs, int n, const char* lv_prefix);
 
 // A theme's parallax panorama flattened into one opaque picture, for boards
 // where scaling and blending its layers every frame is too slow: `layers`
@@ -65,14 +65,14 @@ int art_cache_build_fit(const std::string &src, const ArtVariant *vs, int n, con
 // scaled `scale` times nearest-neighbour, cached as RGB565 in
 // <cache>/pano/. Returns the cached .bin's path, building it if needed (a
 // few seconds, once), or "" if a layer couldn't be decoded.
-std::string art_flat_panorama(const std::vector<std::string> &layers, int scale, uint32_t background,
-                              const char *lv_prefix);
+std::string art_flat_panorama(const std::vector<std::string>& layers, int scale, uint32_t background,
+                              const char* lv_prefix);
 
 // The cached file `src` has, or would have, as `v` (whether or not it exists):
 // for checking that a computer and the board name it alike.
-std::string art_cache_file(const std::string &src, ArtVariant v);
+std::string art_cache_file(const std::string& src, ArtVariant v);
 
 // The box each variant is fitted into (the picture keeps its shape).
-void art_variant_box(ArtVariant v, int *w, int *h);
+void art_variant_box(ArtVariant v, int* w, int* h);
 
 #endif  // RM_LAUNCHER_ART_H

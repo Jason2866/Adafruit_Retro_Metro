@@ -24,37 +24,29 @@
 #include "../nes/nes.h"
 
 
-static void map_write(uint32 address, uint8 value)
-{
-    if ((address & 0x8000) || (0x7FFD == address))
-    {
-        mmc_bankrom(32, 0x8000, value);
-    }
-    else if (0x7FFE == address)
-    {
-        mmc_bankvrom(4, 0x0000, value);
-    }
-    else if (0x7FFF == address)
-    {
-        mmc_bankvrom(4, 0x1000, value);
-    }
+static void map_write(uint32 address, uint8 value) {
+	if ((address & 0x8000) || (0x7FFD == address)) {
+		mmc_bankrom(32, 0x8000, value);
+	} else if (0x7FFE == address) {
+		mmc_bankvrom(4, 0x0000, value);
+	} else if (0x7FFF == address) {
+		mmc_bankvrom(4, 0x1000, value);
+	}
 }
 
-static void map_init(rom_t *cart)
-{
-    mmc_bankrom(32, 0x8000, MMC_LASTBANK);
+static void map_init(rom_t* cart) {
+	mmc_bankrom(32, 0x8000, MMC_LASTBANK);
 }
 
 
-mapintf_t map34_intf =
-{
-    .number     = 34,
-    .name       = "Nina-1",
-    .init       = map_init,
-    .vblank     = NULL,
-    .hblank     = NULL,
-    .get_state  = NULL,
-    .set_state  = NULL,
-    .mem_read   = {},
-    .mem_write  = {{0x7FFD, 0xFFFF, map_write}},
+mapintf_t map34_intf = {
+	.number = 34,
+	.name = "Nina-1",
+	.init = map_init,
+	.vblank = NULL,
+	.hblank = NULL,
+	.get_state = NULL,
+	.set_state = NULL,
+	.mem_read = {},
+	.mem_write = {{0x7FFD, 0xFFFF, map_write}},
 };

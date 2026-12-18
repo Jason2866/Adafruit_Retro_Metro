@@ -60,8 +60,8 @@ extern "C" {
 // AY8910(config, "ay1", 12_MHz_XTAL / 2 / 2 / 2) in btime(). MAME runs its
 // AY model at clock/8 (stream_alloc(..., master_clock / 8)), which is the
 // rate the tone/noise/envelope counters advance at.
-#define BTIME_AY_CLOCK      1500000u
-#define BTIME_AY_STEP_RATE  (BTIME_AY_CLOCK / 8u) // 187500 Hz
+#define BTIME_AY_CLOCK 1500000u
+#define BTIME_AY_STEP_RATE (BTIME_AY_CLOCK / 8u) // 187500 Hz
 
 // Registers up an address latch (chip 0 = ay1, chip 1 = ay2). Called from
 // btime_ports.cpp's sound-CPU write decode; the address and data ports are
@@ -92,8 +92,8 @@ uint32_t btime_audio_debug_cost_us(void);
 // nonzero means Core 0 is not keeping up and the sound will stutter, which
 // is a frame-budget symptom rather than a synthesis one. `peak` is what the
 // OUTPUT_GAIN constant in btime_audio.cpp was set against.
-void btime_audio_debug_take_stats(uint32_t *out_underruns, uint32_t *out_overruns,
-                                  uint32_t *out_queued, int32_t *out_peak);
+void btime_audio_debug_take_stats(uint32_t* out_underruns, uint32_t* out_overruns, uint32_t* out_queued,
+                                  int32_t* out_peak);
 
 // Lowest ring depth the AUDIO BACKEND saw at the START of a fill call, then
 // resets. This is the margin `underruns` is protecting and it must stay

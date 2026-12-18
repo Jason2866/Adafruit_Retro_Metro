@@ -77,47 +77,52 @@ struct SM83InterruptHandler {
 };
 
 #ifdef __BIG_ENDIAN__
-#define SM83_REGISTER_PAIR(HIGH, LOW) union { \
-		struct { \
-			uint8_t HIGH; \
-			uint8_t LOW; \
-		}; \
-		uint16_t HIGH ## LOW; \
+#define SM83_REGISTER_PAIR(HIGH, LOW) \
+	union {                           \
+		struct {                      \
+			uint8_t HIGH;             \
+			uint8_t LOW;              \
+		};                            \
+		uint16_t HIGH##LOW;           \
 	}
 
-#define SM83_AF_REGISTER union { \
-		struct { \
-			uint8_t a; \
+#define SM83_AF_REGISTER          \
+	union {                       \
+		struct {                  \
+			uint8_t a;            \
 			union FlagRegister f; \
-		}; \
-		uint16_t af; \
+		};                        \
+		uint16_t af;              \
 	}
 #else
-#define SM83_REGISTER_PAIR(HIGH, LOW) union { \
-		struct { \
-			uint8_t LOW; \
-			uint8_t HIGH; \
-		}; \
-		uint16_t HIGH ## LOW; \
+#define SM83_REGISTER_PAIR(HIGH, LOW) \
+	union {                           \
+		struct {                      \
+			uint8_t LOW;              \
+			uint8_t HIGH;             \
+		};                            \
+		uint16_t HIGH##LOW;           \
 	}
 
-#define SM83_AF_REGISTER union { \
-		struct { \
+#define SM83_AF_REGISTER          \
+	union {                       \
+		struct {                  \
 			union FlagRegister f; \
-			uint8_t a; \
-		}; \
-		uint16_t af; \
+			uint8_t a;            \
+		};                        \
+		uint16_t af;              \
 	}
 #endif
 
-#define SM83_REGISTER_FILE struct { \
-	SM83_AF_REGISTER; \
-	SM83_REGISTER_PAIR(b, c); \
-	SM83_REGISTER_PAIR(d, e); \
-	SM83_REGISTER_PAIR(h, l); \
-	uint16_t sp; \
-	uint16_t pc; \
-}
+#define SM83_REGISTER_FILE        \
+	struct {                      \
+		SM83_AF_REGISTER;         \
+		SM83_REGISTER_PAIR(b, c); \
+		SM83_REGISTER_PAIR(d, e); \
+		SM83_REGISTER_PAIR(h, l); \
+		uint16_t sp;              \
+		uint16_t pc;              \
+	}
 
 struct SM83RegisterFile {
 #pragma pack(push, 1)

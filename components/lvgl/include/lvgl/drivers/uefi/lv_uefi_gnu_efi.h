@@ -8,9 +8,9 @@
 
 #if LV_USE_UEFI
 
-    #define LV_UEFI_GNU_EFI_HEADERS    1
+#define LV_UEFI_GNU_EFI_HEADERS 1
 
-    #include <efi.h>
+#include <efi.h>
 
 #endif
 

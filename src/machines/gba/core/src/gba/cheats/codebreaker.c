@@ -249,99 +249,95 @@ bool GBACheatAddCodeBreaker(struct GBACheatSet* cheats, uint32_t op1, uint16_t o
 	}
 
 	switch (type) {
-	case CB_GAME_ID:
-		// TODO: Run checksum
-		return true;
-	case CB_HOOK:
-		if (cheats->hook) {
-			return false;
-		}
-		cheats->hook = malloc(sizeof(*cheats->hook));
-		cheats->hook->address = GBA_BASE_ROM0 | (op1 & (GBA_SIZE_ROM0 - 1));
-		cheats->hook->mode = MODE_THUMB;
-		cheats->hook->refs = 1;
-		cheats->hook->reentries = 0;
-		return true;
-	case CB_OR_2:
-		cheat = mCheatListAppend(&cheats->d.list);
-		cheat->type = CHEAT_OR;
-		cheat->width = 2;
-		break;
-	case CB_ASSIGN_1:
-		cheat = mCheatListAppend(&cheats->d.list);
-		cheat->type = CHEAT_ASSIGN;
-		cheat->width = 1;
-		break;
-	case CB_FILL:
-		cheat = mCheatListAppend(&cheats->d.list);
-		cheat->type = CHEAT_ASSIGN;
-		cheat->width = 2;
-		cheats->incompleteCheat = mCheatListIndex(&cheats->d.list, cheat);
-		break;
-	case CB_FILL_LIST:
-		cheat = mCheatListAppend(&cheats->d.list);
-		cheat->type = CHEAT_ASSIGN;
-		cheat->width = 2;
-		cheats->incompleteCheat = mCheatListIndex(&cheats->d.list, cheat);
-		cheats->remainingAddresses = op2;
-		break;
-	case CB_AND_2:
-		cheat = mCheatListAppend(&cheats->d.list);
-		cheat->type = CHEAT_AND;
-		cheat->width = 2;
-		break;
-	case CB_IF_EQ:
-		cheat = mCheatListAppend(&cheats->d.list);
-		cheat->type = CHEAT_IF_EQ;
-		cheat->width = 2;
-		break;
-	case CB_ASSIGN_2:
-		cheat = mCheatListAppend(&cheats->d.list);
-		cheat->type = CHEAT_ASSIGN;
-		cheat->width = 2;
-		break;
-	case CB_ENCRYPT:
-		_cbReseed(cheats, op1, op2);
-		return true;
-	case CB_IF_NE:
-		cheat = mCheatListAppend(&cheats->d.list);
-		cheat->type = CHEAT_IF_NE;
-		cheat->width = 2;
-		break;
-	case CB_IF_GT:
-		cheat = mCheatListAppend(&cheats->d.list);
-		cheat->type = CHEAT_IF_GT;
-		cheat->width = 2;
-		break;
-	case CB_IF_LT:
-		cheat = mCheatListAppend(&cheats->d.list);
-		cheat->type = CHEAT_IF_LT;
-		cheat->width = 2;
-		break;
-	case CB_IF_SPECIAL:
-		switch (op1 & 0x0FFFFFFF) {
-		case 0x20:
-			cheat = mCheatListAppend(&cheats->d.list);
-			cheat->type = CHEAT_IF_NAND;
-			cheat->width = 2;
-			cheat->address = GBA_BASE_IO | GBA_REG_KEYINPUT;
-			cheat->operand = op2;
-			cheat->repeat = 1;
+		case CB_GAME_ID:
+			// TODO: Run checksum
 			return true;
-		default:
-			mLOG(CHEATS, STUB, "CodeBreaker code %08X %04X not supported", op1, op2);
-			return false;
-		}
-	case CB_ADD_2:
-		cheat = mCheatListAppend(&cheats->d.list);
-		cheat->type = CHEAT_ADD;
-		cheat->width = 2;
-		break;
-	case CB_IF_AND:
-		cheat = mCheatListAppend(&cheats->d.list);
-		cheat->type = CHEAT_IF_AND;
-		cheat->width = 2;
-		break;
+		case CB_HOOK:
+			if (cheats->hook) {
+				return false;
+			}
+			cheats->hook = malloc(sizeof(*cheats->hook));
+			cheats->hook->address = GBA_BASE_ROM0 | (op1 & (GBA_SIZE_ROM0 - 1));
+			cheats->hook->mode = MODE_THUMB;
+			cheats->hook->refs = 1;
+			cheats->hook->reentries = 0;
+			return true;
+		case CB_OR_2:
+			cheat = mCheatListAppend(&cheats->d.list);
+			cheat->type = CHEAT_OR;
+			cheat->width = 2;
+			break;
+		case CB_ASSIGN_1:
+			cheat = mCheatListAppend(&cheats->d.list);
+			cheat->type = CHEAT_ASSIGN;
+			cheat->width = 1;
+			break;
+		case CB_FILL:
+			cheat = mCheatListAppend(&cheats->d.list);
+			cheat->type = CHEAT_ASSIGN;
+			cheat->width = 2;
+			cheats->incompleteCheat = mCheatListIndex(&cheats->d.list, cheat);
+			break;
+		case CB_FILL_LIST:
+			cheat = mCheatListAppend(&cheats->d.list);
+			cheat->type = CHEAT_ASSIGN;
+			cheat->width = 2;
+			cheats->incompleteCheat = mCheatListIndex(&cheats->d.list, cheat);
+			cheats->remainingAddresses = op2;
+			break;
+		case CB_AND_2:
+			cheat = mCheatListAppend(&cheats->d.list);
+			cheat->type = CHEAT_AND;
+			cheat->width = 2;
+			break;
+		case CB_IF_EQ:
+			cheat = mCheatListAppend(&cheats->d.list);
+			cheat->type = CHEAT_IF_EQ;
+			cheat->width = 2;
+			break;
+		case CB_ASSIGN_2:
+			cheat = mCheatListAppend(&cheats->d.list);
+			cheat->type = CHEAT_ASSIGN;
+			cheat->width = 2;
+			break;
+		case CB_ENCRYPT: _cbReseed(cheats, op1, op2); return true;
+		case CB_IF_NE:
+			cheat = mCheatListAppend(&cheats->d.list);
+			cheat->type = CHEAT_IF_NE;
+			cheat->width = 2;
+			break;
+		case CB_IF_GT:
+			cheat = mCheatListAppend(&cheats->d.list);
+			cheat->type = CHEAT_IF_GT;
+			cheat->width = 2;
+			break;
+		case CB_IF_LT:
+			cheat = mCheatListAppend(&cheats->d.list);
+			cheat->type = CHEAT_IF_LT;
+			cheat->width = 2;
+			break;
+		case CB_IF_SPECIAL:
+			switch (op1 & 0x0FFFFFFF) {
+				case 0x20:
+					cheat = mCheatListAppend(&cheats->d.list);
+					cheat->type = CHEAT_IF_NAND;
+					cheat->width = 2;
+					cheat->address = GBA_BASE_IO | GBA_REG_KEYINPUT;
+					cheat->operand = op2;
+					cheat->repeat = 1;
+					return true;
+				default: mLOG(CHEATS, STUB, "CodeBreaker code %08X %04X not supported", op1, op2); return false;
+			}
+		case CB_ADD_2:
+			cheat = mCheatListAppend(&cheats->d.list);
+			cheat->type = CHEAT_ADD;
+			cheat->width = 2;
+			break;
+		case CB_IF_AND:
+			cheat = mCheatListAppend(&cheats->d.list);
+			cheat->type = CHEAT_IF_AND;
+			cheat->width = 2;
+			break;
 	}
 
 	cheat->address = op1 & 0x0FFFFFFF;

@@ -23,39 +23,31 @@ struct VFile* VFileOpen(const char* path, int flags) {
 #ifdef ENABLE_VFS_FILE
 	const char* chflags;
 	switch (flags & O_ACCMODE) {
-	case O_WRONLY:
-		if (flags & O_APPEND) {
-			chflags = "ab";
-		} else {
-			chflags = "wb";
-		}
-		break;
-	case O_RDWR:
-		if (flags & O_APPEND) {
-			chflags = "a+b";
-		} else if (flags & O_TRUNC) {
-			chflags = "w+b";
-		} else {
-			chflags = "r+b";
-		}
-		break;
-	case O_RDONLY:
-		chflags = "rb";
-		break;
+		case O_WRONLY:
+			if (flags & O_APPEND) {
+				chflags = "ab";
+			} else {
+				chflags = "wb";
+			}
+			break;
+		case O_RDWR:
+			if (flags & O_APPEND) {
+				chflags = "a+b";
+			} else if (flags & O_TRUNC) {
+				chflags = "w+b";
+			} else {
+				chflags = "r+b";
+			}
+			break;
+		case O_RDONLY: chflags = "rb"; break;
 	}
 	return VFileFOpen(path, chflags);
 #elif defined(PSP2)
 	int sceFlags = SCE_O_RDONLY;
 	switch (flags & O_ACCMODE) {
-	case O_WRONLY:
-		sceFlags = SCE_O_WRONLY;
-		break;
-	case O_RDWR:
-		sceFlags = SCE_O_RDWR;
-		break;
-	case O_RDONLY:
-		sceFlags = SCE_O_RDONLY;
-		break;
+		case O_WRONLY: sceFlags = SCE_O_WRONLY; break;
+		case O_RDWR: sceFlags = SCE_O_RDWR; break;
+		case O_RDONLY: sceFlags = SCE_O_RDONLY; break;
 	}
 
 	if (flags & O_APPEND) {
@@ -71,15 +63,9 @@ struct VFile* VFileOpen(const char* path, int flags) {
 #elif defined(ENABLE_VFS_3DS)
 	int ctrFlags = FS_OPEN_READ;
 	switch (flags & O_ACCMODE) {
-	case O_WRONLY:
-		ctrFlags = FS_OPEN_WRITE;
-		break;
-	case O_RDWR:
-		ctrFlags = FS_OPEN_READ | FS_OPEN_WRITE;
-		break;
-	case O_RDONLY:
-		ctrFlags = FS_OPEN_READ;
-		break;
+		case O_WRONLY: ctrFlags = FS_OPEN_WRITE; break;
+		case O_RDWR: ctrFlags = FS_OPEN_READ | FS_OPEN_WRITE; break;
+		case O_RDONLY: ctrFlags = FS_OPEN_READ; break;
 	}
 
 	if (flags & O_CREAT) {
@@ -303,7 +289,8 @@ struct VFile* VDirFindFirst(struct VDir* dir, bool (*filter)(struct VFile*)) {
 	return 0;
 }
 
-struct VFile* VDirFindNextAvailable(struct VDir* dir, const char* basename, const char* infix, const char* suffix, int mode) {
+struct VFile* VDirFindNextAvailable(struct VDir* dir, const char* basename, const char* infix, const char* suffix,
+                                    int mode) {
 	if (!dir) {
 		return 0;
 	}
@@ -337,7 +324,7 @@ struct VFile* VDirFindNextAvailable(struct VDir* dir, const char* basename, cons
 				continue;
 			}
 			len = strlen(separator);
-			if (nlen < (ssize_t) len) {
+			if (nlen < (ssize_t)len) {
 				continue;
 			}
 			if (next <= increment) {

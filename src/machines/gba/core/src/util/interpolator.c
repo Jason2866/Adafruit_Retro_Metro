@@ -12,19 +12,18 @@ enum {
 	mCOSINE_RESOLUTION = 8192,
 };
 
-static int16_t mInterpolatorSincInterpolate(const struct mInterpolator*, const struct mInterpolationData*, double time, double sampleStep);
-static int16_t mInterpolatorCosineInterpolate(const struct mInterpolator*, const struct mInterpolationData*, double time, double sampleStep);
+static int16_t mInterpolatorSincInterpolate(const struct mInterpolator*, const struct mInterpolationData*, double time,
+                                            double sampleStep);
+static int16_t mInterpolatorCosineInterpolate(const struct mInterpolator*, const struct mInterpolationData*,
+                                              double time, double sampleStep);
 
 static double windowedSinc(double width, double t) {
 	// sinc has a removable singularity at x=0
 	double sincVal = (t == 0) ? 1.0 : (sin(t) / t);
 	// 4th-order flat-top window, coefficients as used in Matlab
 	double y = t / width;
-	double windowVal = 0.21557895 +
-		0.41663158 * cos(y) +
-		0.27723158 * cos(y * 2) +
-		0.083578947 * cos(y * 3) +
-		0.006947368 * cos(y * 4);
+	double windowVal = 0.21557895 + 0.41663158 * cos(y) + 0.27723158 * cos(y * 2) + 0.083578947 * cos(y * 3) +
+	                   0.006947368 * cos(y * 4);
 	return windowVal * sincVal;
 }
 
@@ -66,14 +65,15 @@ static double fastWindowedSinc(const struct mInterpolatorSinc* interp, double x)
 	return interp->sincLut[index];
 }
 
-int16_t mInterpolatorSincInterpolate(const struct mInterpolator* interpolator, const struct mInterpolationData* data, double time, double sampleStep) {
+int16_t mInterpolatorSincInterpolate(const struct mInterpolator* interpolator, const struct mInterpolationData* data,
+                                     double time, double sampleStep) {
 	UNUSED(sampleStep);
-	struct mInterpolatorSinc* interp = (struct mInterpolatorSinc*) interpolator;
+	struct mInterpolatorSinc* interp = (struct mInterpolatorSinc*)interpolator;
 	unsigned x = time;
 	double offset = time - x;
 
 	double sum = 0;
-	for (int i = 1 - interp->width; i <= (int) interp->width; i++) {
+	for (int i = 1 - interp->width; i <= (int)interp->width; i++) {
 		double weight = fastWindowedSinc(interp, i - offset);
 		double sample = data->at(x + i, data->context);
 		sum += sample * weight;
@@ -100,7 +100,7 @@ void mInterpolatorCosineInit(struct mInterpolatorCosine* interp, unsigned resolu
 	interp->resolution = resolution;
 
 	unsigned i;
-	for(i = 0; i < resolution; ++i) {
+	for (i = 0; i < resolution; ++i) {
 		interp->lut[i] = (1.0 - cos(M_PI * i / resolution)) * 0.5;
 	}
 }
@@ -109,12 +109,13 @@ void mInterpolatorCosineDeinit(struct mInterpolatorCosine* interp) {
 	free(interp->lut);
 }
 
-int16_t mInterpolatorCosineInterpolate(const struct mInterpolator* interpolator, const struct mInterpolationData* data, double time, double sampleStep) {
+int16_t mInterpolatorCosineInterpolate(const struct mInterpolator* interpolator, const struct mInterpolationData* data,
+                                       double time, double sampleStep) {
 	UNUSED(sampleStep);
-	struct mInterpolatorCosine* interp = (struct mInterpolatorCosine*) interpolator;
+	struct mInterpolatorCosine* interp = (struct mInterpolatorCosine*)interpolator;
 	int16_t left = data->at(time, data->context);
 	int16_t right = data->at(time + 1, data->context);
 	double weight = time - floor(time);
-	double factor = interp->lut[(size_t) (weight * interp->resolution)];
+	double factor = interp->lut[(size_t)(weight * interp->resolution)];
 	return left * factor + right * (1.0 - factor);
 }

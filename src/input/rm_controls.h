@@ -39,43 +39,43 @@ extern "C" {
 #define RM_CONTROL_DEFAULT 0xFFFFFFFFu  // rm_controls_set(): back to the table's default
 
 typedef struct {
-  const char *key;    // saved name: "a", "fire", "diff_l"
-  const char *label;  // as on the system's controller: "A", "Button I", "Fire"
-  uint32_t bit;       // the RM_BTN_* the core reads for it
-  uint32_t def;       // the controller buttons (RM_BTN_*) that press it by default
+	const char* key;    // saved name: "a", "fire", "diff_l"
+	const char* label;  // as on the system's controller: "A", "Button I", "Fire"
+	uint32_t bit;       // the RM_BTN_* the core reads for it
+	uint32_t def;       // the controller buttons (RM_BTN_*) that press it by default
 } rm_control_t;
 
 typedef struct {
-  const char *system;  // Retro_Metro system id
-  const char *name;    // "Genesis"
-  const rm_control_t *controls;
-  size_t count;
+	const char* system;  // Retro_Metro system id
+	const char* name;    // "Genesis"
+	const rm_control_t* controls;
+	size_t count;
 } rm_control_layout_t;
 
 // The table for a system id ("nes", "snes", ...), NULL if it has none.
-const rm_control_layout_t *rm_controls_for(const char *system);
+const rm_control_layout_t* rm_controls_for(const char* system);
 size_t rm_controls_layout_count(void);
-const rm_control_layout_t *rm_controls_layout(size_t i);
+const rm_control_layout_t* rm_controls_layout(size_t i);
 
 // The controller buttons that press control `i` of `system` now: the
 // remap, else the default. 0: none.
-uint32_t rm_controls_source(const char *system, size_t i);
-bool rm_controls_is_default(const char *system, size_t i);
+uint32_t rm_controls_source(const char* system, size_t i);
+bool rm_controls_is_default(const char* system, size_t i);
 // `src`: one RM_BTN_* bit, 0 (no button), or RM_CONTROL_DEFAULT. True if it changed.
-bool rm_controls_set(const char *system, size_t i, uint32_t src);
+bool rm_controls_set(const char* system, size_t i, uint32_t src);
 // Left/right in the remap menu: Default, each controller button, None.
-void rm_controls_step(const char *system, size_t i, int dir);
+void rm_controls_step(const char* system, size_t i, int dir);
 // Every control of `system` back to its default. True if any changed.
-bool rm_controls_reset(const char *system);
+bool rm_controls_reset(const char* system);
 // "B", "None", "Default (A, R)".
-void rm_controls_format(const char *system, size_t i, char *out, size_t cap);
+void rm_controls_format(const char* system, size_t i, char* out, size_t cap);
 
 // Held controller buttons (RM_BTN_*) -> the bits `system`'s core reads.
 // A system with no table gets them unchanged.
-uint32_t rm_controls_apply(const char *system, uint32_t held);
+uint32_t rm_controls_apply(const char* system, uint32_t held);
 
 // "A", "Up", "Start" for one RM_BTN_* bit; "?" otherwise.
-const char *rm_controls_button_name(uint32_t bit);
+const char* rm_controls_button_name(uint32_t bit);
 // The controller buttons in the remap menu's order (D-pad, face, shoulder,
 // Start, Select), and how many.
 extern const uint32_t RM_CONTROLS_BUTTONS[];

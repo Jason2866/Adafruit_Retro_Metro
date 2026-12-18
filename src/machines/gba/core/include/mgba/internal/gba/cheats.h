@@ -14,7 +14,7 @@ CXX_GUARD_START
 #include <mgba/core/cheats.h>
 #include <mgba-util/vector.h>
 
-#define COMPLETE ((size_t) -1)
+#define COMPLETE ((size_t)-1)
 
 enum GBACheatType {
 	GBA_CHEAT_AUTODETECT,

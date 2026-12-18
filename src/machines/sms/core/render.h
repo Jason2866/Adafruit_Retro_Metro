@@ -28,15 +28,15 @@
 #include <stdbool.h>
 
 /* Pack RGB data into a 16-bit RGB 5:6:5 format */
-#define MAKE_PIXEL(r,g,b)   (((r << 8) & 0xF800) | ((g << 3) & 0x07E0) | ((b >> 3) & 0x001F))
+#define MAKE_PIXEL(r, g, b) (((r << 8) & 0xF800) | ((g << 3) & 0x07E0) | ((b >> 3) & 0x001F))
 
 /* Used for blanking a line in whole or in part */
-#define BACKDROP_COLOR      (0x10 | (vdp.reg[7] & 0x0F))
+#define BACKDROP_COLOR (0x10 | (vdp.reg[7] & 0x0F))
 
 extern void (*render_bg)(int line);
 extern void (*render_obj)(int line);
-extern const uint8 *vc_table[3];
-extern uint8 *linebuf;
+extern const uint8* vc_table[3];
+extern uint8* linebuf;
 
 extern void render_shutdown(void);
 extern void render_init(void);

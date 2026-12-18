@@ -12,10 +12,10 @@
 #include <stdio.h>
 #include <string.h>
 
-#define BP_SLOTS   8192u  // blocks the table can hold, a power of two
-#define BP_SETS    512u   // a power of two; block cache sets map onto it
-#define BP_TOP     40u
-#define BP_WINDOW  30000000LL  // us
+#define BP_SLOTS 8192u  // blocks the table can hold, a power of two
+#define BP_SETS 512u   // a power of two; block cache sets map onto it
+#define BP_TOP 40u
+#define BP_WINDOW 30000000LL  // us
 
 struct ARMBlockProfState g_bp;
 
@@ -92,7 +92,7 @@ void ARMBlockProfBuilt(uint32_t tag, uint32_t set) {
 	if (e->raw && (e->raw != g_bp.n_ops || memcmp(e->ops, g_bp.ops, g_bp.n_ops * sizeof(uint32_t)))) {
 		++e->changed;
 	}
-	e->raw = (uint8_t) g_bp.n_ops;
+	e->raw = (uint8_t)g_bp.n_ops;
 	memcpy(e->ops, g_bp.ops, g_bp.n_ops * sizeof(uint32_t));
 }
 
@@ -109,12 +109,14 @@ MGBA_HOT_HIGH void ARMBlockProfEvent(const char* name, uint32_t host) {
 	}
 }
 
-static double pct(uint64_t part, uint64_t whole) { return whole ? 100.0 * (double) part / (double) whole : 0.0; }
+static double pct(uint64_t part, uint64_t whole) {
+	return whole ? 100.0 * (double)part / (double)whole : 0.0;
+}
 
 static void report(double seconds) {
-	static const char* const REGIONS[] = { "BIOS", "EWRAM", "IWRAM", "ROM" };
-	uint64_t region_host[4][2] = { { 0 } };
-	uint64_t region_builds[4] = { 0 };
+	static const char* const REGIONS[] = {"BIOS", "EWRAM", "IWRAM", "ROM"};
+	uint64_t region_host[4][2] = {{0}};
+	uint64_t region_builds[4] = {0};
 	uint64_t host = s_overflow.host, guest = s_overflow.guest, execs = s_overflow.execs;
 	uint64_t handlers = s_overflow.handlers, builds = s_overflow.builds, changed = 0;
 	static uint16_t top[BP_TOP];
@@ -145,35 +147,36 @@ static void report(double seconds) {
 			for (uint32_t j = n_top - 1u; j > at; --j) {
 				top[j] = top[j - 1u];
 			}
-			top[at] = (uint16_t) i;
+			top[at] = (uint16_t)i;
 		}
 	}
 
 	uint64_t all = host + g_bp.events_host + g_bp.build_host;
-	printf("\nBP begin window %lu: %.1f s, %lu frames (%.1f/s)\n", (unsigned long) s_window, seconds,
-	       (unsigned long) s_frames, s_frames / seconds);
+	printf("\nBP begin window %lu: %.1f s, %lu frames (%.1f/s)\n", (unsigned long)s_window, seconds,
+	       (unsigned long)s_frames, s_frames / seconds);
 	printf("BP time blocks %.1f%% events %.1f%% builds %.1f%% of %llu Mcycles\n", pct(host, all),
-	       pct(g_bp.events_host, all), pct(g_bp.build_host, all), (unsigned long long) (all / 1000000u));
+	       pct(g_bp.events_host, all), pct(g_bp.build_host, all), (unsigned long long)(all / 1000000u));
 	printf("BP blocks %llu execs, %llu handlers, %.1f host cycles/handler, %.2f host/guest cycle, %lu known\n",
-	       (unsigned long long) execs, (unsigned long long) handlers, handlers ? (double) host / handlers : 0.0,
-	       guest ? (double) host / guest : 0.0, (unsigned long) s_used);
-	printf("BP cache %llu builds (%.2f%% of execs), %llu changed, %lu wram invalidations, %lu pool flushes, %lu fallbacks, %.1f%% overflow\n",
-	       (unsigned long long) builds, pct(builds, execs), (unsigned long long) changed,
-	       (unsigned long) g_bp.wram_flushes, (unsigned long) g_bp.pool_flushes, (unsigned long) g_bp.fallbacks,
-	       pct(s_overflow.host, host));
+	       (unsigned long long)execs, (unsigned long long)handlers, handlers ? (double)host / handlers : 0.0,
+	       guest ? (double)host / guest : 0.0, (unsigned long)s_used);
+	printf(
+		"BP cache %llu builds (%.2f%% of execs), %llu changed, %lu wram invalidations, %lu pool flushes, %lu "
+		"fallbacks, %.1f%% overflow\n",
+		(unsigned long long)builds, pct(builds, execs), (unsigned long long)changed, (unsigned long)g_bp.wram_flushes,
+		(unsigned long)g_bp.pool_flushes, (unsigned long)g_bp.fallbacks, pct(s_overflow.host, host));
 	printf("BP misses: %lu empty set, %lu other block in the set, %lu WRAM block invalidated\n",
-	       (unsigned long) g_bp.miss_cold, (unsigned long) g_bp.miss_conflict, (unsigned long) g_bp.miss_stale);
+	       (unsigned long)g_bp.miss_cold, (unsigned long)g_bp.miss_conflict, (unsigned long)g_bp.miss_stale);
 	for (uint32_t i = 0; i < BP_EVENT_KINDS && g_bp.events[i].calls; ++i) {
 		printf("BP event %-18s %5.2f%% of all, %lu calls (%.0f per frame), %.0f host cycles each\n",
 		       g_bp.events[i].name ? g_bp.events[i].name : "?", pct(g_bp.events[i].host, all),
-		       (unsigned long) g_bp.events[i].calls, (double) g_bp.events[i].calls / s_frames,
-		       (double) g_bp.events[i].host / g_bp.events[i].calls);
+		       (unsigned long)g_bp.events[i].calls, (double)g_bp.events[i].calls / s_frames,
+		       (double)g_bp.events[i].host / g_bp.events[i].calls);
 	}
 	for (int r = 0; r < 4; ++r) {
 		// Blocks beyond the table's 7168 tags go to the overflow entry, which
 		// has no region: these lines cover the known blocks only.
-		printf("BP region %-5s known blocks: arm %5.1f%% thumb %5.1f%% builds %llu\n", REGIONS[r], pct(region_host[r][0], host),
-		       pct(region_host[r][1], host), (unsigned long long) region_builds[r]);
+		printf("BP region %-5s known blocks: arm %5.1f%% thumb %5.1f%% builds %llu\n", REGIONS[r],
+		       pct(region_host[r][0], host), pct(region_host[r][1], host), (unsigned long long)region_builds[r]);
 	}
 	uint64_t sum = 0;
 	for (uint32_t i = 0; i < n_top; ++i) {
@@ -182,16 +185,18 @@ static void report(double seconds) {
 			continue;
 		}
 		sum += e->host;
-		printf("BP %2lu %08lx %c %5.2f%% sum %5.1f%% execs %lu host/exec %.1f guest/exec %.1f handlers/exec %.1f builds %lu changed %lu ops",
-		       (unsigned long) (i + 1u), (unsigned long) (e->tag & ~1u), (e->tag & 1u) ? 'T' : 'A', pct(e->host, host),
-		       pct(sum, host), (unsigned long) e->execs, (double) e->host / e->execs, (double) e->guest / e->execs,
-		       (double) e->handlers / e->execs, (unsigned long) e->builds, (unsigned long) e->changed);
+		printf(
+			"BP %2lu %08lx %c %5.2f%% sum %5.1f%% execs %lu host/exec %.1f guest/exec %.1f handlers/exec %.1f builds "
+			"%lu changed %lu ops",
+			(unsigned long)(i + 1u), (unsigned long)(e->tag & ~1u), (e->tag & 1u) ? 'T' : 'A', pct(e->host, host),
+			pct(sum, host), (unsigned long)e->execs, (double)e->host / e->execs, (double)e->guest / e->execs,
+			(double)e->handlers / e->execs, (unsigned long)e->builds, (unsigned long)e->changed);
 		for (uint32_t k = 0; k < e->raw; ++k) {
-			printf((e->tag & 1u) ? " %04lx" : " %08lx", (unsigned long) e->ops[k]);
+			printf((e->tag & 1u) ? " %04lx" : " %08lx", (unsigned long)e->ops[k]);
 		}
 		printf("\n");
 	}
-	printf("BP end window %lu\n", (unsigned long) s_window);
+	printf("BP end window %lu\n", (unsigned long)s_window);
 }
 
 void ARMBlockProfFrame(void) {

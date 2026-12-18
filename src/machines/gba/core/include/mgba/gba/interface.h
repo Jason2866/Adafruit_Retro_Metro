@@ -29,12 +29,7 @@ enum GBASIOMode {
 	GBA_SIO_JOYBUS = 12
 };
 
-enum GBASIOJOYCommand {
-	JOY_RESET = 0xFF,
-	JOY_POLL = 0x00,
-	JOY_TRANS = 0x14,
-	JOY_RECV = 0x15
-};
+enum GBASIOJOYCommand { JOY_RESET = 0xFF, JOY_POLL = 0x00, JOY_TRANS = 0x14, JOY_RECV = 0x15 };
 
 enum GBAVideoLayer {
 	GBA_LAYER_BG0 = 0,
@@ -153,9 +148,12 @@ struct EReaderScan;
 #if defined(USE_PNG) && defined(ENABLE_VFS)
 MGBA_EXPORT struct EReaderScan* EReaderScanLoadImagePNG(const char* filename);
 #endif
-MGBA_EXPORT struct EReaderScan* EReaderScanLoadImage(const void* pixels, unsigned width, unsigned height, unsigned stride);
-MGBA_EXPORT struct EReaderScan* EReaderScanLoadImageA(const void* pixels, unsigned width, unsigned height, unsigned stride);
-MGBA_EXPORT struct EReaderScan* EReaderScanLoadImage8(const void* pixels, unsigned width, unsigned height, unsigned stride);
+MGBA_EXPORT struct EReaderScan* EReaderScanLoadImage(const void* pixels, unsigned width, unsigned height,
+                                                     unsigned stride);
+MGBA_EXPORT struct EReaderScan* EReaderScanLoadImageA(const void* pixels, unsigned width, unsigned height,
+                                                      unsigned stride);
+MGBA_EXPORT struct EReaderScan* EReaderScanLoadImage8(const void* pixels, unsigned width, unsigned height,
+                                                      unsigned stride);
 MGBA_EXPORT void EReaderScanDestroy(struct EReaderScan*);
 
 MGBA_EXPORT bool EReaderScanCard(struct EReaderScan*);

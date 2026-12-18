@@ -3,24 +3,14 @@
 #ifndef _DSP1_H_
 #define _DSP1_H_
 
-enum
-{
-	M_DSP1_LOROM_S,
-	M_DSP1_LOROM_L,
-	M_DSP1_HIROM,
-	M_DSP2_LOROM,
-	M_DSP3_LOROM,
-	M_DSP4_LOROM
-};
+enum { M_DSP1_LOROM_S, M_DSP1_LOROM_L, M_DSP1_HIROM, M_DSP2_LOROM, M_DSP3_LOROM, M_DSP4_LOROM };
 
-struct SDSP0
-{
+struct SDSP0 {
 	uint32_t maptype;
 	uint32_t boundary;
 };
 
-struct SDSP1
-{
+struct SDSP1 {
 	bool waiting4command;
 	bool first_parameter;
 	uint8_t command;
@@ -248,8 +238,7 @@ struct SDSP1
 	int16_t Op38D;
 };
 
-struct SDSP2
-{
+struct SDSP2 {
 	bool waiting4command;
 	uint8_t command;
 	uint32_t in_count;
@@ -274,8 +263,7 @@ struct SDSP2
 	int32_t Op0DInLen;
 };
 
-struct SDSP3
-{
+struct SDSP3 {
 	uint16_t DR;
 	uint16_t SR;
 	uint16_t MemoryIndex;
@@ -337,8 +325,7 @@ struct SDSP3
 	int16_t op1e_lcv_turns;
 };
 
-struct SDSP4
-{
+struct SDSP4 {
 	bool waiting4command;
 	bool half_command;
 	uint16_t command;
@@ -355,66 +342,66 @@ struct SDSP4
 	int8_t Logic; /* controls op flow */
 
 	/* projection format */
-	int16_t lcv;	  /* loop-control variable */
+	int16_t lcv;   /* loop-control variable */
 	int16_t distance; /* z-position into virtual world */
-	int16_t raster;	  /* current raster line */
+	int16_t raster;   /* current raster line */
 	int16_t segments; /* number of raster lines drawn */
 
 	/* 1.15.16 or 1.15.0 [sign, integer, fraction] */
-	int32_t world_x;		 /* line of x-projection in world */
-	int32_t world_y;		 /* line of y-projection in world */
-	int32_t world_dx;		 /* projection line x-delta */
-	int32_t world_dy;		 /* projection line y-delta */
-	int16_t world_ddx;		 /* x-delta increment */
-	int16_t world_ddy;		 /* y-delta increment */
-	int32_t world_xenv;		 /* world x-shaping factor */
-	int16_t world_yofs;		 /* world y-vertical scroll */
-	int16_t view_x1;		 /* current viewer-x */
-	int16_t view_y1;		 /* current viewer-y */
-	int16_t view_x2;		 /* future viewer-x */
-	int16_t view_y2;		 /* future viewer-y */
-	int16_t view_dx;		 /* view x-delta factor */
-	int16_t view_dy;		 /* view y-delta factor */
-	int16_t view_xofs1;		 /* current viewer x-vertical scroll */
-	int16_t view_yofs1;		 /* current viewer y-vertical scroll */
-	int16_t view_xofs2;		 /* future viewer x-vertical scroll */
-	int16_t view_yofs2;		 /* future viewer y-vertical scroll */
-	int16_t view_yofsenv;	 /* y-scroll shaping factor */
-	int16_t view_turnoff_x;	 /* road turnoff data */
+	int32_t world_x;   /* line of x-projection in world */
+	int32_t world_y;   /* line of y-projection in world */
+	int32_t world_dx;   /* projection line x-delta */
+	int32_t world_dy;   /* projection line y-delta */
+	int16_t world_ddx;   /* x-delta increment */
+	int16_t world_ddy;   /* y-delta increment */
+	int32_t world_xenv;   /* world x-shaping factor */
+	int16_t world_yofs;   /* world y-vertical scroll */
+	int16_t view_x1;   /* current viewer-x */
+	int16_t view_y1;   /* current viewer-y */
+	int16_t view_x2;   /* future viewer-x */
+	int16_t view_y2;   /* future viewer-y */
+	int16_t view_dx;   /* view x-delta factor */
+	int16_t view_dy;   /* view y-delta factor */
+	int16_t view_xofs1;   /* current viewer x-vertical scroll */
+	int16_t view_yofs1;   /* current viewer y-vertical scroll */
+	int16_t view_xofs2;   /* future viewer x-vertical scroll */
+	int16_t view_yofs2;   /* future viewer y-vertical scroll */
+	int16_t view_yofsenv;  /* y-scroll shaping factor */
+	int16_t view_turnoff_x;  /* road turnoff data */
 	int16_t view_turnoff_dx; /* road turnoff delta factor */
 
 	/* drawing area */
-	int16_t viewport_cx;	 /* x-center of viewport window */
-	int16_t viewport_cy;	 /* y-center of render window */
-	int16_t viewport_left;	 /* x-left of viewport */
-	int16_t viewport_right;	 /* x-right of viewport */
-	int16_t viewport_top;	 /* y-top of viewport */
+	int16_t viewport_cx;  /* x-center of viewport window */
+	int16_t viewport_cy;  /* y-center of render window */
+	int16_t viewport_left;  /* x-left of viewport */
+	int16_t viewport_right;  /* x-right of viewport */
+	int16_t viewport_top;  /* y-top of viewport */
 	int16_t viewport_bottom; /* y-bottom of viewport */
 
 	/* sprite structure */
-	int16_t sprite_x;	  /* projected x-pos of sprite */
-	int16_t sprite_y;	  /* projected y-pos of sprite */
+	int16_t sprite_x;   /* projected x-pos of sprite */
+	int16_t sprite_y;   /* projected y-pos of sprite */
 	int16_t sprite_attr;  /* obj attributes */
-	bool sprite_size;	  /* sprite size: 8x8 or 16x16 */
+	bool sprite_size;   /* sprite size: 8x8 or 16x16 */
 	int16_t sprite_clipy; /* visible line to clip pixels off */
 	int16_t sprite_count;
 
 	/* generic projection variables designed for two solid polygons + two polygon sides */
 	int16_t poly_clipLf[2][2]; /* left clip boundary */
 	int16_t poly_clipRt[2][2]; /* right clip boundary */
-	int16_t poly_ptr[2][2];	   /* HDMA structure pointers */
+	int16_t poly_ptr[2][2];    /* HDMA structure pointers */
 	int16_t poly_raster[2][2]; /* current raster line below horizon */
-	int16_t poly_top[2][2];	   /* top clip boundary */
+	int16_t poly_top[2][2];    /* top clip boundary */
 	int16_t poly_bottom[2][2]; /* bottom clip boundary */
-	int16_t poly_cx[2][2];	   /* center for left/right points */
-	int16_t poly_start[2];	   /* current projection points */
-	int16_t poly_plane[2];	   /* previous z-plane distance */
+	int16_t poly_cx[2][2];    /* center for left/right points */
+	int16_t poly_start[2];    /* current projection points */
+	int16_t poly_plane[2];    /* previous z-plane distance */
 
 	/* OAM */
 	int16_t OAM_attr[16]; /* OAM (size, MSB) data */
-	int16_t OAM_index;	  /* index into OAM table */
-	int16_t OAM_bits;	  /* offset into OAM table */
-	int16_t OAM_RowMax;	  /* maximum number of tiles per 8 aligned pixels (row) */
+	int16_t OAM_index;   /* index into OAM table */
+	int16_t OAM_bits;   /* offset into OAM table */
+	int16_t OAM_RowMax;   /* maximum number of tiles per 8 aligned pixels (row) */
 	int16_t OAM_Row[32];  /* current number of tiles per row */
 };
 

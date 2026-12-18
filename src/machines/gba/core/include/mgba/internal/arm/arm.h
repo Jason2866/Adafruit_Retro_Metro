@@ -12,16 +12,9 @@ CXX_GUARD_START
 
 #include <mgba/core/cpu.h>
 
-enum {
-	ARM_SP = 13,
-	ARM_LR = 14,
-	ARM_PC = 15
-};
+enum { ARM_SP = 13, ARM_LR = 14, ARM_PC = 15 };
 
-enum ExecutionMode {
-	MODE_ARM = 0,
-	MODE_THUMB = 1
-};
+enum ExecutionMode { MODE_ARM = 0, MODE_THUMB = 1 };
 
 enum PrivilegeMode {
 	MODE_USER = 0x10,
@@ -33,10 +26,7 @@ enum PrivilegeMode {
 	MODE_SYSTEM = 0x1F
 };
 
-enum WordSize {
-	WORD_SIZE_ARM = 4,
-	WORD_SIZE_THUMB = 2
-};
+enum WordSize { WORD_SIZE_ARM = 4, WORD_SIZE_THUMB = 2 };
 
 enum ExecutionVector {
 	BASE_RESET = 0x00000000,
@@ -57,14 +47,7 @@ enum RegisterBank {
 	BANK_UNDEFINED = 5
 };
 
-enum LSMDirection {
-	LSM_B = 1,
-	LSM_D = 2,
-	LSM_IA = 0,
-	LSM_IB = 1,
-	LSM_DA = 2,
-	LSM_DB = 3
-};
+enum LSMDirection { LSM_B = 1, LSM_D = 2, LSM_IA = 0, LSM_IB = 1, LSM_DA = 2, LSM_DB = 3 };
 
 struct ARMCore;
 
@@ -155,11 +138,12 @@ struct ARMInterruptHandler {
 	void (*hitStub)(struct ARMCore* cpu, uint32_t opcode);
 };
 
-#define ARM_REGISTER_FILE struct { \
-	int32_t gprs[16]; \
-	union PSR cpsr; \
-	union PSR spsr; \
-}
+#define ARM_REGISTER_FILE \
+	struct {              \
+		int32_t gprs[16]; \
+		union PSR cpsr;   \
+		union PSR spsr;   \
+	}
 
 struct ARMRegisterFile {
 	ARM_REGISTER_FILE;

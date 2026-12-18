@@ -29,26 +29,27 @@ extern "C" {
  * the `lv_example_table_file_browser` example. All `lv_file_explorer_*`
  * functions below are deprecated.
  */
-#define LV_FILE_EXPLORER_DEPRECATED_MSG \
-    "lv_file_explorer is deprecated; build a file browser from a table + lv_fs instead. See the lv_example_table_file_browser example."
+#define LV_FILE_EXPLORER_DEPRECATED_MSG                                                           \
+	"lv_file_explorer is deprecated; build a file browser from a table + lv_fs instead. See the " \
+	"lv_example_table_file_browser example."
 
 /**********************
  *      TYPEDEFS
  **********************/
 
 typedef enum {
-    LV_EXPLORER_SORT_NONE,
-    LV_EXPLORER_SORT_KIND,
+	LV_EXPLORER_SORT_NONE,
+	LV_EXPLORER_SORT_KIND,
 } lv_file_explorer_sort_t;
 
 #if LV_FILE_EXPLORER_QUICK_ACCESS
 typedef enum {
-    LV_EXPLORER_HOME_DIR,
-    LV_EXPLORER_MUSIC_DIR,
-    LV_EXPLORER_PICTURES_DIR,
-    LV_EXPLORER_VIDEO_DIR,
-    LV_EXPLORER_DOCS_DIR,
-    LV_EXPLORER_FS_DIR,
+	LV_EXPLORER_HOME_DIR,
+	LV_EXPLORER_MUSIC_DIR,
+	LV_EXPLORER_PICTURES_DIR,
+	LV_EXPLORER_VIDEO_DIR,
+	LV_EXPLORER_DOCS_DIR,
+	LV_EXPLORER_FS_DIR,
 } lv_file_explorer_dir_t;
 #endif
 
@@ -71,7 +72,7 @@ extern const lv_obj_class_t lv_file_explorer_class;
  *             a table and the `lv_fs` API instead. See `lv_example_table_file_browser`.
  */
 LV_DEPRECATED(LV_FILE_EXPLORER_DEPRECATED_MSG)
-lv_obj_t * lv_file_explorer_create(lv_obj_t * parent);
+lv_obj_t* lv_file_explorer_create(lv_obj_t* parent);
 
 /*=====================
  * Setter functions
@@ -86,7 +87,7 @@ lv_obj_t * lv_file_explorer_create(lv_obj_t * parent);
  * @deprecated The `lv_file_explorer` widget is deprecated. See `lv_example_table_file_browser`.
  */
 LV_DEPRECATED(LV_FILE_EXPLORER_DEPRECATED_MSG)
-void lv_file_explorer_set_quick_access_path(lv_obj_t * obj, lv_file_explorer_dir_t dir, const char * path);
+void lv_file_explorer_set_quick_access_path(lv_obj_t* obj, lv_file_explorer_dir_t dir, const char* path);
 #endif
 
 /**
@@ -96,7 +97,7 @@ void lv_file_explorer_set_quick_access_path(lv_obj_t * obj, lv_file_explorer_dir
  * @deprecated The `lv_file_explorer` widget is deprecated. See `lv_example_table_file_browser`.
  */
 LV_DEPRECATED(LV_FILE_EXPLORER_DEPRECATED_MSG)
-void lv_file_explorer_set_sort(lv_obj_t * obj, lv_file_explorer_sort_t sort);
+void lv_file_explorer_set_sort(lv_obj_t* obj, lv_file_explorer_sort_t sort);
 
 /**
  * Set the visibility of the "< Back" button
@@ -105,7 +106,7 @@ void lv_file_explorer_set_sort(lv_obj_t * obj, lv_file_explorer_sort_t sort);
  * @deprecated The `lv_file_explorer` widget is deprecated. See `lv_example_table_file_browser`.
  */
 LV_DEPRECATED(LV_FILE_EXPLORER_DEPRECATED_MSG)
-void lv_file_explorer_show_back_button(lv_obj_t * obj, bool show);
+void lv_file_explorer_show_back_button(lv_obj_t* obj, bool show);
 
 /*=====================
  * Getter functions
@@ -118,7 +119,7 @@ void lv_file_explorer_show_back_button(lv_obj_t * obj, bool show);
  * @deprecated The `lv_file_explorer` widget is deprecated. See `lv_example_table_file_browser`.
  */
 LV_DEPRECATED(LV_FILE_EXPLORER_DEPRECATED_MSG)
-const char * lv_file_explorer_get_selected_file_name(const lv_obj_t * obj);
+const char* lv_file_explorer_get_selected_file_name(const lv_obj_t* obj);
 
 /**
  * Get file explorer cur path
@@ -127,7 +128,7 @@ const char * lv_file_explorer_get_selected_file_name(const lv_obj_t * obj);
  * @deprecated The `lv_file_explorer` widget is deprecated. See `lv_example_table_file_browser`.
  */
 LV_DEPRECATED(LV_FILE_EXPLORER_DEPRECATED_MSG)
-const char * lv_file_explorer_get_current_path(const lv_obj_t * obj);
+const char* lv_file_explorer_get_current_path(const lv_obj_t* obj);
 
 /**
  * Get file explorer file list obj(lv_table)
@@ -136,7 +137,7 @@ const char * lv_file_explorer_get_current_path(const lv_obj_t * obj);
  * @deprecated The `lv_file_explorer` widget is deprecated. See `lv_example_table_file_browser`.
  */
 LV_DEPRECATED(LV_FILE_EXPLORER_DEPRECATED_MSG)
-lv_obj_t * lv_file_explorer_get_file_table(lv_obj_t * obj);
+lv_obj_t* lv_file_explorer_get_file_table(lv_obj_t* obj);
 
 /**
  * Get file explorer head area obj
@@ -145,7 +146,7 @@ lv_obj_t * lv_file_explorer_get_file_table(lv_obj_t * obj);
  * @deprecated The `lv_file_explorer` widget is deprecated. See `lv_example_table_file_browser`.
  */
 LV_DEPRECATED(LV_FILE_EXPLORER_DEPRECATED_MSG)
-lv_obj_t * lv_file_explorer_get_header(lv_obj_t * obj);
+lv_obj_t* lv_file_explorer_get_header(lv_obj_t* obj);
 
 /**
  * Get file explorer path obj(label)
@@ -154,7 +155,7 @@ lv_obj_t * lv_file_explorer_get_header(lv_obj_t * obj);
  * @deprecated The `lv_file_explorer` widget is deprecated. See `lv_example_table_file_browser`.
  */
 LV_DEPRECATED(LV_FILE_EXPLORER_DEPRECATED_MSG)
-lv_obj_t * lv_file_explorer_get_path_label(lv_obj_t * obj);
+lv_obj_t* lv_file_explorer_get_path_label(lv_obj_t* obj);
 
 #if LV_FILE_EXPLORER_QUICK_ACCESS
 /**
@@ -164,7 +165,7 @@ lv_obj_t * lv_file_explorer_get_path_label(lv_obj_t * obj);
  * @deprecated The `lv_file_explorer` widget is deprecated. See `lv_example_table_file_browser`.
  */
 LV_DEPRECATED(LV_FILE_EXPLORER_DEPRECATED_MSG)
-lv_obj_t * lv_file_explorer_get_quick_access_area(lv_obj_t * obj);
+lv_obj_t* lv_file_explorer_get_quick_access_area(lv_obj_t* obj);
 
 /**
  * Get file explorer places list obj(lv_list)
@@ -173,7 +174,7 @@ lv_obj_t * lv_file_explorer_get_quick_access_area(lv_obj_t * obj);
  * @deprecated The `lv_file_explorer` widget is deprecated. See `lv_example_table_file_browser`.
  */
 LV_DEPRECATED(LV_FILE_EXPLORER_DEPRECATED_MSG)
-lv_obj_t * lv_file_explorer_get_places_list(lv_obj_t * obj);
+lv_obj_t* lv_file_explorer_get_places_list(lv_obj_t* obj);
 
 /**
  * Get file explorer device list obj(lv_list)
@@ -182,7 +183,7 @@ lv_obj_t * lv_file_explorer_get_places_list(lv_obj_t * obj);
  * @deprecated The `lv_file_explorer` widget is deprecated. See `lv_example_table_file_browser`.
  */
 LV_DEPRECATED(LV_FILE_EXPLORER_DEPRECATED_MSG)
-lv_obj_t * lv_file_explorer_get_device_list(lv_obj_t * obj);
+lv_obj_t* lv_file_explorer_get_device_list(lv_obj_t* obj);
 #endif
 
 /**
@@ -192,7 +193,7 @@ lv_obj_t * lv_file_explorer_get_device_list(lv_obj_t * obj);
  * @deprecated The `lv_file_explorer` widget is deprecated. See `lv_example_table_file_browser`.
  */
 LV_DEPRECATED(LV_FILE_EXPLORER_DEPRECATED_MSG)
-lv_file_explorer_sort_t lv_file_explorer_get_sort(const lv_obj_t * obj);
+lv_file_explorer_sort_t lv_file_explorer_get_sort(const lv_obj_t* obj);
 
 /*=====================
  * Other functions
@@ -205,7 +206,7 @@ lv_file_explorer_sort_t lv_file_explorer_get_sort(const lv_obj_t * obj);
  * @deprecated The `lv_file_explorer` widget is deprecated. See `lv_example_table_file_browser`.
  */
 LV_DEPRECATED(LV_FILE_EXPLORER_DEPRECATED_MSG)
-void lv_file_explorer_open_dir(lv_obj_t * obj, const char * dir);
+void lv_file_explorer_open_dir(lv_obj_t* obj, const char* dir);
 
 /**********************
  *      MACROS
